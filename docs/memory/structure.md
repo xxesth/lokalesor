@@ -202,10 +202,12 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 ## `apps/api/src/` (F2) — Fastify
 | Dosya | İçerik |
 |---|---|
+| `index.ts` | API'yi `API_PORT` üzerinde başlatır |
 | `server.ts` | Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`) |
+| `server.test.ts` | Sağlık kontrolü, OpenAPI, doğrulama ve HTTP hata yanıtları |
 | `auth.ts` | Better Auth (`/api/auth/*`) |
 | `plugins/session.ts` | `request.user`: her korunan route'ta aktör |
-| `plugins/errors.ts` | `RepoError` → HTTP durum kodu |
+| `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |
 | `routes/questions.ts` · `answers.ts` · `inbox.ts` · `assignments.ts` · `locals.ts` · `archive.ts` · `notifications.ts` · `me.ts` · `reports.ts` | İnce handler: şema → `core` → cevap |
 | `routes/realtime-token.ts` | `POST /api/realtime/token` |
 | `routes/dev.ts` | Sadece geliştirmede: sıfırla, `T` ayarı |

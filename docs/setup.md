@@ -18,6 +18,11 @@ pnpm dev                              # http://localhost:3000
 ```
 
 ## Arka uç (Faz 2)
+
+API'yi tek başına başlatmak için `pnpm --filter @lokale/api dev` çalıştır. Varsayılan port `4000`. Sağlık kontrolü `/api/health`, Swagger arayüzü `/api/docs`, OpenAPI JSON belgesi `/api/docs/json` adresinde. API iskeleti bu uçlar için Postgres veya Redis'e bağlanmaz.
+
+Veritabanı ve Redis gerektiren işler için:
+
 ```bash
 cp .env.example .env
 docker compose up -d                  # Postgres + Redis + S3 deposu (SeaweedFS, :8333) (+ test veritabanı lokale_test)
@@ -30,12 +35,13 @@ pnpm --filter @lokale/db migrate      # tabloları oluşturur
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|
-| `pnpm dev` | Bütün servisleri geliştirme modunda başlatır (Faz 1'de sadece web) |
+| `pnpm dev` | Mevcut servisleri (web ve API) geliştirme modunda başlatır |
 | `pnpm build` | Production build |
-| `pnpm test` | Bütün paketlerin testleri (domain birim testleri + mock senaryo testi) |
+| `pnpm test` | Bütün paketlerin testleri |
 | `pnpm lint` | ESLint (bağımlılık yönü kuralları dahil) |
 | `pnpm typecheck` | TypeScript kontrolü |
-| `pnpm --filter @lokale/web dev` | Tek bir paketi çalıştırır |
+| `pnpm --filter @lokale/web dev` | Yalnızca web'i çalıştırır |
+| `pnpm --filter @lokale/api dev` | Yalnızca API'yi çalıştırır |
 | `pnpm e2e` | Uçtan uca test (Playwright): gerçek arayüzde turist + lokal senaryosu, her sayfada erişilebilirlik ve kişisel bilgi kontrolü. Aşağıya bak. |
 
 Bir PR'ı birleştirmeden önce `pnpm lint && pnpm typecheck && pnpm test` geçmeli.

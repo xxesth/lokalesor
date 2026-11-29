@@ -56,6 +56,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `labels.ts` | `TOPIC_LABELS`, `BUDGET_LABELS`, şehir/semt adları (Türkçe görünen isimler) |
 | `countdown.ts` | `remaining()`, `isUrgent()` |
 | `role.ts` | `resolveRole(user, currentCity, override?)` |
+| `demo-people.ts` | Demo profiles shared by the mock and PostgreSQL user seed |
 | `matching.ts` | `filterEligible()`, `rankCandidates()`, `pickNextLocal()` |
 | `reassignment.ts` | `isExpired()`, `planNextStep()` → `reassign` / `open_pool` (süre dolması ve decline için ortak) |
 | `messages.ts` | Otomatik mesaj ve bildirim metinleri |
@@ -68,7 +69,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | Dosya | İçerik |
 |---|---|
 | `schema.ts` | Tablolar, enum'lar, kısmi index'ler, GIN index'leri, Türkçe `search_vector` (Mali) |
-| `auth-schema.ts` | (F2, Fatih) Better Auth'un session/account/verification tabloları |
+| `auth-schema.ts` | Better Auth session, account, and verification tables |
 | `local-stats.ts` | (F2, Fatih) `local_stats` materialized view |
 | `client.ts` | `createDb(url)` → `{ db, pool }`; `Db`, `DbTx` tipleri |
 | `migrate.ts` | `runMigrations(url)`; `pnpm --filter @lokale/db migrate` |
@@ -83,6 +84,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
 | `inbox.ts` | `getInbox` |
 | `profiles.ts` | `getLocalProfile`, `listAvailableLocals`, `refreshStats` |
+| `sessions.ts` | Session preference updates and demo profile queries and seeding |
 | `notifications.ts` | Bildirim oluşturma, listeleme, okundu işaretleme |
 | `infra/redis.ts` | Redis bağlantısı |
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
@@ -205,8 +207,11 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `index.ts` | API'yi `API_PORT` üzerinde başlatır |
 | `server.ts` | Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`) |
 | `server.test.ts` | Sağlık kontrolü, OpenAPI, doğrulama ve HTTP hata yanıtları |
-| `auth.ts` | Better Auth (`/api/auth/*`) |
-| `plugins/session.ts` | `request.user`: her korunan route'ta aktör |
+| `auth.ts` | Better Auth configuration and demo sign-in |
+| `plugins/session.ts` | Resolves the signed-in user from the session cookie |
+| `routes/session.ts` | Session reads and updates, demo account routes, and sign-out |
+| `session.test.ts` | Session integration tests using a separate PostgreSQL test database |
+| `seed-demo-users.ts` | Seeds demo profiles when local demo authentication is enabled |
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |
 | `routes/questions.ts` · `answers.ts` · `inbox.ts` · `assignments.ts` · `locals.ts` · `archive.ts` · `notifications.ts` · `me.ts` · `reports.ts` | İnce handler: şema → `core` → cevap |
 | `routes/realtime-token.ts` | `POST /api/realtime/token` |

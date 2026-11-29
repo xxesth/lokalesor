@@ -32,6 +32,87 @@ pnpm --filter @lokale/db migrate      # tabloları oluşturur
 - `@lokale/core` testleri `TEST_DATABASE_URL`'deki veritabanını her çalıştırmada sıfırlar. Postgres açık değilse bu testler atlanır, yani docker'sız da `pnpm test` çalışır.
 - Şemayı değiştirdiysen: `pnpm --filter @lokale/db generate` (yeni migration) → `migrate`.
 
+### Test demo sign-in locally
+
+Run these steps from the repository root on a branch that contains the auth migration. The walkthrough needs Node.js, pnpm, and PostgreSQL. Docker Compose provides the team's default PostgreSQL setup. The web app and Redis are optional for this check.
+
+#### 1. Install packages and configure the API
+
+Run `pnpm install --frozen-lockfile`. If PowerShell cannot find `pnpm` and Corepack is installed, use `corepack.cmd pnpm` in place of `pnpm` throughout this walkthrough.
+
+Create a root `.env` from `.env.example` if it does not already exist.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+```bash
+[ -f .env ] || cp .env.example .env
+```
+
+Generate a local signing secret and copy the output.
+
+```text
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Set these values in the root `.env`, replacing the secret placeholder with that output.
+
+```dotenv
+DATABASE_URL=postgres://lokale:lokale@127.0.0.1:5432/lokale
+LOKALE_DEMO_AUTH=true
+BETTER_AUTH_SECRET=<generated secret>
+BETTER_AUTH_URL=http://127.0.0.1:4000
+API_PORT=4000
+```
+
+#### 2. Start PostgreSQL and the API
+
+Start Docker, then run:
+
+```bash
+docker compose up -d --wait postgres
+pnpm --filter @lokale/db migrate
+pnpm --filter @lokale/api seed:demo-users
+pnpm --filter @lokale/api dev
+```
+
+If port `5432` is already in use, add `POSTGRES_PORT=55432` to `.env` and use `55432` in `DATABASE_URL`. Use the same port in `TEST_DATABASE_URL` if you also run the core integration suite. If you already have your own PostgreSQL instance, create a local development database and set `DATABASE_URL` to its connection string, then begin with the migration command.
+
+Keep the API terminal running. When you finish, press `Ctrl+C` in that terminal and use `docker compose stop postgres` to stop the Compose database.
+
+#### 3. Exercise the session in Swagger
+
+Open [Swagger](http://127.0.0.1:4000/api/docs). Keep the same hostname throughout the test so the browser sends the session cookie. For each row, expand the endpoint, click **Try it out**, enter the JSON body if shown, and click **Execute**.
+
+| Request | JSON body | Expected result |
+|---|---|---|
+| `GET /api/auth/demo/users` | — | `200` and a list of demo profiles, including Efe |
+| `GET /api/me/session` | — | `200` with `null` in a fresh browser session |
+| `POST /api/auth/demo/sign-in` | `{"userId":"efe"}` | `200` and Efe's profile. The browser stores the session cookie. |
+| `GET /api/me/session` | — | `200` and the same session |
+| `PATCH /api/me/session` | `{"roleOverride":"local"}` | `200` and `roleOverride: "local"` |
+| `PATCH /api/me/session` | `{"currentCity":"izmir"}` | `200`, `currentCity: "izmir"`, and `roleOverride: null` |
+| `POST /api/auth/sign-out` | — | `200` |
+| `GET /api/me/session` | — | `200` with `null` again |
+
+If Swagger has no demo endpoints, check `LOKALE_DEMO_AUTH` and `BETTER_AUTH_SECRET` in `.env`, then restart the API. Demo routes are available only outside production. Use separate browser profiles to test two accounts at once. Tabs in the same profile share the session cookie.
+
+#### Optional automated auth tests
+
+Create a separate test database once with `docker compose exec -T postgres createdb -U lokale lokale_auth_test`. Run the auth suite with the test database URL in the same terminal.
+
+```powershell
+$env:AUTH_TEST_DATABASE_URL = 'postgres://lokale:lokale@127.0.0.1:5432/lokale_auth_test'
+pnpm --filter @lokale/api test
+```
+
+```bash
+AUTH_TEST_DATABASE_URL=postgres://lokale:lokale@127.0.0.1:5432/lokale_auth_test pnpm --filter @lokale/api test
+```
+
+Use your configured PostgreSQL port in that URL. The auth integration suite applies migrations and seeds its own profiles. The core integration suite uses the separate `TEST_DATABASE_URL` database.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

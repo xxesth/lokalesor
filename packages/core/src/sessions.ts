@@ -1,0 +1,55 @@
+import { RepoError, type SessionPatch } from "@lokale/contracts";
+import { sessions, users, type Db } from "@lokale/db";
+import { DAY, DEMO_PEOPLE } from "@lokale/domain";
+import { and, eq, gt, inArray } from "drizzle-orm";
+import { toUser } from "./mappers";
+
+export const DEMO_START_CITY = "istanbul";
+const demoEmail = (id: string) => `${id}@demo.local`;
+const demoEmails = DEMO_PEOPLE.map(({ user }) => demoEmail(user.id));
+
+export async function seedDemoUsers(db: Db, now = Date.now()): Promise<void> {
+  await db.insert(users).values(DEMO_PEOPLE.map(({ user }) => ({
+    ...user,
+    email: demoEmail(user.id),
+    createdAt: new Date(now - 120 * DAY),
+  }))).onConflictDoNothing({ target: users.id });
+}
+
+export async function listDemoUsers(db: Db) {
+  const rows = await db.select().from(users).where(inArray(users.email, demoEmails));
+  const order = ["efe", "nevin", "mert"];
+  const rank = (id: string) => {
+    const index = order.indexOf(id);
+    return index === -1 ? order.length : index;
+  };
+  return rows.filter(({ id, email }) => demoEmail(id) === email)
+    .map(toUser).sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name, "tr"));
+}
+
+export async function findDemoUser(db: Db, id: string) {
+  const email = demoEmail(id);
+  if (!demoEmails.includes(email)) return null;
+  const [row] = await db.select().from(users).where(and(eq(users.id, id), eq(users.email, email)));
+  return row ? toUser(row) : null;
+}
+
+export async function findSessionUser(db: Db, id: string) {
+  const [row] = await db.select().from(users).where(eq(users.id, id));
+  return row ? toUser(row) : null;
+}
+
+export async function updateSessionPreferences(db: Db, sessionId: string, patch: SessionPatch) {
+  const now = new Date();
+  const roleOverride = patch.roleOverride === undefined && patch.currentCity !== undefined ? null : patch.roleOverride;
+  const [updated] = await db.update(sessions).set({
+    currentCity: patch.currentCity,
+    roleOverride,
+    updatedAt: now,
+  }).where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, now))).returning({
+    currentCity: sessions.currentCity,
+    roleOverride: sessions.roleOverride,
+  });
+  if (!updated) throw new RepoError("UNAUTHENTICATED", "Sign in to continue.");
+  return updated;
+}

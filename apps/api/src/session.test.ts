@@ -1,0 +1,104 @@
+import { seedDemoUsers } from "@lokale/core";
+import { createDb, runMigrations } from "@lokale/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildServer } from "@/server";
+
+const testUrl = process.env.AUTH_TEST_DATABASE_URL;
+const baseURL = "http://127.0.0.1:4000";
+const secret = "test-only-3b987e63241fa753c1486d22ff2c2940";
+
+describe.skipIf(!testUrl)("Better Auth sessions with PostgreSQL", () => {
+  const { db, pool } = createDb(testUrl!);
+  const app = buildServer({ logger: false, auth: { db, baseURL, secret, demo: true, production: false } });
+
+  beforeAll(async () => {
+    await runMigrations(testUrl!);
+    await seedDemoUsers(db);
+    await seedDemoUsers(db);
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await pool.end();
+  });
+
+  it("lists the seeded profiles without exposing emails or duplicates", async () => {
+    const response = await app.inject("/api/auth/demo/users");
+    expect(response.statusCode).toBe(200);
+    const users = response.json<{ id: string }[]>();
+    expect(users.slice(0, 3).map(({ id }) => id)).toEqual(["efe", "nevin", "mert"]);
+    expect(new Set(users.map(({ id }) => id)).size).toBe(users.length);
+    expect(users.every((user) => !("email" in user))).toBe(true);
+  });
+
+  it("signs in, changes session preferences and revokes the cookie on sign-out", async () => {
+    const before = await app.inject("/api/me/session");
+    expect(before.statusCode).toBe(200);
+    expect(before.json()).toBeNull();
+
+    const login = await app.inject({
+      method: "POST", url: "/api/auth/demo/sign-in", payload: { userId: "efe" }, headers: { origin: baseURL },
+    });
+    expect(login.statusCode).toBe(200);
+    expect(login.json()).toMatchObject({ user: { id: "efe" }, currentCity: "istanbul", roleOverride: null });
+    expect(login.json().user).not.toHaveProperty("email");
+    const token = login.cookies.find(({ name }) => name.endsWith(".session_token"));
+    expect(token?.httpOnly).toBe(true);
+    if (!token) throw new Error("Expected a session cookie.");
+    const headers = { cookie: `${token.name}=${encodeURIComponent(token.value)}`, origin: baseURL };
+
+    const current = await app.inject({ url: "/api/me/session", headers });
+    expect(current.json()).toEqual(login.json());
+    expect(current.headers["cache-control"]).toBe("no-store");
+    const tampered = await app.inject({ url: "/api/me/session", headers: { cookie: `${token.name}=invalid` } });
+    expect(tampered.json()).toBeNull();
+
+    const combined = await app.inject({
+      method: "PATCH", url: "/api/me/session", headers, payload: { currentCity: "izmir", roleOverride: "local" },
+    });
+    expect(combined.json()).toMatchObject({ currentCity: "izmir", roleOverride: "local" });
+
+    const cityOnly = await app.inject({
+      method: "PATCH", url: "/api/me/session", headers, payload: { currentCity: "ankara" },
+    });
+    expect(cityOnly.json()).toMatchObject({ currentCity: "ankara", roleOverride: null });
+    expect((await app.inject({ url: "/api/me/session", headers })).json()).toEqual(cityOnly.json());
+
+    const logout = await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    expect(logout.statusCode).toBe(200);
+    expect(logout.cookies.some((cookie) => cookie.name === token.name && cookie.maxAge === 0)).toBe(true);
+    expect((await app.inject({ url: "/api/me/session", headers })).json()).toBeNull();
+  });
+
+  it("rejects untrusted origins, unknown demo accounts and unauthenticated writes", async () => {
+    const untrusted = await app.inject({
+      method: "POST", url: "/api/auth/demo/sign-in",
+      headers: { origin: "https://example.invalid" }, payload: { userId: "efe" },
+    });
+    expect(untrusted.statusCode).toBe(403);
+    expect(untrusted.cookies).toHaveLength(0);
+
+    const missing = await app.inject({
+      method: "POST", url: "/api/auth/demo/sign-in", payload: { userId: "not-a-demo-user" },
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.cookies).toHaveLength(0);
+
+    const anonymous = await app.inject({ method: "PATCH", url: "/api/me/session", payload: { currentCity: "izmir" } });
+    expect(anonymous.statusCode).toBe(401);
+    expect(anonymous.json()).toMatchObject({ code: "UNAUTHENTICATED" });
+  });
+
+  it("omits demo and raw Better Auth endpoints in production", async () => {
+    const productionApp = buildServer({
+      logger: false, auth: { db, baseURL: "https://example.invalid", secret, demo: true, production: true },
+    });
+    try {
+      expect((await productionApp.inject("/api/auth/demo/users")).statusCode).toBe(404);
+      expect((await productionApp.inject({ method: "POST", url: "/api/auth/demo/sign-in" })).statusCode).toBe(404);
+      expect((await productionApp.inject("/api/auth/get-session")).statusCode).toBe(404);
+    } finally {
+      await productionApp.close();
+    }
+  });
+});

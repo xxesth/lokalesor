@@ -107,10 +107,11 @@ Bağımlılıklar:
 - [ ] Rapor: SDD mimari bölümü
 
 ### Fatih — veritabanı, api, auth
-- [ ] `packages/db`: `seed.ts` (mock seed'in aynısı), `auth-schema.ts` (Better Auth tabloları; `user` modeli `users` tablosuna eşlenir), `local-stats.ts` (materialized view). Şema Mali'de, değişiklik için `generate` ile yeni migration.
+- [x] `packages/db/auth-schema.ts`: Better Auth tables and migration, with the user model mapped to `users`.
+- [ ] `packages/db`: `seed.ts` (mock seed'in aynısı), `local-stats.ts` (materialized view). Şema Mali'de, değişiklik için `generate` ile yeni migration.
 - [ ] `local_stats` gelince `core/assignments.ts` → `loadCandidates` medyanı oradan okusun
 - [x] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i
-- [ ] Better Auth + demo kullanıcıları, `plugins/session.ts`, `GET/PATCH /api/me/session`
+- [x] Better Auth, demo account sign-in and sign-out, `plugins/session.ts`, and `GET/PATCH /api/me/session`.
 - [ ] `packages/core`: `questions.ts`, `answers.ts`, `inbox.ts`, `profiles.ts`, `notifications.ts`, `pool.ts` (`listOpenPool`, `answerFromPool`), `blocks.ts` (transaction'lar `withTx` ile; mesaj/bildirim için `writes.ts`; kurallar mock'taki karşılığıyla aynı)
 - [ ] `apps/api/routes/*` (⚠️ önce `progress.md` → "Backend'in birebir uyması gereken davranışlar" bölümünü oku): `contracts.md`'deki tüm REST uç noktaları + `POST /api/realtime/token`
 - [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)

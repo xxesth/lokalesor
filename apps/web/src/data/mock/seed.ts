@@ -5,7 +5,7 @@
 // Geçmiş atama/cevap/değerlendirmeler sentetik üretilir; istatistikler bunlardan HESAPLANIR,
 // böylece Nevin cevap verince profil kartı gerçekten güncellenir.
 import type { Answer, Assignment, Budget, CityId, Rating, Topic, User } from "@lokale/contracts";
-import { DAY, MINUTE, messages as msg } from "@lokale/domain";
+import { DAY, DEMO_PEOPLE, MINUTE, messages as msg } from "@lokale/domain";
 
 const openPool = msg.openPool;
 import type { MockState } from "./store";
@@ -15,72 +15,6 @@ import type { MockState } from "./store";
  * bir sonraki açılışta kendiliğinden yenilenir.
  */
 export const SEED_VERSION = 4;
-
-interface LocalProfileSeed {
-  user: Omit<User, "createdAt" | "avatarUrl">;
-  /** hedef medyan yanıt (dk), yanıt oranı (0-1), Local Score (0-100), geçmiş atama sayısı */
-  history: { median: number; rate: number; score: number; count: number } | null;
-}
-
-const T = (id: string, name: string, p: Partial<User>): Omit<User, "createdAt" | "avatarUrl"> => ({
-  id,
-  name,
-  color: "kobalt",
-  homeCity: "istanbul",
-  homeDistrict: null,
-  interests: [],
-  verified: false,
-  dailyLimit: 2,
-  ...p,
-});
-
-const PEOPLE: LocalProfileSeed[] = [
-  // --- Senaryo ---
-  // Turist: Ankara'dan İstanbul'a gelmiş
-  { user: T("efe", "Efe Genç", { color: "erik", homeCity: "ankara", homeDistrict: "cankaya", interests: ["local_food", "budget"] }), history: null },
-  // 1. lokal (cevap vermeyecek, süre dolacak)
-  {
-    user: T("mert", "Mert Özçelik", { color: "kobalt", homeDistrict: "kadikoy", interests: ["local_food", "nightlife", "route"], verified: true }),
-    history: { median: 20, rate: 0.92, score: 88, count: 25 },
-  },
-  // 2. lokal (yeniden atanan, cevaplayan)
-  {
-    user: T("nevin", "Nevin Arslan", { color: "safran", homeDistrict: "moda", interests: ["hidden_gem", "local_food", "route"], verified: true }),
-    history: { median: 25, rate: 0.95, score: 91, count: 22 },
-  },
-
-  // --- Diğer İstanbul lokalleri (Yerel yemek ilgisi yok → senaryoda öne geçmezler) ---
-  {
-    user: T("merve", "Merve Güler", { color: "deniz", homeDistrict: "besiktas", interests: ["nightlife", "hidden_gem", "safe_places"], verified: true }),
-    history: { median: 28, rate: 0.9, score: 85, count: 15 },
-  },
-  {
-    user: T("caglar", "Çağlar Fidan", { color: "yosun", homeDistrict: "beyoglu", interests: ["nightlife", "hidden_gem"], verified: true }),
-    history: { median: 35, rate: 0.85, score: 79, count: 14 },
-  },
-  {
-    user: T("serkan", "Gündüz Serkan Dağaşan", { color: "erik", homeDistrict: "uskudar", interests: ["route", "safe_places"], verified: true, dailyLimit: 3 }),
-    history: { median: 40, rate: 0.8, score: 84, count: 12 },
-  },
-  {
-    user: T("yagmur", "Yağmur Arpa", { color: "safran", homeDistrict: "sariyer", interests: ["route", "hidden_gem"], verified: false }),
-    history: { median: 55, rate: 0.74, score: 76, count: 9 },
-  },
-  {
-    user: T("melike", "Melike Kaplan", { color: "yosun", homeDistrict: "fatih", interests: ["safe_places", "budget"], verified: true }),
-    history: { median: 30, rate: 0.88, score: 86, count: 16 },
-  },
-
-  // --- Türkiye'nin başka şehirleri ---
-  { user: T("uzay", "Uzay Çetin", { color: "deniz", homeCity: "izmir", homeDistrict: "alsancak", interests: ["route", "nightlife"], verified: true }), history: { median: 32, rate: 0.87, score: 83, count: 11 } },
-
-  // --- Dünyadan lokaller (İstanbul'a giriş yapınca turist olurlar) ---
-  { user: T("gulcin", "Gülçin Büyüközkan Feyzioğlu", { color: "kobalt", homeCity: "paris", homeDistrict: "marais", interests: ["hidden_gem", "local_food"], verified: true }), history: { median: 45, rate: 0.82, score: 90, count: 10 } },
-  { user: T("fatih", "Fatih Furkan Altınkaya", { color: "yosun", homeCity: "berlin", homeDistrict: "kreuzberg", interests: ["nightlife", "budget"], verified: true }), history: { median: 38, rate: 0.86, score: 82, count: 13 } },
-  { user: T("okkes", "Ökkeş Donbaloğlu", { color: "kobalt", homeCity: "tokyo", homeDistrict: "shibuya", interests: ["local_food", "route"], verified: true }), history: { median: 50, rate: 0.79, score: 87, count: 9 } },
-  { user: T("taylan", "Taylan Poyraz Kalfalar", { color: "erik", homeCity: "newyork", homeDistrict: "brooklyn", interests: ["nightlife", "safe_places"], verified: true }), history: { median: 42, rate: 0.84, score: 80, count: 12 } },
-  { user: T("muhammed", "Muhammed Ali Karslı", { color: "safran", homeCity: "barselona", homeDistrict: "gracia", interests: ["local_food", "hidden_gem"], verified: false }), history: { median: 60, rate: 0.72, score: 78, count: 8 } },
-];
 
 interface ArchiveSeed {
   localId: string;
@@ -128,7 +62,7 @@ function rng(seed: number) {
 }
 
 export function buildSeed(now: number): Omit<MockState, "offsetMs" | "reassignAfterMinutes" | "seq" | "rev" | "lastChannels" | "seedVersion"> {
-  const users: User[] = PEOPLE.map((p) => ({ ...p.user, avatarUrl: null, createdAt: now - 120 * DAY }));
+  const users: User[] = DEMO_PEOPLE.map((p) => ({ ...p.user, avatarUrl: null, createdAt: now - 120 * DAY }));
   const questions: MockState["questions"] = [];
   const assignments: Assignment[] = [];
   const answers: Answer[] = [];
@@ -164,7 +98,7 @@ export function buildSeed(now: number): Omit<MockState, "offsetMs" | "reassignAf
 
   // 2) Sentetik geçmiş: medyan süre, yanıt oranı ve Local Score hedeflerine yakın.
   //    Arşiv kayıtları da bu istatistiklere girer; hedefler buna göre kabaca tutar.
-  PEOPLE.forEach((p, pi) => {
+  DEMO_PEOPLE.forEach((p, pi) => {
     if (!p.history) return;
     const r = rng(pi + 7);
     const { median, rate, score, count } = p.history;

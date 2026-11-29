@@ -3,6 +3,9 @@ export type { CoreContext, DeadlineJob, EffectSink, Logger, Runtime, RuntimeSour
 export { withTx, type Tx } from "./tx";
 export { newId } from "./ids";
 export { toAssignment, toQuestion, toUser } from "./mappers";
+export {
+  DEMO_START_CITY, findDemoUser, findSessionUser, listDemoUsers, seedDemoUsers, updateSessionPreferences,
+} from "./sessions";
 export { addSystemMessage, notify } from "./writes";
 export {
   assignNext,

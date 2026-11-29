@@ -86,7 +86,7 @@ Bağımlılıklar:
 - [ ] ⚠️ `apps/web/next.config.ts` → `allowedDevOrigins: ["*.trycloudflare.com"]` satırını kaldır. Sadece demoyu tünelle paylaşmak için geçici olarak eklendi; herhangi bir trycloudflare adresinin dev sunucusuna erişmesine izin veriyor.
 - [x] `docker-compose.yml` (Postgres + Redis + `lokale_test`), `.env.example` güncellemesi
 - [ ] `turbo dev` ile 4 servisi birlikte çalıştırma; `apps/web` içinde `/api` ve `/events` rewrite'ları
-- [ ] GitHub Actions: her PR'da lint, typecheck ve test
+- [ ] GitHub Actions: her PR'da lint, typecheck ve test; ayrıca `pnpm e2e` (Playwright, ADR-032: `pnpm --filter @lokale/web exec playwright install --with-deps chromium` sonra `pnpm e2e`)
 - [x] `packages/db`: `schema.ts` (tablolar, enum'lar, kısmi index'ler, GIN, Türkçe `search_vector`), `client.ts`, `migrate.ts`, ilk migration
 - [x] `packages/core`: `tx.ts` (`withTx`), `context.ts`, `create-core.ts`, `runtime.ts` (dev saat/T), `infra/redis.ts`, `infra/publish.ts`, `infra/queue.ts`, `realtime-token.ts`
 - [x] `packages/core/assignments.ts`: `assignNext` (`SKIP LOCKED`), `closeAndReassign`, `declineAssignment`, `sweepExpired` + gerçek Postgres testleri (yarışlar dahil)
@@ -130,7 +130,8 @@ Bağımlılıklar:
 - [x] `docs/demo.md`: rol anahtarı, açık havuz ve engelleme adımları
 - [x] Rapor ve sunum ekran görüntüleri yenilendi: tam senaryo, 1440 ve 390 px (23'er görüntü, repoda değil, yerel `.local-e2e/sunum/`)
 - [x] Gizlilik bilgilendirmesi (brief #11, #22 KVKK): Ayarlar'da statik "Gizlilik" bölümü (telefon ve e-posta gösterilmez, konum sadece şehir/semt, iletişim site içinden)
-- [ ] Rapor: SDD arayüz bölümü (ekran akışı, bileşen envanteri)
+- [x] Rapor: SDD arayüz bölümü (ekran akışı, bileşen envanteri): `docs/rapor/sdd-arayuz.md`. Word'e aktarırken ekran görüntüleri `.local-e2e/sunum.mjs` ile yenilenmeli.
+- [x] Uçtan uca test (Playwright, `pnpm e2e`, ADR-032). CI'a eklenmesi Mali'nin CI maddesinde.
 
 ### Ortak
 - [ ] Ara rapor güncellemesi (brief 7. bölüm): araçlar tablosu ve "ilk sürüm web" notu

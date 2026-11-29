@@ -164,3 +164,11 @@ Kabul · 2026-11-29 · Ökkeş (önerir; tasarım sahibinin onayıyla kesinleşi
 - Görünüm değişmedi; tek fark, satır yüksekliği yazılmamış yerlerde artık token'ın satır yüksekliğinin kullanılması (en çok 18 px, ör. Ayarlar başlığı 66 → 48).
 - `apps/web/src/styles/tokens.test.ts` sabit yazı boyutu, satır yüksekliği, harf aralığı, Tailwind varsayılan boyutu ve hex rengi yakalar.
 Gerekçe: Tek kaynak `tokens.css` olur; boyut değişikliği tek satırdan yapılır. Ölçeği daraltmak (15 → 14/16 gibi) onaylı tasarımı değiştireceği için yapılmadı; istenirse tasarım kararı olarak ayrıca ele alınır.
+
+## ADR-032 — Uçtan uca test: Playwright, `apps/web/e2e/`
+Kabul · 2026-11-29 · Ökkeş
+- Sorun: Arayüz akışları (iki kullanıcı, canlı güncelleme, yeniden atama, açık havuz) sadece mock seviyesinde (`scenario.test.ts`) ve commit'lenmeyen yerel betiklerle (`.local-e2e/`) deneniyordu. Deploy öncesi/sonrası tekrarlanabilir bir kontrol yoktu.
+- Karar: `@playwright/test` + `@axe-core/playwright`, `apps/web` geliştirme bağımlılığı. Testler `apps/web/e2e/*.spec.ts`, ayar `apps/web/playwright.config.ts`, komut `pnpm e2e`. İki proje: telefon (390) ve masaüstü (1440). `E2E_BASE_URL` ile herhangi bir adrese (yerel, önizleme, yayın) karşı çalışır.
+- Testler sadece kullanıcıya görünen şeyle konuşur (rol, etiket, metin); `/dev` paneline dayanmaz, böylece yayındaki adreste de çalışabilir.
+- `.local-e2e/` yerel ekran görüntüsü ve sunum betikleri olarak kalır; kalıcı kontroller `e2e/`'ye taşınır.
+Gerekçe: Playwright çoklu sekme/bağlam, otomatik bekleme ve hata izini (trace) hazır veriyor; Puppeteer'a göre test yazmak daha kısa. CI'a eklemek Mali'nin CI işinde (`todo.md`).

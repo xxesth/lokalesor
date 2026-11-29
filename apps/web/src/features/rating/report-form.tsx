@@ -40,8 +40,8 @@ export function ReportForm({
   if (send.isSuccess) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-lg font-bold">Şikâyetin alındı</p>
-        <p className="text-[15px] text-ink-2">
+        <p className="text-body-l font-bold">Şikâyetin alındı</p>
+        <p className="text-ui text-ink-2">
           Ekibimiz 24 saat içinde inceleyecek.
           {block && author ? ` ${author.name} artık seninle eşleşmeyecek. Engeli Ayarlar'dan kaldırabilirsin.` : ""}
         </p>
@@ -51,7 +51,7 @@ export function ReportForm({
   }
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-lg font-bold">Bu cevabı şikâyet et</p>
+      <p className="text-body-l font-bold">Bu cevabı şikâyet et</p>
       <div className="flex flex-wrap gap-1.5">
         {REPORT_REASONS.map((r) => (
           <Chip key={r} pressed={reason === r} onClick={() => setReason(r)}>
@@ -61,11 +61,11 @@ export function ReportForm({
       </div>
       <Textarea rows={3} placeholder="İstersen açıkla (isteğe bağlı)" value={text} onChange={(e) => setText(e.target.value)} />
       {author && (
-        <label className="flex min-h-11 items-center gap-3 text-[15px]">
+        <label className="flex min-h-11 items-center gap-3 text-ui">
           <input type="checkbox" checked={block} onChange={(e) => setBlock(e.target.checked)} className="h-5 w-5 accent-ink" />
           <span>
             {author.name} adlı lokali engelle
-            <span className="block text-[13px] text-gray">Birbirinize soru atanmaz. İstediğin zaman kaldırabilirsin.</span>
+            <span className="block text-meta text-gray">Birbirinize soru atanmaz. İstediğin zaman kaldırabilirsin.</span>
           </span>
         </label>
       )}

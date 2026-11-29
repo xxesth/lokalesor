@@ -11,8 +11,8 @@ export function FlowHeader({ backHref, title, subtitle, right }: { backHref: str
         <BackIcon />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-lg font-bold">{title}</span>
-        {subtitle && <span className="truncate text-[13px] text-gray">{subtitle}</span>}
+        <span className="truncate text-body-l font-bold">{title}</span>
+        {subtitle && <span className="truncate text-meta text-gray">{subtitle}</span>}
       </div>
       {right}
     </header>
@@ -22,7 +22,7 @@ export function FlowHeader({ backHref, title, subtitle, right }: { backHref: str
 /** Masaüstünde geri bağlantısı. */
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="hidden min-h-11 items-center gap-1 text-[15px] font-semibold text-ink-2 lg:inline-flex">
+    <Link href={href} className="hidden min-h-11 items-center gap-1 text-ui font-semibold text-ink-2 lg:inline-flex">
       <BackIcon size={16} />
       {children}
     </Link>

@@ -30,9 +30,9 @@ export function NotificationItem({ n, onNavigate }: { n: Notification; onNavigat
           {n.actor ? <Avatar name={n.actor.name} color={n.actor.color} size={32} /> : <span className="mt-1.5"><SystemSquareIcon size={14} /></span>}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-[15px] leading-[21px]">{n.text}</span>
-          {n.kind === "new_question" && <span className="text-sm font-bold underline underline-offset-4">Cevapla</span>}
-          <span className="text-[13px] text-gray">{now ? timeAgo(n.createdAt, now) : ""}</span>
+          <span className="text-ui">{n.text}</span>
+          {n.kind === "new_question" && <span className="text-small font-bold underline underline-offset-4">Cevapla</span>}
+          <span className="text-meta text-gray">{now ? timeAgo(n.createdAt, now) : ""}</span>
         </span>
         {!n.read && <span aria-label="Okunmadı" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-nar" />}
       </Link>
@@ -45,12 +45,12 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between px-4 py-3">
-        <span className="text-[15px] font-bold">Bildirimler</span>
+        <span className="text-ui font-bold">Bildirimler</span>
         <button
           type="button"
           disabled={unread === 0 || markAll.isPending}
           onClick={() => markAll.mutate()}
-          className="h-11 text-sm font-semibold underline underline-offset-4 disabled:opacity-40"
+          className="h-11 text-small font-semibold underline underline-offset-4 disabled:opacity-40"
         >
           Tümünü okundu yap
         </button>

@@ -5,6 +5,62 @@
 @theme inline {
   --font-sans: var(--font);
 
+  /* Yazı: sadece token ölçeği. Tailwind'in varsayılan boyutları (text-sm vb.) kapalı. */
+  --text-*: initial;
+  --text-micro: var(--fs-micro);
+  --text-micro--line-height: var(--lh-micro);
+  --text-caption: var(--fs-caption);
+  --text-caption--line-height: var(--lh-caption);
+  --text-meta: var(--fs-meta);
+  --text-meta--line-height: var(--lh-meta);
+  --text-small: var(--fs-small);
+  --text-small--line-height: var(--lh-small);
+  --text-ui: var(--fs-ui);
+  --text-ui--line-height: var(--lh-ui);
+  --text-body: var(--fs-body);
+  --text-body--line-height: var(--lh-body);
+  --text-lead: var(--fs-lead);
+  --text-lead--line-height: var(--lh-lead);
+  --text-body-l: var(--fs-body-l);
+  --text-body-l--line-height: var(--lh-body-l);
+  --text-h2: var(--fs-h2);
+  --text-h2--line-height: var(--lh-h2);
+  --text-h3: var(--fs-h3);
+  --text-h3--line-height: var(--lh-h3);
+  --text-title: var(--fs-title);
+  --text-title--line-height: var(--lh-title);
+  --text-logo: var(--fs-logo);
+  --text-logo--line-height: var(--lh-logo);
+  --text-h1-m: var(--fs-h1-m);
+  --text-h1-m--line-height: var(--lh-h1-m);
+  --text-question-l: var(--fs-question-l);
+  --text-question-l--line-height: var(--lh-question-l);
+  --text-num-m: var(--fs-num-m);
+  --text-num-m--line-height: var(--lh-num-m);
+  --text-h1-l: var(--fs-h1-l);
+  --text-h1-l--line-height: var(--lh-h1-l);
+  --text-num-l: var(--fs-num-l);
+  --text-num-l--line-height: var(--lh-num-l);
+  --text-h1-d: var(--fs-h1-d);
+  --text-h1-d--line-height: var(--lh-h1-d);
+  --text-hero-m: var(--fs-hero-m);
+  --text-hero-m--line-height: var(--lh-hero-m);
+  --text-display-s: var(--fs-display-s);
+  --text-display-s--line-height: var(--lh-display-s);
+  --text-display: var(--fs-display);
+  --text-display--line-height: var(--lh-display);
+  --text-num-xl: var(--fs-num-xl);
+  --text-num-xl--line-height: var(--lh-num-xl);
+  --text-hero-d: var(--fs-hero-d);
+  --text-hero-d--line-height: var(--lh-hero-d);
+
+  --tracking-*: initial;
+  --tracking-hero: var(--ls-hero);
+  --tracking-display: var(--ls-display);
+  --tracking-heading: var(--ls-heading);
+  --tracking-title: var(--ls-title);
+  --tracking-snug: var(--ls-snug);
+
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-gray: var(--gray);

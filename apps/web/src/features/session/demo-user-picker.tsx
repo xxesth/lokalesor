@@ -39,11 +39,11 @@ export function DemoUserPicker() {
   return (
     <main id="icerik" tabIndex={-1} className="mx-auto flex w-full max-w-[1248px] flex-col gap-8 px-4 py-10 focus:outline-none lg:flex-row lg:items-start lg:gap-14 lg:px-6 lg:py-16">
       <div className="flex flex-col gap-5 lg:w-[340px] lg:shrink-0">
-        <h1 className="text-[28px] font-extrabold leading-8 tracking-[-0.03em] lg:text-[52px] lg:leading-[54px] lg:tracking-[-0.04em]">
+        <h1 className="text-h1-m font-extrabold tracking-heading lg:text-display lg:tracking-display">
           Kim olarak devam etmek istersin?
         </h1>
-        <p className="text-base text-ink-2 lg:text-lg">Bir kişi seç, uygulamayı onun gözünden dene. Turistler soru sorar, lokaller cevaplar.</p>
-        <p className="rounded-panel bg-mist p-4 text-[15px] leading-[22px] text-ink-2">
+        <p className="text-body text-ink-2 lg:text-body-l">Bir kişi seç, uygulamayı onun gözünden dene. Turistler soru sorar, lokaller cevaplar.</p>
+        <p className="rounded-panel bg-mist p-4 text-ui text-ink-2">
           <b className="text-ink">Demo modu.</b> İki pencerede farklı kullanıcı seçebilirsin. Birinde Efe Genç olarak sor, ötekinde Mert Özçelik olarak cevapla.
         </p>
       </div>
@@ -62,7 +62,7 @@ export function DemoUserPicker() {
                 <Avatar name={u.name} color={u.color} size={56} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="flex items-start justify-between gap-2">
-                    <span className="text-lg font-bold leading-6">
+                    <span className="text-body-l font-bold leading-6">
                       {u.name}
                       {u.verified && (
                         <span className="ml-1.5 inline-block align-middle">
@@ -70,9 +70,9 @@ export function DemoUserPicker() {
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 pt-1 text-xs font-semibold text-gray">{isLocal(u) ? "Lokal" : "Turist"}</span>
+                    <span className="shrink-0 pt-1 text-caption font-semibold text-gray">{isLocal(u) ? "Lokal" : "Turist"}</span>
                   </span>
-                  <span className="text-[15px] text-ink-2">{describe(u)}</span>
+                  <span className="text-ui text-ink-2">{describe(u)}</span>
                   <span className="flex flex-wrap gap-1">
                     {u.interests.map((t) => (
                       <Tag key={t}>{TOPIC_LABELS[t]}</Tag>

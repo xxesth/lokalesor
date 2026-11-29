@@ -23,14 +23,14 @@ export function InboxItem({ item, selected, onOpen }: { item: Item; selected?: b
       )}
     >
       <span className="flex w-full items-center justify-between gap-2">
-        <span className="text-[15px] font-semibold text-ink-2">
+        <span className="text-ui font-semibold text-ink-2">
           {TOPIC_LABELS[item.question.topic]}
           {where ? ` · ${where}` : ""}
         </span>
         <Countdown deadline={item.assignment.deadline} assignedAt={item.assignment.assignedAt} size="m" />
       </span>
-      <span className="text-[17px] font-semibold leading-6">{item.question.text}</span>
-      <span className="flex w-full items-center justify-between text-[15px]">
+      <span className="text-lead font-semibold leading-6">{item.question.text}</span>
+      <span className="flex w-full items-center justify-between text-ui">
         <span className="text-gray">{item.touristName} soruyor</span>
         <span className="inline-flex items-center gap-1.5 font-bold lg:hidden">
           Cevapla <ArrowRightIcon />

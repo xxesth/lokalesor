@@ -23,16 +23,16 @@ export function PoolSection() {
     <section className="flex flex-col gap-4" aria-labelledby="pool-title">
       {status}
       <div className="flex flex-col gap-1 border-b border-line pb-2.5">
-        <h2 id="pool-title" className="flex items-center gap-2 text-[15px] font-bold text-gray">
+        <h2 id="pool-title" className="flex items-center gap-2 text-ui font-bold text-gray">
           <StatusGlyph kind="open_pool" />
           Açık havuz · {cityName(user.homeCity)}
           {items.length > 0 && <span className="tabular font-semibold">({items.length})</span>}
         </h2>
-        <p className="text-sm text-gray">{messages.poolIntroLocal()}</p>
+        <p className="text-small text-gray">{messages.poolIntroLocal()}</p>
       </div>
       {pool.isLoading && <Loading />}
       <ErrorNote error={pool.error} onRetry={() => void pool.refetch()} />
-      {pool.data && items.length === 0 && <p className="text-[15px] text-gray">{messages.poolEmptyLocal()}</p>}
+      {pool.data && items.length === 0 && <p className="text-ui text-gray">{messages.poolEmptyLocal()}</p>}
       {items.map((p) => {
         const open = openId === p.question.id;
         return (

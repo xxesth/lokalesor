@@ -6,7 +6,7 @@ export function VerifiedSeal({ size = 15 }: { size?: number }) {
 
 export function VerifiedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-2">
+    <span className="inline-flex items-center gap-1 text-caption font-semibold text-ink-2">
       <SealIcon size={15} />
       Doğrulanmış
     </span>

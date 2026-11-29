@@ -25,15 +25,15 @@ export function HumanAnswerCard({
       <div className="flex items-center gap-2.5">
         <Avatar name={local.name} color={local.color} size={40} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="inline-flex flex-wrap items-center gap-2 text-base font-bold">
+          <span className="inline-flex flex-wrap items-center gap-2 text-body font-bold">
             {local.name}
             {local.verified && <VerifiedBadge />}
           </span>
-          <span className="text-[13px] text-gray">{meta}</span>
+          <span className="text-meta text-gray">{meta}</span>
         </div>
         {action}
       </div>
-      <p className="text-base leading-6 lg:text-lg lg:leading-[26px]">{answer.text}</p>
+      <p className="text-body lg:text-body-l">{answer.text}</p>
     </article>
   );
 }

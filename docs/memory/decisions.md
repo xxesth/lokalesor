@@ -156,3 +156,11 @@ Gerekçe: Rule #7 (commit sonrası yayın) kodla zorlanır. Mock'taki "zamanı i
 ## ADR-030 — Kapasite yarışı: aday başına `FOR UPDATE SKIP LOCKED`
 Kabul · 2026-11-17
 Adaylar `domain.rankCandidates` ile sıralanır, sonra sırayla tek tek kilitlenir. Kilitli aday beklenmez, sıradakine geçilir. Kapasite kilit altında yeniden sayılır. Böylece şehrin bütün lokalleri kilitlenmez, iki eşzamanlı soru da son kapasiteyi alamaz (test: `core/assignments.test.ts`). Bir soruda aynı anda tek bekleyen atama olmasını kısmi benzersiz index garanti eder.
+
+## ADR-031 — Yazı ölçeği token'ları genişletildi, Tailwind'in varsayılan boyutları kapatıldı
+Kabul · 2026-11-29 · Ökkeş (önerir; tasarım sahibinin onayıyla kesinleşir)
+- Sorun: `tokens.css`'teki yazı ölçeği 10 basamaktı (handoff `design/tokens.css`), ama onaylı ekranlar (`screens/*.html`) 15, 17, 22, 24, 34, 52… px de kullanıyor. Kod bu boşluğu `text-[15px]` gibi sabitlerle dolduruyordu (150'den fazla yer), kural 8 ihlali.
+- Karar: Ekranlarda kullanılan her boyut `--fs-<ad>` / `--lh-<ad>` olarak `tokens.css`'e eklendi (23 basamak), harf aralıkları `--ls-<ad>` (5). `globals.css` `@theme` bunları `text-<ad>` ve `tracking-<ad>` sınıflarına bağlar; `--text-*: initial` ve `--tracking-*: initial` ile Tailwind'in kendi ölçeği kapalıdır.
+- Görünüm değişmedi; tek fark, satır yüksekliği yazılmamış yerlerde artık token'ın satır yüksekliğinin kullanılması (en çok 18 px, ör. Ayarlar başlığı 66 → 48).
+- `apps/web/src/styles/tokens.test.ts` sabit yazı boyutu, satır yüksekliği, harf aralığı, Tailwind varsayılan boyutu ve hex rengi yakalar.
+Gerekçe: Tek kaynak `tokens.css` olur; boyut değişikliği tek satırdan yapılır. Ölçeği daraltmak (15 → 14/16 gibi) onaylı tasarımı değiştireceği için yapılmadı; istenirse tasarım kararı olarak ayrıca ele alınır.

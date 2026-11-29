@@ -60,8 +60,8 @@ export function RatingBox({
   if (existing || rate.isSuccess) {
     return (
       <section aria-live="polite" className="flex flex-col gap-1 rounded-panel bg-mist p-4">
-        <span className="text-base font-bold">Teşekkürler!</span>
-        <span className="text-[15px] text-ink-2">
+        <span className="text-body font-bold">Teşekkürler!</span>
+        <span className="text-ui text-ink-2">
           {score !== null
             ? `${localName} için Local Score şimdi ${score}. Değerlendirmen bir sonraki turiste yol gösterecek.`
             : "Değerlendirmen kaydedildi."}
@@ -73,11 +73,11 @@ export function RatingBox({
   const any = Object.values(v).some((x) => x !== null);
   return (
     <section aria-label="Değerlendirme" className="flex flex-col gap-1 rounded-panel border-[1.5px] border-ink p-4 lg:p-5">
-      <span className="pb-1.5 text-base font-bold">Cevabı değerlendir</span>
+      <span className="pb-1.5 text-body font-bold">Cevabı değerlendir</span>
       <div className="flex flex-col lg:grid lg:grid-cols-3 lg:gap-3">
         {CRITERIA.map((c) => (
           <div key={c.key} className="flex items-center justify-between border-b border-line py-1.5 lg:rounded-card lg:border lg:px-3 lg:py-2">
-            <span className="text-[15px]">{c.label}</span>
+            <span className="text-ui">{c.label}</span>
             <div className="flex gap-1.5">
               <Thumb up label={c.label} pressed={v[c.key] === true} onClick={() => setV({ ...v, [c.key]: v[c.key] === true ? null : true })} />
               <Thumb up={false} label={c.label} pressed={v[c.key] === false} onClick={() => setV({ ...v, [c.key]: v[c.key] === false ? null : false })} />
@@ -90,7 +90,7 @@ export function RatingBox({
         <Button onClick={() => rate.mutate()} disabled={!any || rate.isPending}>
           Gönder
         </Button>
-        <button type="button" onClick={onReport} className="h-11 text-[13px] text-gray underline underline-offset-4">
+        <button type="button" onClick={onReport} className="h-11 text-meta text-gray underline underline-offset-4">
           Şikâyet et
         </button>
       </div>

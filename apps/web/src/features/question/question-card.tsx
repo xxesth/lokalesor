@@ -32,13 +32,13 @@ export function QuestionCard({
 }) {
   return (
     <section className={cn("flex flex-col gap-3 rounded-panel bg-mist p-4", large && "lg:rounded-panel-l lg:p-6")}>
-      <div className="flex items-center gap-2 text-[13px] text-gray">
+      <div className="flex items-center gap-2 text-meta text-gray">
         <Avatar name={asker.name} color={asker.color} size={22} />
         <span className="font-semibold text-ink">{asker.name}</span>
         <span>· {meta}</span>
         {right && <span className="ml-auto">{right}</span>}
       </div>
-      <p className={cn("text-lg font-semibold leading-[25px]", large && "lg:text-[30px] lg:font-bold lg:leading-9 lg:tracking-[-0.02em]")}>{q.text}</p>
+      <p className={cn("text-body-l font-semibold", large && "lg:text-question-l lg:font-bold lg:leading-9 lg:tracking-title")}>{q.text}</p>
       <QuestionTags q={q} />
     </section>
   );

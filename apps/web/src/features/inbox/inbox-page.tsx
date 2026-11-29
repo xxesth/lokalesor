@@ -31,15 +31,15 @@ export function InboxPage() {
 
   const answered = data && data.answeredToday.length > 0 && (
     <section className="flex flex-col gap-3">
-      <h2 className="border-b border-line pb-2.5 text-[15px] font-bold text-gray">Bugün cevapladıkların</h2>
+      <h2 className="border-b border-line pb-2.5 text-ui font-bold text-gray">Bugün cevapladıkların</h2>
       {data.answeredToday.map((a) => (
         <div key={a.answer.id} className="flex flex-col gap-1 border-b border-line pb-3">
-          <span className="text-[13px] font-semibold text-gray">
+          <span className="text-meta font-semibold text-gray">
             {TOPIC_LABELS[a.question.topic]}
             {a.question.district ? ` · ${districtName(a.question.district)}` : ""}
           </span>
-          <span className="text-base">{a.question.text}</span>
-          <span className="inline-flex items-center gap-2 text-sm text-gray">
+          <span className="text-body">{a.question.text}</span>
+          <span className="inline-flex items-center gap-2 text-small text-gray">
             <span className="h-2.5 w-2.5 rounded-full bg-ink" /> Cevaplandı · {a.touristName} · {a.responseMinutes} dk&apos;da
           </span>
         </div>
@@ -77,8 +77,8 @@ export function InboxPage() {
             </div>
           )}
           <div className="flex items-baseline justify-between gap-4 lg:order-1">
-            <h1 className="text-[34px] font-extrabold leading-[38px] tracking-[-0.04em] lg:text-[44px] lg:leading-[48px]">Gelen kutusu</h1>
-            {data && <span className="text-[15px] text-gray lg:hidden">{data.pending.length} soru bekliyor</span>}
+            <h1 className="text-h1-l font-extrabold tracking-display lg:text-h1-d">Gelen kutusu</h1>
+            {data && <span className="text-ui text-gray lg:hidden">{data.pending.length} soru bekliyor</span>}
           </div>
         </div>
         {inbox.isLoading && <Loading />}

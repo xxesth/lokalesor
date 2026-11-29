@@ -62,13 +62,13 @@ export function QuestionDetail({ id }: { id: Id }) {
                 {t.question.status === "open_pool" && (
                   <section className="flex flex-col gap-2 rounded-panel border border-dashed border-line-strong p-4">
                     <StatusLabel kind="open_pool" />
-                    <p className="text-[15px] text-ink-2">{messages.poolNoticeTourist(cityName(t.question.city))}</p>
+                    <p className="text-ui text-ink-2">{messages.poolNoticeTourist(cityName(t.question.city))}</p>
                   </section>
                 )}
 
                 {t.currentAssignment && (
                   <section className="flex flex-col gap-2 rounded-panel border border-line p-4" style={{}}>
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex items-center gap-2 text-small">
                       <Avatar name={t.currentAssignment.local.name} color={t.currentAssignment.local.color} size={24} />
                       <span>
                         Soru şu an <b>{t.currentAssignment.local.name}</b> lokalinde
@@ -76,7 +76,7 @@ export function QuestionDetail({ id }: { id: Id }) {
                     </div>
                     <Countdown deadline={t.currentAssignment.deadline} assignedAt={t.currentAssignment.assignedAt} size="l" />
                     <ProgressLine assignedAt={t.currentAssignment.assignedAt} deadline={t.currentAssignment.deadline} color={t.currentAssignment.local.color} />
-                    <p className="text-[13px] text-gray">Süre dolarsa sorun otomatik olarak sıradaki lokale geçer.</p>
+                    <p className="text-meta text-gray">Süre dolarsa sorun otomatik olarak sıradaki lokale geçer.</p>
                   </section>
                 )}
 
@@ -94,7 +94,7 @@ export function QuestionDetail({ id }: { id: Id }) {
                           return a?.resolvedAt ? minutesBetween(a.assignedAt, a.resolvedAt) : undefined;
                         })()}
                         action={
-                          <button type="button" onClick={() => setSheet(true)} className="inline-flex min-h-11 min-w-11 items-center justify-center text-[13px] font-bold underline underline-offset-4 lg:hidden">
+                          <button type="button" onClick={() => setSheet(true)} className="inline-flex min-h-11 min-w-11 items-center justify-center text-meta font-bold underline underline-offset-4 lg:hidden">
                             Profil
                           </button>
                         }

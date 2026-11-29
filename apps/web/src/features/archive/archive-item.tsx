@@ -25,10 +25,10 @@ export function ArchiveItem({
   const H = headingLevel === 2 ? "h2" : "h3";
   return (
     <article className={cn("flex flex-col gap-2", variant === "card" ? "rounded-card border border-line bg-paper p-4" : "py-5")}>
-      {showTopic && <span className="text-[13px] font-semibold text-gray">{TOPIC_LABELS[item.topic]}</span>}
-      <H className="text-[17px] font-bold leading-[23px] tracking-[-0.01em]">{item.questionText}</H>
-      <p className="text-[15px] leading-[22px] text-ink-2">&ldquo;{item.answer.text}&rdquo;</p>
-      <div className="mt-1 flex items-center gap-2 text-[13px]">
+      {showTopic && <span className="text-meta font-semibold text-gray">{TOPIC_LABELS[item.topic]}</span>}
+      <H className="text-lead font-bold tracking-snug">{item.questionText}</H>
+      <p className="text-ui text-ink-2">&ldquo;{item.answer.text}&rdquo;</p>
+      <div className="mt-1 flex items-center gap-2 text-meta">
         {showLocal && (
           <Link href={`/profil/${item.local.id}`} className="-my-2.5 inline-flex min-h-11 items-center gap-2 font-semibold hover:text-ink">
             <Avatar name={item.local.name} color={item.local.color} size={24} />

@@ -11,11 +11,11 @@ export function ActiveQuestionCard({ s }: { s: QuestionSummary }) {
   const kind = statusOf(s.question.status);
   return (
     <Link href={`/soru/${s.question.id}`} className="flex flex-col gap-3 rounded-card border border-line bg-paper p-4 hover:border-ink hover:text-ink">
-      <p className="text-[17px] font-semibold leading-6">{s.question.text}</p>
+      <p className="text-lead font-semibold leading-6">{s.question.text}</p>
       <div className="flex items-center gap-2">
         <StatusLabel kind={kind} suffix={a ? " ·" : undefined} />
         {a && (
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+          <span className="inline-flex items-center gap-1.5 text-small font-semibold">
             <Avatar name={a.local.name} color={a.local.color} size={22} />
             {a.local.name}
           </span>

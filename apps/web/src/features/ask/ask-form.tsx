@@ -45,8 +45,8 @@ function SimilarAnswersPanel({ items, onEnough, onDismiss }: { items: ArchivedAn
   return (
     <section aria-labelledby="similar-title" className="flex flex-col gap-3 rounded-panel bg-mist p-4">
       <div>
-        <h2 id="similar-title" className="text-[17px] font-bold">Benzer sorular cevaplanmış</h2>
-        <p className="text-sm text-gray">Belki aradığın cevap zaten burada.</p>
+        <h2 id="similar-title" className="text-lead font-bold">Benzer sorular cevaplanmış</h2>
+        <p className="text-small text-gray">Belki aradığın cevap zaten burada.</p>
       </div>
       {items.map((a) => (
         <ArchiveItem key={a.answer.id} item={a} variant="card" showTopic={false} />
@@ -94,27 +94,27 @@ function AskProgress({ result }: { result: QuestionSummary | null }) {
               <span key={i} className="h-3 w-3 animate-bounce rounded-full bg-ink" style={{ animationDelay: `${i * 120}ms` }} />
             ))}
           </span>
-          <FocusHeading className="text-2xl font-bold tracking-[-0.02em]">Senin için uygun lokali arıyoruz…</FocusHeading>
-          <p className="text-[15px] text-gray">Şehir, semt ve konuya bakıyoruz.</p>
+          <FocusHeading className="text-title font-bold tracking-title">Senin için uygun lokali arıyoruz…</FocusHeading>
+          <p className="text-ui text-gray">Şehir, semt ve konuya bakıyoruz.</p>
         </>
       )}
       {result && a && (
         <>
           <Avatar name={a.local.name} color={a.local.color} size={88} />
-          <FocusHeading className="text-[28px] font-extrabold leading-8 tracking-[-0.03em]">Sorun {messages.dative(a.local.name)} iletildi</FocusHeading>
-          <p className="flex max-w-sm items-start gap-2 text-left text-[15px] text-ink-2">
+          <FocusHeading className="text-h1-m font-extrabold tracking-heading">Sorun {messages.dative(a.local.name)} iletildi</FocusHeading>
+          <p className="flex max-w-sm items-start gap-2 text-left text-ui text-ink-2">
             <SystemSquareIcon className="mt-1 shrink-0" />
             {districtName(a.local.homeDistrict)} lokali. Cevap gelmezse sorun otomatik olarak sıradakine geçer.
           </p>
-          <Link href={`/soru/${result.question.id}`} className="text-[15px] font-bold underline underline-offset-4">
+          <Link href={`/soru/${result.question.id}`} className="text-ui font-bold underline underline-offset-4">
             Soruyu takip et
           </Link>
         </>
       )}
       {result && !a && (
         <>
-          <FocusHeading className="text-2xl font-bold">Şu an müsait lokal bulamadık</FocusHeading>
-          <p className="text-[15px] text-gray">Sorun açık havuzda; ilk cevap veren lokal sana dönecek.</p>
+          <FocusHeading className="text-title font-bold">Şu an müsait lokal bulamadık</FocusHeading>
+          <p className="text-ui text-gray">Sorun açık havuzda; ilk cevap veren lokal sana dönecek.</p>
         </>
       )}
     </div>
@@ -189,8 +189,8 @@ export function AskForm() {
         <AppHeader hideOnMobile />
         <FlowHeader backHref="/ana-sayfa" title="Lokale sor" />
         <Page className="flex max-w-[640px] flex-col items-center gap-4 py-16 text-center">
-          <FocusHeading className="text-2xl font-bold">Harika, iyi gezmeler!</FocusHeading>
-          <p className="text-[15px] text-gray">Lokaller arşive eklediği cevaplarla sana zaman kazandırdı.</p>
+          <FocusHeading className="text-title font-bold">Harika, iyi gezmeler!</FocusHeading>
+          <p className="text-ui text-gray">Lokaller arşive eklediği cevaplarla sana zaman kazandırdı.</p>
           <ButtonLink href="/ana-sayfa">Ana sayfaya dön</ButtonLink>
         </Page>
       </>
@@ -213,12 +213,12 @@ export function AskForm() {
       <AppHeader hideOnMobile />
       <FlowHeader backHref="/ana-sayfa" title="Lokale sor" />
       <Page>
-        <h1 className="mb-6 sr-only lg:not-sr-only text-[44px] font-extrabold leading-[48px] tracking-[-0.04em]">Lokale sor</h1>
+        <h1 className="mb-6 sr-only lg:not-sr-only text-h1-d font-extrabold tracking-display">Lokale sor</h1>
         {/* Masaüstü: solda form, sağda "Benzer sorular cevaplanmış" paneli (referans: 3-sor-masaustu). */}
         <div className="flex flex-wrap items-start gap-x-14 gap-y-6">
         <form onSubmit={submit} className="flex min-w-0 flex-[1_1_520px] flex-col gap-6 lg:max-w-[752px]">
           <div className="flex items-center justify-between gap-3 rounded-panel bg-mist px-4 py-3 lg:justify-start lg:bg-transparent lg:p-0">
-            <span className="text-[13px] text-gray lg:text-base">Şehir</span>
+            <span className="text-meta text-gray lg:text-body">Şehir</span>
             <CitySelector value={currentCity} onChange={(c) => void setCity(c)} />
           </div>
 
@@ -279,7 +279,7 @@ export function AskForm() {
             <Button type="submit" disabled={ask.isPending} className="w-full lg:w-auto lg:px-8">
               Lokale gönder
             </Button>
-            <p className="text-center text-sm text-gray lg:text-left">
+            <p className="text-center text-small text-gray lg:text-left">
               {!topic
                 ? "Göndermek için bir konu seç."
                 : `Sorun ${where ? `${where}${locativeSuffix(where)}` : "bu şehirde"} yaşayan bir lokale gider. Cevap gelmezse otomatik olarak sıradakine geçer.`}

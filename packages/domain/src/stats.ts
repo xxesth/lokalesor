@@ -1,4 +1,4 @@
-import type { Answer, Assignment, Id, LocalStats, Rating, Timestamp } from "@lokale/contracts";
+import type { Answer, Assignment, CityId, Id, LocalStats, Question, Rating, Timestamp } from "@lokale/contracts";
 import { DAY, HOUR, MINUTE, type Config } from "./config";
 
 export function median(values: number[]): number | null {
@@ -55,4 +55,24 @@ export function formatEta(medianMinutes: number | null): string | null {
 
 export function formatRate(rate: number | null): string {
   return rate === null ? "—" : `%${Math.round(rate * 100)}`;
+}
+
+export interface TouristStats {
+  asked: number;
+  answered: number;
+  /** cevap bekleyen: sırada, bir lokalde ya da açık havuzda */
+  waiting: number;
+  /** soru sorduğu şehirler, en son sorulandan eskiye, tekrarsız */
+  cities: CityId[];
+}
+
+/** Turist profili: kendi sorularından türetilir (ek sorgu yok). */
+export function computeTouristStats(questions: Question[]): TouristStats {
+  const sorted = [...questions].sort((a, b) => b.createdAt - a.createdAt);
+  return {
+    asked: questions.length,
+    answered: questions.filter((q) => q.status === "answered").length,
+    waiting: questions.filter((q) => q.status !== "answered").length,
+    cities: [...new Set(sorted.map((q) => q.city))],
+  };
 }

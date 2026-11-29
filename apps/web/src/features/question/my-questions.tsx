@@ -16,7 +16,7 @@ function TouristQuestions() {
     <>
       <AppHeader />
       <Page className="flex max-w-[760px] flex-col gap-6">
-        <h1 className="text-[28px] font-extrabold leading-8 tracking-[-0.03em] lg:text-[44px] lg:leading-[48px]">Sorularım</h1>
+        <h1 className="text-h1-m font-extrabold tracking-heading lg:text-h1-d">Sorularım</h1>
         {mine.isLoading && <Loading />}
         <ErrorNote error={mine.error} onRetry={() => void mine.refetch()} />
         {mine.data?.length === 0 && (
@@ -27,13 +27,13 @@ function TouristQuestions() {
         )}
         {open.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-[15px] font-bold text-gray">Bekleyenler</h2>
+            <h2 className="text-ui font-bold text-gray">Bekleyenler</h2>
             {open.map((s) => <ActiveQuestionCard key={s.question.id} s={s} />)}
           </section>
         )}
         {done.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-[15px] font-bold text-gray">Geçmiş</h2>
+            <h2 className="text-ui font-bold text-gray">Geçmiş</h2>
             {done.map((s) => <ActiveQuestionCard key={s.question.id} s={s} />)}
           </section>
         )}

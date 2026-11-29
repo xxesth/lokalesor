@@ -61,18 +61,18 @@ export function AnswerForm({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3 rounded-panel bg-mist p-4 lg:p-5">
-        <span className="flex items-center gap-2 text-sm">
+        <span className="flex items-center gap-2 text-small">
           <Avatar name={item.touristName} color={item.touristColor} size={28} />
           <b>{item.touristName}</b> <span className="text-gray">soruyor</span>
         </span>
-        <p className="text-[22px] font-bold leading-7 tracking-[-0.01em]">{item.question.text}</p>
+        <p className="text-h3 font-bold tracking-snug">{item.question.text}</p>
         <QuestionTags q={item.question} />
       </section>
 
       <section className="flex flex-col gap-2">
         <div>
-          <h2 className="text-base font-bold">Hazır şablonlar</h2>
-          <p className="text-sm text-gray">Dokun, metin alanına eklensin. Boşlukları doldur.</p>
+          <h2 className="text-body font-bold">Hazır şablonlar</h2>
+          <p className="text-small text-gray">Dokun, metin alanına eklensin. Boşlukları doldur.</p>
         </div>
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
           {ANSWER_TEMPLATES.map((t) => (
@@ -82,7 +82,7 @@ export function AnswerForm({
               aria-pressed={templateId === t.id}
               onClick={() => applyTemplate(t.id, t.text)}
               className={cn(
-                "min-h-11 rounded-control border px-4 py-2.5 text-left text-[15px]",
+                "min-h-11 rounded-control border px-4 py-2.5 text-left text-ui",
                 templateId === t.id ? "border-ink bg-ink font-semibold text-paper" : "border-line-strong hover:border-ink",
               )}
             >
@@ -99,21 +99,21 @@ export function AnswerForm({
 
       <ErrorNote error={submit.error ?? decline.error} />
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <label className="flex min-h-11 items-center gap-3 text-base">
+        <label className="flex min-h-11 items-center gap-3 text-body">
           <input type="checkbox" checked={archive} onChange={(e) => setArchive(e.target.checked)} className="h-6 w-6 accent-[var(--ink)]" />
-          Arşive eklensin <span className="text-sm text-gray">· başkaları da görsün</span>
+          Arşive eklensin <span className="text-small text-gray">· başkaları da görsün</span>
         </label>
         <div className="flex flex-col items-center gap-2 lg:flex-row-reverse lg:gap-6">
           <Button className="w-full lg:w-auto lg:px-8" disabled={text.trim().length < 5 || text.includes("…") || submit.isPending} onClick={() => submit.mutate()}>
             Gönder
           </Button>
-          {text.includes("…") && <span className="text-[13px] text-gray">Şablondaki “…” boşluklarını doldur.</span>}
+          {text.includes("…") && <span className="text-meta text-gray">Şablondaki “…” boşluklarını doldur.</span>}
           {assignmentId && (
             <button
               type="button"
               onClick={() => decline.mutate()}
               disabled={decline.isPending}
-              className="min-h-11 text-[15px] font-semibold text-gray hover:text-ink"
+              className="min-h-11 text-ui font-semibold text-gray hover:text-ink"
             >
               Bilmiyorum, sıradakine geçsin
             </button>

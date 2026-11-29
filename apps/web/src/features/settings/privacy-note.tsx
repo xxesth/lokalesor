@@ -13,10 +13,10 @@ const ITEMS = [
 export function PrivacyNote() {
   return (
     <section aria-labelledby="privacy-title" className="flex flex-col gap-3 border-t border-line pt-6">
-      <h2 id="privacy-title" className="text-sm font-bold">
+      <h2 id="privacy-title" className="text-small font-bold">
         Gizlilik
       </h2>
-      <ul className="flex list-disc flex-col gap-2 pl-5 text-[15px] leading-[22px] text-ink-2 marker:text-gray">
+      <ul className="flex list-disc flex-col gap-2 pl-5 text-ui text-ink-2 marker:text-gray">
         {ITEMS.map((t) => (
           <li key={t}>{t}</li>
         ))}

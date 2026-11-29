@@ -11,10 +11,10 @@ const variants: Record<Variant, string> = {
   secondary: "bg-paper text-ink border border-ink hover:bg-mist",
   text: "bg-transparent text-ink underline underline-offset-4 px-1.5 hover:text-nar",
 };
-const sizes: Record<Size, string> = { md: "h-11 px-4 text-[15px]", lg: "h-12 px-5 text-[15px]" };
+const sizes: Record<Size, string> = { md: "h-11 px-4 text-ui", lg: "h-12 px-5 text-ui" };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "lg", className?: string) {
-  return cn(base, variants[variant], variant !== "text" && sizes[size], variant === "text" && "h-11 text-[15px]", className);
+  return cn(base, variants[variant], variant !== "text" && sizes[size], variant === "text" && "h-11 text-ui", className);
 }
 
 export function Button({

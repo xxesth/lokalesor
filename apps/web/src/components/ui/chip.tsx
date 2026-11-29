@@ -22,7 +22,7 @@ export function Chip({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "h-11 shrink-0 rounded-control border px-3 text-sm font-medium transition-colors",
+        "h-11 shrink-0 rounded-control border px-3 text-small font-medium transition-colors",
         pressed ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper text-ink hover:border-ink",
         className,
       )}
@@ -35,7 +35,7 @@ export function Chip({
 /** Salt okunur etiket (soru kartlarında). */
 export function Tag({ children, onMist }: { children: ReactNode; onMist?: boolean }) {
   return (
-    <span className={cn("rounded-chip px-2 py-[3px] text-xs font-medium", onMist ? "bg-paper" : "bg-mist")}>{children}</span>
+    <span className={cn("rounded-chip px-2 py-[3px] text-caption font-medium", onMist ? "bg-paper" : "bg-mist")}>{children}</span>
   );
 }
 
@@ -71,7 +71,7 @@ export function TopicChips({
 export function BudgetChips({ value, onChange }: { value: Budget | null; onChange: (b: Budget | null) => void }) {
   return (
     <div role="group" aria-label="Bütçe" className="flex items-center gap-1.5">
-      <span className="mr-1 text-sm text-gray">Bütçe</span>
+      <span className="mr-1 text-small text-gray">Bütçe</span>
       {BUDGETS.map((b) => (
         <Chip key={b} pressed={value === b} onClick={() => onChange(value === b ? null : b)} className="min-w-11">
           {BUDGET_LABELS[b]}
@@ -90,7 +90,7 @@ export function BudgetSegment({ value, onChange }: { value: Budget; onChange: (b
           type="button"
           aria-pressed={value === b}
           onClick={() => onChange(b)}
-          className={cn("h-11 w-14 text-sm font-bold", i > 0 && "border-l border-ink", value === b ? "bg-ink text-paper" : "bg-paper text-ink")}
+          className={cn("h-11 w-14 text-small font-bold", i > 0 && "border-l border-ink", value === b ? "bg-ink text-paper" : "bg-paper text-ink")}
         >
           {BUDGET_LABELS[b]}
         </button>

@@ -160,7 +160,7 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 | `home/` | (yukarıdakine ek) `LocalHome`: lokal rolünün ana sayfası (kapasite, bekleyenler, havuz özeti) |
 | `answer/` | `AnswerForm` (`assignmentId` varsa atamayı cevaplar + "Bilmiyorum, sıradakine geçsin"; yoksa açık havuzdan cevaplar), `AnswerTemplates` (5-cevapla) |
 | `pool/` | `PoolSection` (gelen kutusunun altında açık havuz, yerinde cevap formu), `useOpenPool` (`pool:{şehir}` kanalı). Tasarımı yok, stil rehberine göre |
-| `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow` (6-profil-*) |
+| `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok) |
 | `archive/` | `ArchiveItem`, `MyArchivePage` (lokalin arşivi) |
 | `notifications/` | `NotificationBell` (masaüstünde açılır kutu, telefonda `/bildirimler`), `NotificationList`, `NotificationItem`, `useNotifications` (7-bildirim-*) |
 | `settings/` | `SettingsPage`: günlük limit, semt, ilgi alanları, `BlockedList` (engellenenler), çıkış, `PrivacyNote` (statik gizlilik bilgisi) (tasarımı yok, stil rehberine göre) |
@@ -181,8 +181,9 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `lib/cn.ts` | className birleştirme |
 | `lib/format.ts` | Süre ve tarih biçimlendirme (Türkçe) |
 | `lib/person-color.ts` | `personStyle(color)` → `--person` / `--person-on` CSS değişkenleri |
-| `styles/tokens.css` | `docs/handoff/design/tokens.css` kopyası (CSS değişkenlerinin tek kaynağı) |
-| `styles/globals.css` | `@import "tailwindcss"` + `tokens.css` + `@theme inline` eşlemesi |
+| `styles/tokens.css` | `docs/handoff/design/tokens.css` kopyası + ekranlardan eklenen yazı ölçeği (ADR-031); CSS değişkenlerinin tek kaynağı |
+| `styles/tokens.test.ts` | Bileşenlerde sabit yazı boyutu, satır yüksekliği, harf aralığı ve hex renk olmadığını denetler |
+| `styles/globals.css` | `@import "tailwindcss"` + `tokens.css` + `@theme inline` eşlemesi (renk, köşe, yazı, harf aralığı; Tailwind'in varsayılan yazı ölçeği kapalı) |
 
 `@theme` eşlemesi: renkler `ink`, `ink-2`, `gray`, `gray-soft`, `line-strong`, `line`, `mist`, `paper`, `nar`, `person` (+ `person-on`); köşeler `chip`, `control`, `card`, `panel`, `panel-l`, `sheet`; gölge `pop`.
 

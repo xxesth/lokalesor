@@ -21,12 +21,12 @@ export function Countdown({
   if (!now) return null;
   const urgent = isUrgent(deadline, now, assignedAt);
   const left = remaining(deadline, now);
-  const num = size === "l" ? "text-[40px] leading-10" : size === "m" ? "text-[28px] leading-8" : "text-xl leading-6";
+  const num = size === "l" ? "text-num-l leading-10" : size === "m" ? "text-h1-m" : "text-h2 leading-6";
   return (
     <span className={cn("inline-flex items-baseline gap-2", className)} role="timer" aria-live="off">
       {urgent && <span aria-hidden className="h-2 w-2 self-center rounded-full bg-nar" />}
-      <span className={cn("tabular font-bold tracking-[-0.03em]", num, urgent && "text-nar")}>{formatCountdown(left)}</span>
-      <span className="text-sm text-gray">{left > 0 ? "kaldı" : "süre doldu"}</span>
+      <span className={cn("tabular font-bold tracking-heading", num, urgent && "text-nar")}>{formatCountdown(left)}</span>
+      <span className="text-small text-gray">{left > 0 ? "kaldı" : "süre doldu"}</span>
     </span>
   );
 }

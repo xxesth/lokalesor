@@ -8,7 +8,7 @@ import { useNotifications } from "./use-notifications";
 function Count({ n }: { n: number }) {
   if (n === 0) return null;
   return (
-    <span className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-nar px-1 text-[11px] font-bold text-paper ring-2 ring-paper">
+    <span className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-nar px-1 text-micro font-bold text-paper ring-2 ring-paper">
       {n > 9 ? "9+" : n}
     </span>
   );

@@ -9,7 +9,7 @@ const base = "inline-flex items-center justify-center gap-2 font-bold rounded-co
 const variants: Record<Variant, string> = {
   primary: "bg-ink text-paper hover:bg-ink-2",
   secondary: "bg-paper text-ink border border-ink hover:bg-mist",
-  text: "bg-transparent text-ink underline underline-offset-4 px-1.5 hover:text-nar",
+  text: "bg-transparent text-ink underline underline-offset-4 px-1.5 hover:text-ink-2",
 };
 const sizes: Record<Size, string> = { md: "h-11 px-4 text-ui", lg: "h-12 px-5 text-body" };
 

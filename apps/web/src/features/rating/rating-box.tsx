@@ -1,9 +1,11 @@
 "use client";
-import type { Answer, Rating } from "@lokale/contracts";
+import type { Answer, PersonColor, Rating } from "@lokale/contracts";
+import { genitive } from "@lokale/domain";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ThumbDownIcon, ThumbUpIcon } from "@/components/ui/icons";
+import { Avatar } from "@/components/ui/avatar";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { CheckIcon, ThumbDownIcon, ThumbUpIcon } from "@/components/ui/icons";
 import { ErrorNote } from "@/components/ui/misc";
 import { getRepository } from "@/data";
 import { qk } from "@/data/query-keys";
@@ -33,15 +35,66 @@ function Thumb({ up, pressed, label, onClick }: { up: boolean; pressed: boolean;
   );
 }
 
+const VERDICT_LABELS: Record<Key, string> = { useful: "Faydalı", upToDate: "Güncel", trustworthy: "Güvenilir" };
+const verdict = (x: boolean | null) => (x === null ? "Boş bıraktın" : x ? "Evet" : "Hayır");
+
+/** Değerlendirme sonrası (4-detay-tesekkur): verdiğin cevaplar ve lokalin güncel puanı. */
+function Thanks({ local, rating, score }: { local: { name: string; color: PersonColor }; rating: Record<Key, boolean | null>; score: number | null }) {
+  const first = local.name.split(" ")[0] ?? local.name;
+  return (
+    <div className="flex flex-col gap-4">
+      <section aria-live="polite" className="flex flex-col gap-4.5 rounded-panel bg-mist px-4.5 py-5.5">
+        <div className="flex items-center gap-3.5">
+          <span className="relative shrink-0">
+            <Avatar name={local.name} color={local.color} size={56} />
+            <span aria-hidden className="absolute -bottom-1 -right-1.5 inline-flex h-6.5 w-6.5 items-center justify-center rounded-full bg-ink text-paper ring-3 ring-mist">
+              <CheckIcon />
+            </span>
+          </span>
+          <span className="flex flex-col gap-0.5">
+            <h2 className="text-h3 font-extrabold tracking-title">Teşekkürler!</h2>
+            <span className="text-ui text-ink-2">{genitive(first)} Local Score&apos;una katkı sağladın.</span>
+          </span>
+        </div>
+        <dl className="flex flex-col gap-2 border-t border-line pt-3.5 text-ui">
+          {CRITERIA.map((c) => (
+            <div key={c.key} className="flex justify-between gap-3">
+              <dt>{VERDICT_LABELS[c.key]}</dt>
+              <dd className={rating[c.key] === null ? "text-gray" : "font-bold"}>{verdict(rating[c.key])}</dd>
+            </div>
+          ))}
+        </dl>
+        {score !== null && (
+          <div className="flex items-end justify-between gap-3 border-t border-line pt-3.5">
+            <span className="text-small text-ink-2">{genitive(first)} Local Score&apos;u</span>
+            <span className="tabular text-num-m font-bold tracking-title">{score}</span>
+          </div>
+        )}
+      </section>
+      <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-6">
+        <ButtonLink href="/sor" className="w-full lg:w-auto">
+          Yeni soru sor
+        </ButtonLink>
+        <ButtonLink href="/ana-sayfa" variant="text" className="w-full lg:w-auto">
+          Ana sayfaya dön
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
 /** 3 ölçüt × evet/hayır, her biri boş bırakılabilir (README Davranış). */
 export function RatingBox({
   answer,
-  localName,
+  local,
+  localScore,
   existing,
   onReport,
 }: {
   answer: Answer;
-  localName: string;
+  local: { name: string; color: PersonColor };
+  /** profilden gelen güncel puan; değerlendirme yeni gönderildiyse sunucunun döndürdüğü kullanılır */
+  localScore: number | null;
   existing: Rating | null;
   onReport: () => void;
 }) {
@@ -58,16 +111,8 @@ export function RatingBox({
   });
 
   if (existing || rate.isSuccess) {
-    return (
-      <section aria-live="polite" className="flex flex-col gap-1 rounded-panel bg-mist p-4">
-        <span className="text-body font-bold">Teşekkürler!</span>
-        <span className="text-ui text-ink-2">
-          {score !== null
-            ? `${localName} için Local Score şimdi ${score}. Değerlendirmen bir sonraki turiste yol gösterecek.`
-            : "Değerlendirmen kaydedildi."}
-        </span>
-      </section>
-    );
+    const given = rate.isSuccess ? v : { useful: existing!.useful, upToDate: existing!.upToDate, trustworthy: existing!.trustworthy };
+    return <Thanks local={local} rating={given} score={rate.isSuccess ? score : localScore} />;
   }
 
   const any = Object.values(v).some((x) => x !== null);
@@ -79,8 +124,8 @@ export function RatingBox({
           <div key={c.key} className="flex items-center justify-between border-b border-line py-1.5 lg:rounded-card lg:border lg:px-3 lg:py-2">
             <span className="text-ui">{c.label}</span>
             <div className="flex gap-1.5">
-              <Thumb up label={c.label} pressed={v[c.key] === true} onClick={() => setV({ ...v, [c.key]: v[c.key] === true ? null : true })} />
-              <Thumb up={false} label={c.label} pressed={v[c.key] === false} onClick={() => setV({ ...v, [c.key]: v[c.key] === false ? null : false })} />
+              <Thumb up label={c.label} pressed={v[c.key] === true} onClick={() => setV((o) => ({ ...o, [c.key]: o[c.key] === true ? null : true }))} />
+              <Thumb up={false} label={c.label} pressed={v[c.key] === false} onClick={() => setV((o) => ({ ...o, [c.key]: o[c.key] === false ? null : false }))} />
             </div>
           </div>
         ))}

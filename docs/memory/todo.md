@@ -124,7 +124,7 @@ Bağımlılıklar:
 - [x] Açık havuz arayüzü: turist bilgilendirmesi, lokallerin havuzdan soru alması (`listOpenPool`, `answerFromPool`, kanal `pool:{city}`; seed'de İstanbul havuzunda 2 soru var)
 - [x] Tüm ekranlarda yükleniyor, hata ve boş durumları (`ErrorNote` + "Tekrar dene", `app/error.tsx`, `app/not-found.tsx`)
 - [x] Erişilebilirlik turu: klavye, `aria-label`, kontrast, dokunma alanı, ekran okuyucu simülasyonu ve canlı duyurular (açık: gerçek ekran okuyucuyla elle deneme ve token kontrast kararı, bkz. progress.md)
-- [~] Bütün ekranlar için 390 / 1024 / 1440 px karşılaştırması: yazı stilleri handoff HTML'leriyle ölçülerek eşitlendi (iki genişlikte 192 → 0 gerçek fark, `.local-e2e/style-diff.mjs`). Bildirim listesi düzeni yapıldı (gün başlıkları, başlık + açıklama, acil kart, masaüstü kutusu). Kalan yapısal farklar: soru detayı telefonda lokal satırı + yolculuk çubuğu + "cevabı burada görünecek" kutusu, teşekkür durumunun ayrıntılı hâli.
+- [x] Bütün ekranlar için 390 / 1024 / 1440 px karşılaştırması: yazı stilleri handoff HTML'leriyle ölçülerek eşitlendi (iki genişlikte 192 → 0 gerçek fark, `.local-e2e/style-diff.mjs`). Yapısal farklar kapatıldı: bildirim listesi (gün başlıkları, başlık + açıklama, acil kart, masaüstü kutusu), soru detayı telefonda lokal satırı + yolculuk çubuğu + "cevabı burada görünecek" kutusu, ayrıntılı teşekkür durumu.
 - [x] Popüler sorulara bütçe filtresi (brief #24, sözleşmede `budget` zaten var)
 - [x] Favicon ve Open Graph meta (`icon.svg`, `opengraph-image.png`, `NEXT_PUBLIC_SITE_URL`)
 - [x] `docs/demo.md`: rol anahtarı, açık havuz ve engelleme adımları

@@ -51,6 +51,15 @@ describe("messages", () => {
       "Yeni bir soru var: Yerel yemek – Kadıköy. Cevaplamak için 1 dk'n var.",
     );
   });
+  it("ilgi eki", () => {
+    expect(messages.genitive("Nevin Arslan")).toBe("Nevin Arslan'ın");
+    expect(messages.genitive("Mert Özçelik")).toBe("Mert Özçelik'in");
+    expect(messages.genitive("Can")).toBe("Can'ın");
+    expect(messages.genitive("Ayşe")).toBe("Ayşe'nin");
+    expect(messages.genitive("Zeynep")).toBe("Zeynep'in");
+    expect(messages.genitive("Okan Uğur")).toBe("Okan Uğur'un");
+    expect(messages.genitive("Gönül")).toBe("Gönül'ün");
+  });
   it("bildirim metnini başlık ve açıklamaya ayırır", () => {
     expect(messages.notificationParts(messages.localNewQuestion("local_food", "kadikoy", 1))).toEqual({
       title: "Yeni bir soru var: Yerel yemek – Kadıköy.",

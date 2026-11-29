@@ -4,7 +4,7 @@ export * from "./labels";
 export * from "./countdown";
 export * from "./role";
 export * as messages from "./messages";
-export { dative } from "./messages";
+export { dative, genitive } from "./messages";
 export * from "./matching";
 export * from "./reassignment";
 export * from "./stats";

@@ -13,6 +13,16 @@ export function dative(name: string): string {
   return `${name}'${endsWithVowel ? "y" : ""}${front ? "e" : "a"}`;
 }
 
+/** Türkçe ilgi eki: "Nevin" → "Nevin'in", "Can" → "Can'ın", "Ayşe" → "Ayşe'nin", "Mert Özçelik" → "Mert Özçelik'in". */
+export function genitive(name: string): string {
+  const lower = name.toLocaleLowerCase("tr");
+  const vowels = [...lower].filter((ch) => "aeıioöuü".includes(ch));
+  const last = vowels[vowels.length - 1] ?? "a";
+  const suffix = { a: "ın", ı: "ın", e: "in", i: "in", o: "un", u: "un", ö: "ün", ü: "ün" }[last] ?? "ın";
+  const endsWithVowel = "aeıioöuü".includes(lower[lower.length - 1] ?? "");
+  return `${name}'${endsWithVowel ? "n" : ""}${suffix}`;
+}
+
 // --- Sohbet akışına düşen otomatik mesajlar (turiste) ---
 
 /** eta: formatEta() çıktısı ("~20 dk"); null ise yedek metin kullanılır. */

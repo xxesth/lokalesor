@@ -38,7 +38,7 @@ export function QuestionDetail({ id }: { id: Id }) {
   return (
     <>
       <AppHeader hideOnMobile />
-      <FlowHeader backHref="/sorularim" title="Sorun" right={t && <StatusLabel kind={kind} />} />
+      <FlowHeader backHref="/sorularim" title="Sorun" right={t && <StatusLabel kind={kind} className="text-meta font-bold" />} />
       <Page>
         <h1 className="sr-only">Sorun</h1>
         {thread.isLoading && <Loading />}
@@ -52,7 +52,7 @@ export function QuestionDetail({ id }: { id: Id }) {
                   q={t.question}
                   asker={t.asker}
                   meta={now ? formatRelative(t.question.createdAt, now) : ""}
-                  right={<span className="hidden lg:block"><StatusLabel kind={kind} /></span>}
+                  right={<span className="hidden lg:block"><StatusLabel kind={kind} className="text-ui font-bold" /></span>}
                   large
                 />
                 <div className="lg:hidden">

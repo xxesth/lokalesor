@@ -31,7 +31,7 @@ function AskBox() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-panel border-[1.5px] border-ink p-5">
-      <label htmlFor="ask-box" className="text-body-l font-bold">
+      <label htmlFor="ask-box" className="text-ui font-bold lg:text-lead">
         Lokale sor
       </label>
       <div className="flex flex-col gap-3 lg:flex-row">

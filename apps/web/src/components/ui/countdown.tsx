@@ -14,14 +14,15 @@ export function Countdown({
 }: {
   deadline: number;
   assignedAt?: number;
-  size?: "s" | "m" | "l";
+  size?: "s" | "m" | "l" | "card";
   className?: string;
 }) {
   const now = useNow();
   if (!now) return null;
   const urgent = isUrgent(deadline, now, assignedAt);
   const left = remaining(deadline, now);
-  const num = size === "l" ? "text-num-l leading-10" : size === "m" ? "text-h1-m" : "text-h2 leading-6";
+  // card: gelen kutusu kartı (telefonda 22, masaüstü listede 18)
+  const num = size === "l" ? "text-num-l leading-10" : size === "m" ? "text-h1-m" : size === "card" ? "text-h3 lg:text-body-l" : "text-h2 leading-6";
   return (
     <span className={cn("inline-flex items-baseline gap-2", className)} role="timer" aria-live="off">
       {urgent && <span aria-hidden className="h-2 w-2 self-center rounded-full bg-nar" />}

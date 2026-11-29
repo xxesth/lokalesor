@@ -10,7 +10,7 @@ export default function GirisPage() {
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-[1248px] items-center justify-between px-4 py-3.5 lg:px-6">
           <Logo />
-          <span className="text-ui text-gray">Demo</span>
+          <span className="text-small text-gray">Demo</span>
         </div>
       </header>
       <DemoUserPicker />

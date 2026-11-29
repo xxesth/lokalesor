@@ -15,7 +15,7 @@ export function Logo() {
   return (
     <Link href="/" className="inline-flex min-h-11 items-center hover:text-ink" aria-label="Lokale Sor ana sayfa">
       <span className="inline-flex items-baseline gap-0.5">
-        <span className="text-logo font-extrabold tracking-heading">Lokale Sor</span>
+        <span className="text-logo-m font-extrabold tracking-heading lg:text-logo-d">Lokale Sor</span>
         <span aria-hidden className="h-2 w-2 rounded-full bg-nar" />
       </span>
     </Link>
@@ -78,7 +78,7 @@ export function AppHeader({ hideOnMobile }: { hideOnMobile?: boolean }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "inline-flex min-h-11 items-center border-b-2 text-ui hover:text-ink",
-                  active ? cn("font-bold", role === "local" ? "border-person" : "border-ink") : "border-transparent text-ink-2",
+                  active ? cn("font-bold", role === "local" ? "border-person" : "border-ink") : "border-transparent font-medium text-gray",
                 )}
               >
                 {n.label}

@@ -50,7 +50,7 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
           type="button"
           disabled={unread === 0 || markAll.isPending}
           onClick={() => markAll.mutate()}
-          className="h-11 text-small font-semibold underline underline-offset-4 disabled:opacity-40"
+          className="h-11 text-small font-bold underline underline-offset-4 disabled:opacity-40"
         >
           Tümünü okundu yap
         </button>

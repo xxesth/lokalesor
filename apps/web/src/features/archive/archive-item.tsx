@@ -13,6 +13,7 @@ export function ArchiveItem({
   showTopic = true,
   showLocal = true,
   headingLevel = 3,
+  size = "m",
 }: {
   item: ArchivedAnswer;
   /** list: çizgiyle ayrılmış satır · card: kenarlıklı kart (benzer cevaplar) */
@@ -21,14 +22,16 @@ export function ArchiveItem({
   showLocal?: boolean;
   /** Sayfada üstünde h2 yoksa (ör. Soru arşivim) 2 verilir; başlık seviyesi atlamasın. */
   headingLevel?: 2 | 3;
+  /** m: ana sayfa ve listeler (16/22) · profile: profil sayfası (telefonda 15/21, masaüstünde 19/26) */
+  size?: "m" | "profile";
 }) {
   const H = headingLevel === 2 ? "h2" : "h3";
   return (
     <article className={cn("flex flex-col gap-2", variant === "card" ? "rounded-card border border-line bg-paper p-4" : "py-5")}>
-      {showTopic && <span className="text-meta font-semibold text-gray">{TOPIC_LABELS[item.topic]}</span>}
-      <H className="text-lead font-bold tracking-snug">{item.questionText}</H>
+      {showTopic && <span className="text-caption font-semibold text-gray">{TOPIC_LABELS[item.topic]}</span>}
+      <H className={size === "profile" ? "text-ui leading-5.25 font-bold lg:text-lead-l lg:leading-6.5" : "text-body leading-5.5 font-bold"}>{item.questionText}</H>
       <p className="text-ui text-ink-2">&ldquo;{item.answer.text}&rdquo;</p>
-      <div className="mt-1 flex items-center gap-2 text-meta">
+      <div className={cn("mt-1 flex items-center gap-2 text-meta", size === "profile" && "lg:text-small")}>
         {showLocal && (
           <Link href={`/profil/${item.local.id}`} className="-my-2.5 inline-flex min-h-11 items-center gap-2 font-semibold hover:text-ink">
             <Avatar name={item.local.name} color={item.local.color} size={24} />

@@ -47,15 +47,19 @@
   --fs-ui: 15px;        --lh-ui: 22px;        /* liste satırı, düğme, ikincil gövde */
   --fs-body: 16px;      --lh-body: 24px;      /* insan cevabı (telefon), girdiler — iOS zoom için ≥16 */
   --fs-lead: 17px;      --lh-lead: 23px;      /* kart başlığı, arşiv sorusu */
+  --fs-lead-l: 19px;    --lh-lead-l: 26px;    /* giriş kartı adı, profil cevap başlığı (masaüstü) */
   --fs-body-l: 18px;    --lh-body-l: 26px;    /* soru metni, insan cevabı (masaüstü) */
   --fs-h2: 20px;        --lh-h2: 26px;        /* bölüm başlığı (altında 1px ink çizgi) */
   --fs-h3: 22px;        --lh-h3: 28px;        /* büyük bölüm başlığı, cevaplanacak soru */
   --fs-title: 24px;     --lh-title: 32px;     /* ara durum başlığı (aranıyor, boş durum) */
-  --fs-logo: 26px;      --lh-logo: 32px;      /* üst menü logosu */
+  --fs-logo-m: 22px;    --lh-logo-m: 28px;    /* üst menü logosu, telefon */
+  --fs-logo-d: 24px;    --lh-logo-d: 30px;    /* üst menü logosu, masaüstü */
   --fs-h1-m: 28px;      --lh-h1-m: 32px;      /* sayfa başlığı, telefon */
   --fs-question-l: 30px; --lh-question-l: 36px; /* soru detayı, masaüstü */
-  --fs-num-m: 32px;     --lh-num-m: 36px;     /* profil istatistiği (telefon), tanıtım bölüm başlığı */
-  --fs-h1-l: 34px;      --lh-h1-l: 38px;      /* gelen kutusu başlığı, telefon */
+  --fs-num-m: 32px;     --lh-num-m: 36px;     /* profil istatistiği (telefon), tanıtım bölüm başlığı (telefon) */
+  --fs-num-s: 36px;     --lh-num-s: 36px;     /* tanıtım adım rakamları (telefon) */
+  --fs-name-m: 34px;    --lh-name-m: 38px;    /* profil adı, telefon */
+  --fs-h1-l: 36px;      --lh-h1-l: 40px;      /* gelen kutusu başlığı, masaüstü */
   --fs-num-l: 40px;     --lh-num-l: 44px;     /* geri sayım (büyük), profil istatistiği (masaüstü) */
   --fs-h1-d: 44px;      --lh-h1-d: 48px;      /* sayfa başlığı, masaüstü */
   --fs-hero-m: 46px;    --lh-hero-m: 46px;    /* tanıtım hero, telefon */

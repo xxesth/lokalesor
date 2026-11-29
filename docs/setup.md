@@ -43,4 +43,5 @@ Bir PR'ı birleştirmeden önce `pnpm lint && pnpm typecheck && pnpm test` geçm
 | Sorun | Çözüm |
 |---|---|
 | Cloudflare tunnel'da sayfa yüklenmiyor | `next.config.ts` → `allowedDevOrigins` içinde `*.trycloudflare.com` olmalı; dev sunucusunu yeniden başlat. Paylaşım için `pnpm build && pnpm --filter @lokale/web start` daha sağlam. |
+| `tokens.css` ya da `globals.css` `@theme` değişti ama sınıf etkisiz | Tailwind teması sıcak yüklemede yenilenmiyor. Dev sunucusunu durdur, `apps/web/.next` klasörünü sil, yeniden başlat. |
 | `PageProps` tip hatası | `pnpm typecheck` önce `next typegen` çalıştırır; tsc'yi doğrudan çalıştırma |

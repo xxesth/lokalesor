@@ -40,11 +40,11 @@ export function BigStats({ items }: { items: { value: string; label: string; sub
     <dl className="flex flex-col border-t border-ink">
       {items.map((i) => (
         <div key={i.label} className="flex items-end justify-between gap-4 border-b border-line py-3.5">
-          <dt className="flex flex-col text-body text-ink-2">
+          <dt className="flex flex-col text-ui text-ink-2 lg:text-body">
             <span className="first-letter:uppercase">{i.label}</span>
             {i.sub && <span className="text-meta text-gray">{i.sub}</span>}
           </dt>
-          <dd className="tabular text-num-m font-extrabold tracking-heading lg:text-num-l">{i.value}</dd>
+          <dd className="tabular text-num-m font-bold tracking-heading lg:text-num-l">{i.value}</dd>
         </div>
       ))}
     </dl>
@@ -94,12 +94,12 @@ export function LocalProfileFull({ p, actions, own = false }: { p: LocalProfile;
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-7">
           <div className="-mt-14 flex flex-col gap-2.5 lg:-mt-[60px]">
             <Avatar name={p.name} color={p.color} size={112} ring className="lg:h-[120px] lg:w-[120px]" />
-            <h1 className="mt-2 text-h1-d font-extrabold tracking-display lg:text-display">{p.name}</h1>
-            <div className="flex flex-wrap items-center gap-3 text-body text-ink-2">
+            <h1 className="mt-2 text-name-m font-extrabold tracking-heading lg:text-display lg:tracking-display">{p.name}</h1>
+            <div className="flex flex-wrap items-center gap-3 text-body text-ink-2 lg:text-body-l">
               {place(p)}
               {p.verified && (
                 <span className="rounded-full border border-ink px-3 py-1">
-                  <VerifiedBadge />
+                  <VerifiedBadge className="text-meta font-bold text-ink lg:text-small" />
                 </span>
               )}
             </div>
@@ -107,10 +107,10 @@ export function LocalProfileFull({ p, actions, own = false }: { p: LocalProfile;
           </div>
           <LocalStatsRow p={p} size="l" />
           <section className="flex flex-col gap-2.5">
-            <h2 className="text-body-l font-bold">{own ? "Cevapladığın konular" : "Cevapladığı konular"}</h2>
+            <h2 className="text-lead font-bold lg:text-body-l">{own ? "Cevapladığın konular" : "Cevapladığı konular"}</h2>
             <div className="flex flex-wrap gap-1.5">
               {p.topics.map((t) => (
-                <span key={t} className="rounded-control bg-mist px-3 py-2 text-ui">
+                <span key={t} className="rounded-control bg-mist px-3 py-1.5 text-small font-medium">
                   {TOPIC_LABELS[t]}
                 </span>
               ))}
@@ -119,13 +119,13 @@ export function LocalProfileFull({ p, actions, own = false }: { p: LocalProfile;
           <ContactNote own={own} className="hidden lg:flex" />
         </div>
         <section className="flex min-w-0 flex-[999_1_520px] flex-col lg:pt-8">
-          <h2 className="border-b border-ink pb-2.5 text-h3 font-bold">{own ? "Son cevapların" : "Son cevapları"}</h2>
+          <h2 className="text-lead font-bold lg:border-b lg:border-ink lg:pb-2.5 lg:text-h3">{own ? "Son cevapların" : "Son cevapları"}</h2>
           {p.recentAnswers.length === 0 && (
             <p className="pt-3 text-small text-gray">{own ? "Henüz arşivlenmiş cevabın yok." : "Henüz arşivlenmiş cevabı yok."}</p>
           )}
           <div className="divide-y divide-line border-b border-line">
             {p.recentAnswers.map((a) => (
-              <ArchiveItem key={a.answer.id} item={a} showTopic={false} showLocal={false} />
+              <ArchiveItem key={a.answer.id} item={a} showTopic={false} showLocal={false} size="profile" />
             ))}
           </div>
           <ContactNote own={own} className="mt-6 lg:hidden" />
@@ -137,7 +137,7 @@ export function LocalProfileFull({ p, actions, own = false }: { p: LocalProfile;
 
 export function ContactNote({ className, own = false }: { className?: string; own?: boolean }) {
   return (
-    <p className={cn("flex items-start gap-3 rounded-panel bg-mist p-4 text-ui", className)}>
+    <p className={cn("flex items-start gap-3 rounded-panel bg-mist p-4 text-small", className)}>
       <LockIcon className="mt-0.5 shrink-0" />
       <span>
         <b>İletişim sadece site içinden.</b> {own ? "Telefonun ve iletişim bilgilerin paylaşılmaz." : "Telefon ve iletişim bilgileri paylaşılmaz."}

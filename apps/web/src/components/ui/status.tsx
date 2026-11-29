@@ -32,9 +32,10 @@ export function StatusGlyph({ kind, size = 12 }: { kind: StatusKind; size?: numb
   }
 }
 
+/** `className` verilirse varsayılan yazı stilinin (14 px yarı kalın) yerine geçer; cn sınıfları birleştirmez. */
 export function StatusLabel({ kind, suffix, className }: { kind: StatusKind; suffix?: string; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-small font-semibold", kind === "open_pool" && "text-gray", kind === "reassigned" && "text-nar", className)}>
+    <span className={cn("inline-flex items-center gap-1.5", className ?? "text-small font-semibold", kind === "open_pool" && "text-gray", kind === "reassigned" && "text-nar")}>
       <StatusGlyph kind={kind} />
       {STATUS_LABELS[kind]}
       {suffix}

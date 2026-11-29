@@ -22,8 +22,8 @@ export function Chip({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "h-11 shrink-0 rounded-control border px-3 text-small font-medium transition-colors",
-        pressed ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper text-ink hover:border-ink",
+        "h-11 shrink-0 rounded-control border px-3 text-small transition-colors",
+        pressed ? "border-ink bg-ink font-semibold text-paper" : "border-line-strong bg-paper font-medium text-ink hover:border-ink",
         className,
       )}
     >
@@ -51,15 +51,17 @@ export function TopicChips({
   withAll?: boolean;
   scroll?: boolean;
 }) {
+  // Masaüstünde filtre çipleri küçük (13), soru formundakiler büyük (15); telefonda ikisi de 14.
+  const size = withAll ? "lg:text-meta" : "lg:text-ui";
   return (
     <div role="group" aria-label="Konu" className={cn("flex gap-1.5", scroll ? "no-scrollbar -mx-4 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0" : "flex-wrap")}>
       {withAll && (
-        <Chip pressed={value === null} onClick={() => onChange(null)}>
+        <Chip pressed={value === null} onClick={() => onChange(null)} className={size}>
           Tümü
         </Chip>
       )}
       {TOPICS.map((t) => (
-        <Chip key={t} pressed={value === t} onClick={() => onChange(withAll && value === t ? null : t)}>
+        <Chip key={t} pressed={value === t} onClick={() => onChange(withAll && value === t ? null : t)} className={size}>
           {TOPIC_LABELS[t]}
         </Chip>
       ))}
@@ -90,7 +92,7 @@ export function BudgetSegment({ value, onChange }: { value: Budget; onChange: (b
           type="button"
           aria-pressed={value === b}
           onClick={() => onChange(b)}
-          className={cn("h-11 w-14 text-small font-bold", i > 0 && "border-l border-ink", value === b ? "bg-ink text-paper" : "bg-paper text-ink")}
+          className={cn("h-11 w-14 text-ui font-bold", i > 0 && "border-l border-ink", value === b ? "bg-ink text-paper" : "bg-paper text-ink")}
         >
           {BUDGET_LABELS[b]}
         </button>

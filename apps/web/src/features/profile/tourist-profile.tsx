@@ -31,8 +31,8 @@ export function TouristProfile({ actions }: { actions?: ReactNode }) {
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-7">
           <div className="-mt-14 flex flex-col gap-2.5 lg:-mt-[60px]">
             <Avatar name={user.name} color={user.color} size={112} ring className="lg:h-[120px] lg:w-[120px]" />
-            <h1 className="mt-2 text-h1-d font-extrabold tracking-display lg:text-display">{user.name}</h1>
-            <p className="text-body text-ink-2">
+            <h1 className="mt-2 text-name-m font-extrabold tracking-heading lg:text-display lg:tracking-display">{user.name}</h1>
+            <p className="text-body text-ink-2 lg:text-body-l">
               Turist · şu an {now}
               {locativeSuffix(now)}
             </p>
@@ -52,10 +52,10 @@ export function TouristProfile({ actions }: { actions?: ReactNode }) {
           )}
           {stats && stats.cities.length > 0 && (
             <section className="flex flex-col gap-2.5">
-              <h2 className="text-body-l font-bold">Soru sorduğun şehirler</h2>
+              <h2 className="text-lead font-bold lg:text-body-l">Soru sorduğun şehirler</h2>
               <div className="flex flex-wrap gap-1.5">
                 {stats.cities.map((c) => (
-                  <span key={c} className="rounded-control bg-mist px-3 py-2 text-ui">
+                  <span key={c} className="rounded-control bg-mist px-3 py-1.5 text-small font-medium">
                     {cityName(c)}
                   </span>
                 ))}
@@ -65,8 +65,8 @@ export function TouristProfile({ actions }: { actions?: ReactNode }) {
           <ContactNote own className="hidden lg:flex" />
         </div>
         <section className="flex min-w-0 flex-[999_1_520px] flex-col gap-3 lg:pt-8">
-          <div className="flex items-end justify-between gap-3 border-b border-ink pb-2.5">
-            <h2 className="text-h3 font-bold">Son soruların</h2>
+          <div className="flex items-end justify-between gap-3 lg:border-b lg:border-ink lg:pb-2.5">
+            <h2 className="text-lead font-bold lg:text-h3">Son soruların</h2>
             {mine.data && mine.data.length > RECENT && (
               <Link href="/sorularim" className="-my-2.5 inline-flex min-h-11 items-center text-small font-bold underline underline-offset-4">
                 Tümünü gör

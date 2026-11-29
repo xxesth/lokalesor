@@ -7,7 +7,7 @@ import { CloseIcon } from "./icons";
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-end justify-between gap-3 border-b border-ink pb-2.5">
-      <h2 className="text-h2 font-bold tracking-title">{children}</h2>
+      <h2 className="text-body-l font-bold lg:text-h2">{children}</h2>
       {action}
     </div>
   );
@@ -46,9 +46,9 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
   );
 }
 
-export function FieldLabel({ children, htmlFor, hint }: { children: ReactNode; htmlFor?: string; hint?: string }) {
+export function FieldLabel({ children, htmlFor, hint, className }: { children: ReactNode; htmlFor?: string; hint?: string; className?: string }) {
   return (
-    <label htmlFor={htmlFor} className="flex items-baseline justify-between gap-3 text-small font-bold">
+    <label htmlFor={htmlFor} className={cn("flex items-baseline justify-between gap-3 text-ui font-bold", className)}>
       {children}
       {hint && <span className="text-meta font-normal text-gray">{hint}</span>}
     </label>

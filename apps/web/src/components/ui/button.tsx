@@ -11,7 +11,7 @@ const variants: Record<Variant, string> = {
   secondary: "bg-paper text-ink border border-ink hover:bg-mist",
   text: "bg-transparent text-ink underline underline-offset-4 px-1.5 hover:text-nar",
 };
-const sizes: Record<Size, string> = { md: "h-11 px-4 text-ui", lg: "h-12 px-5 text-ui" };
+const sizes: Record<Size, string> = { md: "h-11 px-4 text-ui", lg: "h-12 px-5 text-body" };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "lg", className?: string) {
   return cn(base, variants[variant], variant !== "text" && sizes[size], variant === "text" && "h-11 text-ui", className);
@@ -40,7 +40,7 @@ export function ButtonLink({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={cn(buttonClass(variant, size, className), "hover:text-paper", variant !== "primary" && "hover:text-ink")}>
+    <Link href={href} className={cn(buttonClass(variant, size, className), variant === "primary" ? "hover:text-paper" : "hover:text-ink")}>
       {children}
     </Link>
   );

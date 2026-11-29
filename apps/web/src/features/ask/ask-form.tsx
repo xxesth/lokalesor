@@ -218,12 +218,12 @@ export function AskForm() {
         <div className="flex flex-wrap items-start gap-x-14 gap-y-6">
         <form onSubmit={submit} className="flex min-w-0 flex-[1_1_520px] flex-col gap-6 lg:max-w-[752px]">
           <div className="flex items-center justify-between gap-3 rounded-panel bg-mist px-4 py-3 lg:justify-start lg:bg-transparent lg:p-0">
-            <span className="text-meta text-gray lg:text-body">Şehir</span>
-            <CitySelector value={currentCity} onChange={(c) => void setCity(c)} />
+            <span className="text-caption font-semibold text-gray lg:text-body lg:font-normal">Şehir</span>
+            <CitySelector size="m" value={currentCity} onChange={(c) => void setCity(c)} />
           </div>
 
           <div className="flex flex-col gap-2">
-            <FieldLabel htmlFor="q-text">Sorun</FieldLabel>
+            <FieldLabel htmlFor="q-text" className="lg:text-body">Sorun</FieldLabel>
             <Textarea
               ref={textRef}
               id="q-text"
@@ -244,7 +244,7 @@ export function AskForm() {
           <div className="empty:hidden lg:hidden">{similarPanel}</div>
 
           <div ref={topicRef} className="flex scroll-mt-24 flex-col gap-2">
-            <FieldLabel>Konu</FieldLabel>
+            <FieldLabel className="lg:text-body">Konu</FieldLabel>
             <TopicChips
               value={topic}
               onChange={(t) => {
@@ -256,11 +256,11 @@ export function AskForm() {
 
           <div className="grid grid-cols-[auto_1fr] items-end gap-4 lg:grid-cols-[auto_300px] lg:justify-start lg:gap-8">
             <div className="flex flex-col gap-2">
-              <FieldLabel>Bütçe</FieldLabel>
+              <FieldLabel className="lg:text-body">Bütçe</FieldLabel>
               <BudgetSegment value={budget} onChange={setBudget} />
             </div>
             <div className="flex flex-col gap-2">
-              <FieldLabel htmlFor="q-district" hint="isteğe bağlı">
+              <FieldLabel htmlFor="q-district" hint="isteğe bağlı" className="lg:text-body">
                 Semt
               </FieldLabel>
               <Select id="q-district" value={district} onChange={(e) => setDistrict(e.target.value)}>

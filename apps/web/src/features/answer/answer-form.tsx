@@ -63,15 +63,15 @@ export function AnswerForm({
       <section className="flex flex-col gap-3 rounded-panel bg-mist p-4 lg:p-5">
         <span className="flex items-center gap-2 text-small">
           <Avatar name={item.touristName} color={item.touristColor} size={28} />
-          <b>{item.touristName}</b> <span className="text-gray">soruyor</span>
+          <b className="font-semibold">{item.touristName}</b> <span className="text-gray">soruyor</span>
         </span>
-        <p className="text-h3 font-bold tracking-snug">{item.question.text}</p>
+        <p className="text-body-l leading-6.25 font-semibold lg:text-title lg:leading-7.5 lg:font-bold lg:tracking-title">{item.question.text}</p>
         <QuestionTags q={item.question} />
       </section>
 
       <section className="flex flex-col gap-2">
         <div>
-          <h2 className="text-body font-bold">Hazır şablonlar</h2>
+          <h2 className="text-ui font-bold">Hazır şablonlar</h2>
           <p className="text-small text-gray">Dokun, metin alanına eklensin. Boşlukları doldur.</p>
         </div>
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
@@ -82,7 +82,7 @@ export function AnswerForm({
               aria-pressed={templateId === t.id}
               onClick={() => applyTemplate(t.id, t.text)}
               className={cn(
-                "min-h-11 rounded-control border px-4 py-2.5 text-left text-ui",
+                "min-h-11 rounded-control border px-3 py-2.5 text-left text-small",
                 templateId === t.id ? "border-ink bg-ink font-semibold text-paper" : "border-line-strong hover:border-ink",
               )}
             >

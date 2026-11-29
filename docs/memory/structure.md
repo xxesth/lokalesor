@@ -80,6 +80,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | Dosya | İçerik |
 |---|---|
 | `questions.ts` | `askQuestion`, `getThread`, `listMine`, `findSimilar` (full-text) |
+| `local-summary.ts` | Public local profile summary and the median response time used by matching and question lists |
+| `questions.test.ts` | PostgreSQL tests for creation, open-pool placement, and owner-only listing |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
 | `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
 | `inbox.ts` | `getInbox` |
@@ -212,6 +214,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `auth.ts` | Better Auth configuration and demo sign-in |
 | `plugins/session.ts` | Resolves the signed-in user from the session cookie |
 | `routes/session.ts` | Session reads and updates, demo account routes, and sign-out |
+| `routes/questions.ts` | Authenticated creation and listing of the current user's questions |
 | `session.test.ts` | Session integration tests using a separate PostgreSQL test database |
 | `seed-demo-users.ts` | Seeds demo profiles when local demo authentication is enabled |
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |

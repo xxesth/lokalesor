@@ -60,6 +60,7 @@ Set these values in the root `.env`, replacing the secret placeholder with that 
 
 ```dotenv
 DATABASE_URL=postgres://lokale:lokale@127.0.0.1:5432/lokale
+REDIS_URL=
 LOKALE_DEMO_AUTH=true
 BETTER_AUTH_SECRET=<generated secret>
 BETTER_AUTH_URL=http://127.0.0.1:4000
@@ -124,6 +125,24 @@ AUTH_TEST_DATABASE_URL=postgres://lokale:lokale@127.0.0.1:5432/lokale_auth_test 
 ```
 
 Use your configured PostgreSQL port in that URL. The auth integration suite applies migrations and seeds its own profiles. The core integration suite uses the separate `TEST_DATABASE_URL` database.
+
+### Submit a question in Swagger
+
+Use the same PostgreSQL and API setup as demo sign-in. Sign in as Efe in [Swagger](http://127.0.0.1:4000/api/docs), then expand `POST /api/questions`, click **Try it out**, and submit:
+
+```json
+{
+  "city": "istanbul",
+  "district": "kadikoy",
+  "text": "Where can I find an affordable dinner in Kadikoy?",
+  "topic": "local_food",
+  "budget": "low"
+}
+```
+
+Expect `201` and a question with status `assigned` and the local's assignment. If no local is available, expect `open_pool` and `currentAssignment: null`. Then execute `GET /api/questions/mine`. Your new question should appear first.
+
+With `REDIS_URL=` left blank, the local API saves questions, assignments, and notifications in PostgreSQL. Set `REDIS_URL=redis://localhost:6379` when running Redis for realtime messages and queued deadlines. Automatic reassignment also requires the worker.
 
 ## Komutlar
 | Komut | Ne yapar |

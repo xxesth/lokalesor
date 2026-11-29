@@ -21,6 +21,7 @@ import {
 import { and, asc, eq, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
+import { medianForUserSince, roundedMedian } from "./local-summary";
 import { toAssignment, toQuestion, toUser } from "./mappers";
 import { withTx, type Tx } from "./tx";
 import { addSystemMessage, notify } from "./writes";
@@ -60,8 +61,7 @@ async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Cand
     .select({
       user: users,
       assignedToday: assignedTodaySql(tx),
-      median: sql<number | null>`(select percentile_cont(0.5) within group (order by extract(epoch from (a.resolved_at - a.assigned_at)) / 60)
-        from assignments a where a.local_id = users.id and a.status = 'answered' and a.assigned_at >= ${since})`,
+      median: medianForUserSince(since),
     })
     .from(users)
     .where(and(eq(users.homeCity, q.city), ne(users.id, q.touristId), excluded.length ? notInArray(users.id, excluded) : undefined));
@@ -70,7 +70,7 @@ async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Cand
     // Eşleştirme sadece medyan süreyi kullanır; diğer alanlar burada hesaplanmaz.
     const stats: LocalStats = {
       userId: r.user.id,
-      medianResponseMinutes: r.median === null ? null : Math.round(Number(r.median)),
+      medianResponseMinutes: roundedMedian(r.median),
       responseRate: null,
       localScore: null,
       answeredCount: 0,

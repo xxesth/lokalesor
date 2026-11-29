@@ -6,13 +6,15 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
+import { attachCore, type CoreOptions } from "@lokale/core";
 import Fastify, { LogController } from "fastify";
 import { z } from "zod";
 import type { AuthOptions } from "@/auth";
 import { registerErrorHandlers } from "@/plugins/errors";
+import { registerQuestionRoutes } from "@/routes/questions";
 import { registerSessionRoutes } from "@/routes/session";
 
-export function buildServer({ logger = true, auth }: { logger?: boolean; auth?: AuthOptions } = {}) {
+export function buildServer({ logger = true, auth, core }: { logger?: boolean; auth?: AuthOptions; core?: CoreOptions } = {}) {
   const app = Fastify({
     logger,
     logController: new LogController({ requestIdLogLabel: "requestId" }),
@@ -30,7 +32,14 @@ export function buildServer({ logger = true, auth }: { logger?: boolean; auth?: 
     transform: jsonSchemaTransform,
   });
   app.register(swaggerUi, { routePrefix: "/api/docs" });
-  if (auth) app.register(async (instance) => registerSessionRoutes(instance, auth));
+  if (auth) {
+    app.register(async (instance) => {
+      const sessionReader = registerSessionRoutes(instance, auth);
+      const attached = attachCore(auth.db, instance.log, core);
+      instance.addHook("onClose", attached.close);
+      registerQuestionRoutes(instance, attached.ctx, sessionReader);
+    });
+  }
 
   // Register the route after Swagger so it appears in the OpenAPI document.
   app.after(() => {

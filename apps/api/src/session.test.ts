@@ -1,5 +1,7 @@
+import type { QuestionSummary } from "@lokale/contracts";
 import { seedDemoUsers } from "@lokale/core";
-import { createDb, runMigrations } from "@lokale/db";
+import { createDb, questions, runMigrations } from "@lokale/db";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "@/server";
 
@@ -7,7 +9,7 @@ const testUrl = process.env.AUTH_TEST_DATABASE_URL;
 const baseURL = "http://127.0.0.1:4000";
 const secret = "test-only-3b987e63241fa753c1486d22ff2c2940";
 
-describe.skipIf(!testUrl)("Better Auth sessions with PostgreSQL", () => {
+describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
   const { db, pool } = createDb(testUrl!);
   const app = buildServer({ logger: false, auth: { db, baseURL, secret, demo: true, production: false } });
 
@@ -99,6 +101,55 @@ describe.skipIf(!testUrl)("Better Auth sessions with PostgreSQL", () => {
       expect((await productionApp.inject("/api/auth/get-session")).statusCode).toBe(404);
     } finally {
       await productionApp.close();
+    }
+  });
+
+  it("creates and lists questions for the identity in the signed session", async () => {
+    const payload = {
+      city: "istanbul", district: "kadikoy", text: "Where can I find an affordable dinner?",
+      topic: "local_food", budget: "low", touristId: "nevin",
+    };
+    const anonymous = await app.inject({ method: "POST", url: "/api/questions", payload });
+    expect(anonymous.statusCode).toBe(401);
+    expect((await app.inject("/api/questions/mine")).statusCode).toBe(401);
+
+    const signin = async (userId: string) => {
+      const response = await app.inject({ method: "POST", url: "/api/auth/demo/sign-in", payload: { userId } });
+      expect(response.statusCode).toBe(200);
+      const token = response.cookies.find(({ name }) => name.endsWith(".session_token"));
+      if (!token) throw new Error("Expected a session cookie.");
+      return { cookie: `${token.name}=${encodeURIComponent(token.value)}`, origin: baseURL };
+    };
+    const owner = await signin("efe");
+    const other = await signin("nevin");
+    let createdId: string | undefined;
+    try {
+      const invalid = await app.inject({
+        method: "POST", url: "/api/questions", headers: owner, payload: { ...payload, text: "short" },
+      });
+      expect(invalid.statusCode).toBe(400);
+
+      const response = await app.inject({ method: "POST", url: "/api/questions", headers: owner, payload });
+      expect(response.statusCode).toBe(201);
+      const result = response.json<QuestionSummary>();
+      createdId = result.question.id;
+      expect(result.question).toMatchObject({ touristId: "efe", status: "assigned" });
+      expect(result.currentAssignment?.local).toBeDefined();
+      expect(result.currentAssignment?.local).not.toHaveProperty("email");
+
+      const mine = await app.inject({ url: "/api/questions/mine", headers: owner });
+      expect(mine.statusCode).toBe(200);
+      expect(mine.json()).toContainEqual(result);
+      const theirs = await app.inject({ url: "/api/questions/mine", headers: other });
+      expect(theirs.statusCode).toBe(200);
+      expect(theirs.json<QuestionSummary[]>().some(({ question }) => question.id === createdId)).toBe(false);
+
+      const openapi = await app.inject("/api/docs/json");
+      expect(openapi.json().paths["/api/questions"].post.responses).toHaveProperty("201");
+    } finally {
+      if (createdId) await db.delete(questions).where(eq(questions.id, createdId));
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: other });
     }
   });
 });

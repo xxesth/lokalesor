@@ -6,7 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createAuth, demoSignInBody, getTrustedOrigins, type AuthOptions } from "@/auth";
 import { createSessionReader } from "@/plugins/session";
 
-export function registerSessionRoutes(instance: FastifyInstance, options: AuthOptions): void {
+export function registerSessionRoutes(instance: FastifyInstance, options: AuthOptions) {
   const app = instance.withTypeProvider<ZodTypeProvider>();
   const auth = createAuth(options);
   const sessionReader = createSessionReader(auth, options.db);
@@ -55,4 +55,6 @@ export function registerSessionRoutes(instance: FastifyInstance, options: AuthOp
       schema: { description: "Signs in as a seeded demo user.", body: demoSignInBody },
     }, forwardAuthRequest);
   }
+
+  return sessionReader;
 }

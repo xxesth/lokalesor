@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** worker, realtime, event-source, turbo dev + rewrite'lar, CI.
 
 ## Günlük
+- 2026-11-30 · Fatih (with Codex) · Added authenticated question creation, first assignment or open-pool placement, and owner-only question listing. · Remaining: question threads, answers, and the other business endpoints.
 - 2026-11-29 · Fatih (with Codex) · Connected the demo login to the API in HTTP mode, with a same-origin development proxy and a browser session preview. · Remaining: business routes and the HTTP repository.
 - 2026-11-30 · Mali (Claude ile) · `chore/dev-proxy-s3`: Next rewrite'ları (`/api/*` → api, `/events` → realtime), trycloudflare satırı kaldırıldı, docker-compose'a S3 uyumlu depo + `lokale-avatars` kovası (MinIO imajları yayından kalktığı için SeaweedFS; anonim okuma var, anonim yazma/listeleme yok, denendi), `.env.example`'a `S3_*`, Redis'siz mod sadece geliştirmede (ADR-035), SSE başlıkları `architecture.md`'de. · Kalan: `edited_at` migration'ı ve ADR-035'in kodda zorlanması `feat/backend` merge'ünden sonra.
 - 2026-11-30 · Mali (Claude ile) · `feat/backend` incelendi, notlar aşağıda "Code review" bölümünde. · Kalan: Fatih düzeltip rebase edince merge.

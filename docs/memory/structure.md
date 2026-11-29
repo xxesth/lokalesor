@@ -134,7 +134,8 @@ apps/web/
 | Dosya | İçerik |
 |---|---|
 | `repository.ts` | **Sözleşme.** `Repository`, `AuthPort`, `DemoControls` arayüzleri |
-| `index.ts` | `getRepository()`, `getAuth()`, `getDemoControls()`, `clock`, `onDataReset()`, `startBackgroundJobs()`: `NEXT_PUBLIC_DATA_SOURCE` değerine göre adapter seçer |
+| `index.ts` | Data adapter entry points. `getAuth()` selects the mock or HTTP adapter based on `NEXT_PUBLIC_DATA_SOURCE`. |
+| `source.ts` | Detects whether the web app is running in HTTP mode |
 | `query-keys.ts` | TanStack Query anahtarlarının hepsi |
 | `use-channel.ts` | `useChannel(channel, keysToInvalidate)` |
 | `use-now.ts` | Tek bir interval ile saniyelik saat |
@@ -146,7 +147,8 @@ apps/web/
 | `mock/scheduler.ts` | 2 sn'de bir süresi dolan atamaları işler; Web Locks ile sadece bir sekme (lider) çalıştırır |
 | `mock/scenario.test.ts` | Brief 5. bölüm senaryosu uçtan uca (vitest) |
 | `http/http-repository.ts` | (F2) `ROUTES` + fetch |
-| `http/http-auth.ts` | (F2) Better Auth istemcisi |
+| `http/http-auth.ts` | Cookie-based HTTP implementation of `AuthPort` |
+| `http/http-auth.test.ts` | Auth request and API error mapping tests |
 | `http/event-source.ts` | (F2) token al → `EventSource` → yeniden bağlanma |
 
 ### `src/features/`: ekran bazlı özellikler
@@ -154,7 +156,7 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 
 | Klasör | Bileşenler |
 |---|---|
-| `session/` | `SessionProvider`, `useSession()`, `DemoUserPicker` (1-giris) |
+| `session/` | `SessionProvider`, `useSession()`, `DemoUserPicker`, and `DemoSessionPanel` for HTTP mode |
 | `landing/` | `LandingPage` (8-tanitim) |
 | `home/` | `AskBox`, `ActiveQuestions`, `PopularQuestions` (2-ana) |
 | `ask/` | `AskForm`, `SimilarAnswersPanel`, `AskProgress` (3-sor-*) |

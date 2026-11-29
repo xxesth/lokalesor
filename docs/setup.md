@@ -98,6 +98,18 @@ Open [Swagger](http://127.0.0.1:4000/api/docs). Keep the same hostname throughou
 
 If Swagger has no demo endpoints, check `LOKALE_DEMO_AUTH` and `BETTER_AUTH_SECRET` in `.env`, then restart the API. Demo routes are available only outside production. Use separate browser profiles to test two accounts at once. Tabs in the same profile share the session cookie.
 
+#### Try the web login
+
+Keep PostgreSQL and the API running. Create `apps/web/.env.local` if it does not exist, then set the value below. Git ignores this file, so each developer creates their own. Restart the web app with `pnpm --filter @lokale/web dev` from the repository root.
+
+```dotenv
+NEXT_PUBLIC_DATA_SOURCE=http
+```
+
+Open [the demo login](http://127.0.0.1:3000/giris) and select Efe. The page shows the API session. Change the role override, then change the city to see it reset to **Automatic**. Reload to confirm that the session and city persist, then click **Sign out**.
+
+HTTP mode currently covers sign-in and session settings. Use `NEXT_PUBLIC_DATA_SOURCE=mock` for the full question-and-answer demo. The Next.js development proxy forwards auth requests to `http://127.0.0.1:4000` by default. If your API runs at another origin, set `LOKALE_API_ORIGIN` in `apps/web/.env.local`.
+
 #### Optional automated auth tests
 
 Create a separate test database once with `docker compose exec -T postgres createdb -U lokale lokale_auth_test`. Run the auth suite with the test database URL in the same terminal.

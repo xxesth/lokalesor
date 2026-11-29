@@ -115,7 +115,8 @@ Bağımlılıklar:
 - [ ] `packages/core`: `questions.ts`, `answers.ts`, `inbox.ts`, `profiles.ts`, `notifications.ts`, `pool.ts` (`listOpenPool`, `answerFromPool`), `blocks.ts` (transaction'lar `withTx` ile; mesaj/bildirim için `writes.ts`; kurallar mock'taki karşılığıyla aynı)
 - [ ] `apps/api/routes/*` (⚠️ önce `progress.md` → "Backend'in birebir uyması gereken davranışlar" bölümünü oku): `contracts.md`'deki tüm REST uç noktaları + `POST /api/realtime/token`
 - [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
-- [ ] `apps/web/src/data/http/`: `http-repository.ts` (`ROUTES` + fetch + `RepoError` dönüşümü), `http-auth.ts`
+- [x] `apps/web/src/data/http/http-auth.ts`: HTTP authentication adapter and browser session preview.
+- [ ] `apps/web/src/data/http/http-repository.ts`: `ROUTES`, fetch, and `RepoError` mapping for business endpoints.
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
 - [ ] Postgres full-text search ile `findSimilar` (Türkçe sözlük)
 - [ ] ADR-033/034: `updateAnswer` (`PATCH /api/answers/:id`, `editedAt`), `updateSettings` ad/renk, `POST`/`DELETE /api/me/avatar` (sharp ile webp'ye yeniden kodla, S3'e yaz, eski nesneyi commit sonrası sil)

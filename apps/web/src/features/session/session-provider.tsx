@@ -9,11 +9,12 @@ interface SessionValue {
   session: Session | null;
   /** oturum okunana kadar true */
   loading: boolean;
+  loadError: unknown;
   role: Role;
   signIn: (userId: Id) => Promise<Session>;
   signOut: () => Promise<void>;
   setCity: (city: CityId) => Promise<void>;
-  setRole: (role: Role) => Promise<void>;
+  setRole: (role: Role | null) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -22,14 +23,22 @@ const Ctx = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const qc = useQueryClient();
 
   const refresh = useCallback(async () => {
-    setSession(await getAuth().getSession());
-    setLoading(false);
+    try {
+      setSession(await getAuth().getSession());
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  // Oturum sekmeye özel depodan okunur (dış sistem → state).
+  // Read the session from the selected auth adapter.
   useEffect(() => {
     let alive = true;
     void getAuth()
@@ -37,6 +46,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .then((s) => {
         if (!alive) return;
         setSession(s);
+        setLoading(false);
+      }, (error: unknown) => {
+        if (!alive) return;
+        setLoadError(error);
         setLoading(false);
       });
     return () => {
@@ -49,6 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return {
       session,
       loading,
+      loadError,
       role,
       async signIn(userId) {
         const s = await getAuth().signInAsDemoUser(userId);
@@ -69,7 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       refresh,
     };
-  }, [session, loading, qc, refresh]);
+  }, [session, loading, loadError, qc, refresh]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

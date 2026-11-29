@@ -1,7 +1,7 @@
 "use client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { onDataReset, startBackgroundJobs } from "@/data";
+import { isHttpMode, onDataReset, startBackgroundJobs } from "@/data";
 import { SessionProvider } from "@/features/session";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -16,6 +16,7 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    if (isHttpMode) return;
     startBackgroundJobs();
     // Demo sıfırlanınca tüm ekranlar yeniden yüklensin.
     return onDataReset(() => void qc.invalidateQueries());

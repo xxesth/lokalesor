@@ -1,1 +1,1 @@
-export { AnswerForm } from "./answer-form";
+export { AnswerForm, answerResultText, type AnswerFormResult } from "./answer-form";

@@ -1,6 +1,6 @@
 "use client";
 import { isRepoError } from "@lokale/contracts";
-import { useEffect, useRef, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 import { CloseIcon } from "./icons";
 
@@ -48,7 +48,7 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
 
 export function FieldLabel({ children, htmlFor, hint }: { children: ReactNode; htmlFor?: string; hint?: string }) {
   return (
-    <label htmlFor={htmlFor} className="flex items-baseline justify-between text-sm font-bold">
+    <label htmlFor={htmlFor} className="flex items-baseline justify-between gap-3 text-sm font-bold">
       {children}
       {hint && <span className="text-[13px] font-normal text-gray">{hint}</span>}
     </label>
@@ -125,6 +125,22 @@ export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => 
       )}
     </div>
   );
+}
+
+/**
+ * Ekran okuyucu duyurusu. Canlı bölge sayfada baştan durmalı; sonradan eklenen bölgeyi
+ * okuyucuların çoğu duyurmaz. Aynı metin üst üste gelirse de okunsun diye sayaç tutulur.
+ */
+export function useAnnouncer() {
+  const [msg, setMsg] = useState({ text: "", n: 0 });
+  const announce = useCallback((text: string) => setMsg((m) => ({ text, n: m.n + 1 })), []);
+  const node = (
+    <p role="status" className="sr-only">
+      {msg.text}
+      {msg.n % 2 ? " " : ""}
+    </p>
+  );
+  return [node, announce] as const;
 }
 
 export function Loading({ label = "Yükleniyor…" }: { label?: string }) {

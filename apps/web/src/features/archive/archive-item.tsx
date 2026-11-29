@@ -12,17 +12,21 @@ export function ArchiveItem({
   variant = "list",
   showTopic = true,
   showLocal = true,
+  headingLevel = 3,
 }: {
   item: ArchivedAnswer;
   /** list: çizgiyle ayrılmış satır · card: kenarlıklı kart (benzer cevaplar) */
   variant?: "list" | "card";
   showTopic?: boolean;
   showLocal?: boolean;
+  /** Sayfada üstünde h2 yoksa (ör. Soru arşivim) 2 verilir; başlık seviyesi atlamasın. */
+  headingLevel?: 2 | 3;
 }) {
+  const H = headingLevel === 2 ? "h2" : "h3";
   return (
     <article className={cn("flex flex-col gap-2", variant === "card" ? "rounded-card border border-line bg-paper p-4" : "py-5")}>
       {showTopic && <span className="text-[13px] font-semibold text-gray">{TOPIC_LABELS[item.topic]}</span>}
-      <h3 className="text-[17px] font-bold leading-[23px] tracking-[-0.01em]">{item.questionText}</h3>
+      <H className="text-[17px] font-bold leading-[23px] tracking-[-0.01em]">{item.questionText}</H>
       <p className="text-[15px] leading-[22px] text-ink-2">&ldquo;{item.answer.text}&rdquo;</p>
       <div className="mt-1 flex items-center gap-2 text-[13px]">
         {showLocal && (

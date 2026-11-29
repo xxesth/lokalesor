@@ -21,7 +21,7 @@ export function MyArchivePage() {
       <AppHeader hideOnMobile />
       <FlowHeader backHref="/lokal/gelen-kutusu" title="Soru arşivim" />
       <Page className="flex max-w-[760px] flex-col gap-4">
-        <h1 className="hidden text-[44px] font-extrabold tracking-[-0.04em] lg:block">Soru arşivim</h1>
+        <h1 className="sr-only lg:not-sr-only text-[44px] font-extrabold tracking-[-0.04em]">Soru arşivim</h1>
         {list.isLoading && <Loading />}
         <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
         <ErrorNote error={toggle.error} />
@@ -29,10 +29,11 @@ export function MyArchivePage() {
         <div className="divide-y divide-line">
           {list.data?.map((a) => (
             <div key={a.answer.id} className="flex flex-col">
-              <ArchiveItem item={a} showLocal={false} />
+              <ArchiveItem item={a} showLocal={false} headingLevel={2} />
               <button
                 type="button"
                 onClick={() => toggle.mutate({ id: a.answer.id, archived: !a.answer.archived })}
+                aria-label={`${a.answer.archived ? "Arşivden kaldır" : "Arşive ekle"}: ${a.questionText}`}
                 className="-mt-1 mb-3 inline-flex min-h-11 items-center self-start text-sm font-bold underline underline-offset-4"
               >
                 {a.answer.archived ? "Arşivden kaldır" : "Arşive ekle"}

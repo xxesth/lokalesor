@@ -123,7 +123,7 @@ Bağımlılıklar:
 - [ ] Profil düzenleme: ad, kişi rengi, avatar fotoğrafı (sözleşme talepleri `progress.md`'de; Mali onaylayınca ekran + mock uygulaması)
 - [x] Açık havuz arayüzü: turist bilgilendirmesi, lokallerin havuzdan soru alması (`listOpenPool`, `answerFromPool`, kanal `pool:{city}`; seed'de İstanbul havuzunda 2 soru var)
 - [x] Tüm ekranlarda yükleniyor, hata ve boş durumları (`ErrorNote` + "Tekrar dene", `app/error.tsx`, `app/not-found.tsx`)
-- [x] Erişilebilirlik turu: klavye, `aria-label`, kontrast, dokunma alanı (kod tarafı bitti; ekran okuyucu denemesi ve token kontrast kararı açık, bkz. progress.md)
+- [x] Erişilebilirlik turu: klavye, `aria-label`, kontrast, dokunma alanı, ekran okuyucu simülasyonu ve canlı duyurular (açık: gerçek ekran okuyucuyla elle deneme ve token kontrast kararı, bkz. progress.md)
 - [~] Bütün ekranlar için 390 / 1024 / 1440 px karşılaştırması: 1440'ta ana sayfa, soru detayı, gelen kutusu, profil, giriş, tanıtım, soru sor tasarımla karşılaştırıldı ve düzeltildi; 390'da sadece ana sayfa. 1024 için referans yok, yalnızca düzen kuralları denetlendi (alt çubuk yok, masaüstü menü, yatay taşma yok). Kalan: bildirimler, 390 px diğer ekranlar, soru sor ara durumları (aranıyor, iletildi)
 - [x] Popüler sorulara bütçe filtresi (brief #24, sözleşmede `budget` zaten var)
 - [x] Favicon ve Open Graph meta (`icon.svg`, `opengraph-image.png`, `NEXT_PUBLIC_SITE_URL`)

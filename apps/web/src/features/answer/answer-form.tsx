@@ -1,6 +1,6 @@
 "use client";
 import type { Id, PersonColor, Question } from "@lokale/contracts";
-import { ANSWER_TEMPLATES } from "@lokale/domain";
+import { ANSWER_TEMPLATES, messages } from "@lokale/domain";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -10,6 +10,13 @@ import { getRepository } from "@/data";
 import { qk } from "@/data/query-keys";
 import { cn } from "@/lib/cn";
 import { QuestionTags } from "@/features/question";
+
+export type AnswerFormResult = "answered" | "declined";
+
+/** Ekran okuyucu duyurusu: form kapandığında odak kaybolur, sonucu söyleyelim. */
+export function answerResultText(result: AnswerFormResult, touristName: string) {
+  return result === "answered" ? `Cevabın ${messages.dative(touristName)} gönderildi.` : "Soru sıradaki lokale geçti.";
+}
 
 /**
  * Lokalin eforu minimum: şablona dokun → boşlukları doldur → gönder (hedef 30 sn).
@@ -23,28 +30,28 @@ export function AnswerForm({
 }: {
   item: { question: Question; touristName: string; touristColor: PersonColor };
   assignmentId?: Id;
-  onDone: () => void;
+  onDone: (result: AnswerFormResult) => void;
 }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [archive, setArchive] = useState(true);
 
-  const done = () => {
+  const done = (result: AnswerFormResult) => {
     void qc.invalidateQueries({ queryKey: qk.inbox() });
     void qc.invalidateQueries({ queryKey: qk.openPool() });
-    onDone();
+    onDone(result);
   };
   const submit = useMutation({
     mutationFn: () =>
       assignmentId
         ? getRepository().submitAnswer({ assignmentId, text, templateId, archive })
         : getRepository().answerFromPool({ questionId: item.question.id, text, templateId, archive }),
-    onSuccess: done,
+    onSuccess: () => done("answered"),
     // Havuzda başka lokal önce cevapladıysa liste tazelensin.
     onError: () => void qc.invalidateQueries({ queryKey: qk.openPool() }),
   });
-  const decline = useMutation({ mutationFn: () => getRepository().declineAssignment(assignmentId!), onSuccess: done });
+  const decline = useMutation({ mutationFn: () => getRepository().declineAssignment(assignmentId!), onSuccess: () => done("declined") });
 
   function applyTemplate(id: string, t: string) {
     setTemplateId(id);

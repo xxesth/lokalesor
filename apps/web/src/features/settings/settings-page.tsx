@@ -39,7 +39,7 @@ export function SettingsPage() {
       <AppHeader hideOnMobile />
       <FlowHeader backHref={`/profil/${user.id}`} title="Ayarlar" />
       <Page className="flex max-w-[640px] flex-col gap-8">
-        <h1 className="hidden text-[44px] font-extrabold tracking-[-0.04em] lg:block">Ayarlar</h1>
+        <h1 className="sr-only lg:not-sr-only text-[44px] font-extrabold tracking-[-0.04em]">Ayarlar</h1>
         <section className="flex flex-col gap-3">
           <FieldLabel hint="Ankette lokallerin %70'i günde 1-2 soru diyor">Günlük soru limiti</FieldLabel>
           <div role="group" aria-label="Günlük soru limiti" className="inline-flex self-start overflow-hidden rounded-control border border-ink">
@@ -80,7 +80,7 @@ export function SettingsPage() {
         </section>
         <BlockedList />
         <ErrorNote error={save.error} />
-        {save.isSuccess && <p role="status" className="text-sm text-ink-2">Kaydedildi.</p>}
+        <p role="status" className="text-sm text-ink-2 empty:hidden">{save.isSuccess ? "Kaydedildi." : ""}</p>
         <div className="flex items-center justify-between">
           <Button onClick={() => save.mutate()} disabled={save.isPending}>
             Kaydet

@@ -1,12 +1,12 @@
 "use client";
-import { EmptyState, ErrorNote, Loading } from "@/components/ui/misc";
+import { EmptyState, ErrorNote, Loading, useAnnouncer } from "@/components/ui/misc";
 import { Countdown } from "@/components/ui/countdown";
 import { InboxIcon } from "@/components/ui/icons";
 import { FlowHeader } from "@/components/layout/flow-header";
 import { Page } from "@/components/layout/two-column";
 import { useState } from "react";
 import { TOPIC_LABELS, districtName } from "@lokale/domain";
-import { AnswerForm } from "@/features/answer";
+import { AnswerForm, answerResultText, type AnswerFormResult } from "@/features/answer";
 import { PoolSection } from "@/features/pool";
 import { useMe } from "@/features/session";
 import { AppHeader } from "@/features/shell";
@@ -23,6 +23,11 @@ export function InboxPage() {
   const data = inbox.data;
   const selected = data?.pending.find((p) => p.assignment.id === selectedId) ?? data?.pending[0] ?? null;
   const left = data ? Math.max(0, data.capacity.limit - data.capacity.used) : 0;
+  const [status, announce] = useAnnouncer();
+  const onDone = (touristName: string, close: () => void) => (r: AnswerFormResult) => {
+    close();
+    announce(answerResultText(r, touristName));
+  };
 
   const answered = data && data.answeredToday.length > 0 && (
     <section className="flex flex-col gap-3">
@@ -42,21 +47,26 @@ export function InboxPage() {
     </section>
   );
 
+  // Duyuru bölgesi iki görünümde de aynı yerde durur, böylece ekran değişince silinmez.
   // Telefonda Cevapla ekranı
   if (mobileOpen && selected) {
     return (
-      <main id="icerik" tabIndex={-1} className="focus:outline-none lg:hidden">
-        <h1 className="sr-only">Cevapla</h1>
-        <FlowHeader backHref="/lokal/gelen-kutusu" title="Cevapla" right={<Countdown deadline={selected.assignment.deadline} assignedAt={selected.assignment.assignedAt} size="s" />} />
-        <div className="px-4 pb-28 pt-5">
-          <AnswerForm key={selected.assignment.id} item={selected} assignmentId={selected.assignment.id} onDone={() => setMobileOpen(false)} />
-        </div>
-      </main>
+      <>
+        {status}
+        <main id="icerik" tabIndex={-1} className="focus:outline-none lg:hidden">
+          <h1 className="sr-only">Cevapla</h1>
+          <FlowHeader backHref="/lokal/gelen-kutusu" title="Cevapla" right={<Countdown deadline={selected.assignment.deadline} assignedAt={selected.assignment.assignedAt} size="s" />} />
+          <div className="px-4 pb-28 pt-5">
+            <AnswerForm key={selected.assignment.id} item={selected} assignmentId={selected.assignment.id} onDone={onDone(selected.touristName, () => setMobileOpen(false))} />
+          </div>
+        </main>
+      </>
     );
   }
 
   return (
     <>
+      {status}
       <AppHeader />
       <Page className="flex flex-col gap-6">
         {/* Telefonda kapasite üstte; masaüstünde başlıkla aynı satırda, sağda. */}
@@ -97,7 +107,7 @@ export function InboxPage() {
             </div>
             {selected && (
               <div className="hidden min-w-0 flex-1 flex-col gap-4 p-6 lg:flex">
-                <AnswerForm key={selected.assignment.id} item={selected} assignmentId={selected.assignment.id} onDone={() => setSelectedId(null)} />
+                <AnswerForm key={selected.assignment.id} item={selected} assignmentId={selected.assignment.id} onDone={onDone(selected.touristName, () => setSelectedId(null))} />
               </div>
             )}
           </div>

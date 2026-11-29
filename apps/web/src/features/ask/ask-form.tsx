@@ -1,10 +1,10 @@
 "use client";
-import type { Budget, DistrictId, QuestionSummary, Topic } from "@lokale/contracts";
+import type { ArchivedAnswer, Budget, DistrictId, QuestionSummary, Topic } from "@lokale/contracts";
 import { CITIES, districtName, locativeSuffix, messages } from "@lokale/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { BudgetSegment, TopicChips } from "@/components/ui/chip";
@@ -12,6 +12,7 @@ import { CitySelector } from "@/components/layout/city-selector";
 import { FlowHeader } from "@/components/layout/flow-header";
 import { Page } from "@/components/layout/two-column";
 import { ErrorNote, FieldLabel, Select, Textarea } from "@/components/ui/misc";
+import { cn } from "@/lib/cn";
 import { SystemSquareIcon } from "@/components/ui/icons";
 import { getRepository } from "@/data";
 import { qk } from "@/data/query-keys";
@@ -28,23 +29,26 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-/** Göndermeden önce arşivde benzer, lokal onaylı cevaplar (brief #12). */
-function SimilarAnswersPanel({ text, onEnough, onDismiss }: { text: string; onEnough: () => void; onDismiss: () => void }) {
+function useSimilarAnswers(text: string) {
   const { currentCity } = useMe();
   const q = useDebounced(text.trim(), 400);
-  const similar = useQuery({
+  return useQuery({
     queryKey: qk.similar(currentCity, q),
     queryFn: () => getRepository().findSimilarAnswers({ city: currentCity, text: q }),
     enabled: q.length >= 12,
-  });
-  if (!similar.data?.length) return null;
+  }).data;
+}
+
+/** Göndermeden önce arşivde benzer, lokal onaylı cevaplar (brief #12). */
+function SimilarAnswersPanel({ items, onEnough, onDismiss }: { items: ArchivedAnswer[] | undefined; onEnough: () => void; onDismiss: () => void }) {
+  if (!items?.length) return null;
   return (
-    <section aria-live="polite" className="flex flex-col gap-3 rounded-panel bg-mist p-4">
+    <section aria-labelledby="similar-title" className="flex flex-col gap-3 rounded-panel bg-mist p-4">
       <div>
-        <h2 className="text-[17px] font-bold">Benzer sorular cevaplanmış</h2>
+        <h2 id="similar-title" className="text-[17px] font-bold">Benzer sorular cevaplanmış</h2>
         <p className="text-sm text-gray">Belki aradığın cevap zaten burada.</p>
       </div>
-      {similar.data.map((a) => (
+      {items.map((a) => (
         <ArchiveItem key={a.answer.id} item={a} variant="card" showTopic={false} />
       ))}
       <div className="grid grid-cols-2 gap-2">
@@ -54,6 +58,20 @@ function SimilarAnswersPanel({ text, onEnough, onDismiss }: { text: string; onEn
         <Button onClick={onDismiss}>Yine de sor</Button>
       </div>
     </section>
+  );
+}
+
+/**
+ * Ekran değişince başlık odak alır, ekran okuyucu yeni durumu hemen okur.
+ * (Sonradan eklenen canlı bölgeleri okuyucuların çoğu duyurmuyor.)
+ */
+function FocusHeading({ className, children }: { className: string; children: ReactNode }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <h1 ref={ref} tabIndex={-1} className={cn(className, "focus:outline-none")}>
+      {children}
+    </h1>
   );
 }
 
@@ -68,7 +86,7 @@ function AskProgress({ result }: { result: QuestionSummary | null }) {
   }, [result, router]);
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-6 px-4 text-center" aria-live="polite">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-6 px-4 text-center">
       {!result && (
         <>
           <span className="flex gap-1.5" aria-hidden>
@@ -76,14 +94,14 @@ function AskProgress({ result }: { result: QuestionSummary | null }) {
               <span key={i} className="h-3 w-3 animate-bounce rounded-full bg-ink" style={{ animationDelay: `${i * 120}ms` }} />
             ))}
           </span>
-          <p className="text-2xl font-bold tracking-[-0.02em]">Senin için uygun lokali arıyoruz…</p>
+          <FocusHeading className="text-2xl font-bold tracking-[-0.02em]">Senin için uygun lokali arıyoruz…</FocusHeading>
           <p className="text-[15px] text-gray">Şehir, semt ve konuya bakıyoruz.</p>
         </>
       )}
       {result && a && (
         <>
           <Avatar name={a.local.name} color={a.local.color} size={88} />
-          <p className="text-[28px] font-extrabold leading-8 tracking-[-0.03em]">Sorun {messages.dative(a.local.name)} iletildi</p>
+          <FocusHeading className="text-[28px] font-extrabold leading-8 tracking-[-0.03em]">Sorun {messages.dative(a.local.name)} iletildi</FocusHeading>
           <p className="flex max-w-sm items-start gap-2 text-left text-[15px] text-ink-2">
             <SystemSquareIcon className="mt-1 shrink-0" />
             {districtName(a.local.homeDistrict)} lokali. Cevap gelmezse sorun otomatik olarak sıradakine geçer.
@@ -95,7 +113,7 @@ function AskProgress({ result }: { result: QuestionSummary | null }) {
       )}
       {result && !a && (
         <>
-          <p className="text-2xl font-bold">Şu an müsait lokal bulamadık</p>
+          <FocusHeading className="text-2xl font-bold">Şu an müsait lokal bulamadık</FocusHeading>
           <p className="text-[15px] text-gray">Sorun açık havuzda; ilk cevap veren lokal sana dönecek.</p>
         </>
       )}
@@ -119,6 +137,7 @@ export function AskForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const topicRef = useRef<HTMLDivElement>(null);
+  const similar = useSimilarAnswers(text);
   const districts = CITIES.find((c) => c.id === currentCity)?.districts ?? [];
 
   const ask = useMutation({
@@ -142,6 +161,7 @@ export function AskForm() {
     if (!topic) {
       setFormError("Bir konu seç, sorunu doğru lokale yönlendirelim.");
       topicRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      topicRef.current?.querySelector("button")?.focus({ preventScroll: true });
       return;
     }
     setFormError(null);
@@ -169,7 +189,7 @@ export function AskForm() {
         <AppHeader hideOnMobile />
         <FlowHeader backHref="/ana-sayfa" title="Lokale sor" />
         <Page className="flex max-w-[640px] flex-col items-center gap-4 py-16 text-center">
-          <p className="text-2xl font-bold">Harika, iyi gezmeler!</p>
+          <FocusHeading className="text-2xl font-bold">Harika, iyi gezmeler!</FocusHeading>
           <p className="text-[15px] text-gray">Lokaller arşive eklediği cevaplarla sana zaman kazandırdı.</p>
           <ButtonLink href="/ana-sayfa">Ana sayfaya dön</ButtonLink>
         </Page>
@@ -180,7 +200,7 @@ export function AskForm() {
   const where = district ? districtName(district) : null;
   const similarPanel = !dismissed && (
     <SimilarAnswersPanel
-      text={text}
+      items={similar}
       onEnough={() => setEnough(true)}
       onDismiss={() => {
         setDismissed(true);
@@ -193,7 +213,7 @@ export function AskForm() {
       <AppHeader hideOnMobile />
       <FlowHeader backHref="/ana-sayfa" title="Lokale sor" />
       <Page>
-        <h1 className="mb-6 hidden text-[44px] font-extrabold leading-[48px] tracking-[-0.04em] lg:block">Lokale sor</h1>
+        <h1 className="mb-6 sr-only lg:not-sr-only text-[44px] font-extrabold leading-[48px] tracking-[-0.04em]">Lokale sor</h1>
         {/* Masaüstü: solda form, sağda "Benzer sorular cevaplanmış" paneli (referans: 3-sor-masaustu). */}
         <div className="flex flex-wrap items-start gap-x-14 gap-y-6">
         <form onSubmit={submit} className="flex min-w-0 flex-[1_1_520px] flex-col gap-6 lg:max-w-[752px]">
@@ -216,6 +236,9 @@ export function AskForm() {
               placeholder="Ör. Kadıköy'de öğrenci bütçesine uygun, turistik olmayan bir akşam yemeği yeri?"
               className="border-ink"
             />
+            <p role="status" className="sr-only">
+              {!dismissed && similar?.length ? `Arşivde ${similar.length} benzer cevap var. Göndermeden önce bakabilirsin.` : ""}
+            </p>
           </div>
 
           <div className="empty:hidden lg:hidden">{similarPanel}</div>

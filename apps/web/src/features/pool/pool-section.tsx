@@ -2,11 +2,11 @@
 import { cityName, messages } from "@lokale/domain";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ErrorNote, Loading } from "@/components/ui/misc";
+import { ErrorNote, Loading, useAnnouncer } from "@/components/ui/misc";
 import { StatusGlyph } from "@/components/ui/status";
 import { useNow } from "@/data/use-now";
 import { timeAgo } from "@/lib/format";
-import { AnswerForm } from "@/features/answer";
+import { AnswerForm, answerResultText } from "@/features/answer";
 import { QuestionCard } from "@/features/question";
 import { useMe } from "@/features/session";
 import { useOpenPool } from "./hooks";
@@ -18,8 +18,10 @@ export function PoolSection() {
   const now = useNow();
   const [openId, setOpenId] = useState<string | null>(null);
   const items = pool.data ?? [];
+  const [status, announce] = useAnnouncer();
   return (
     <section className="flex flex-col gap-4" aria-labelledby="pool-title">
+      {status}
       <div className="flex flex-col gap-1 border-b border-line pb-2.5">
         <h2 id="pool-title" className="flex items-center gap-2 text-[15px] font-bold text-gray">
           <StatusGlyph kind="open_pool" />
@@ -42,7 +44,13 @@ export function PoolSection() {
             />
             {open ? (
               <div className="flex flex-col gap-3 rounded-panel border border-line p-4">
-                <AnswerForm item={p} onDone={() => setOpenId(null)} />
+                <AnswerForm
+                  item={p}
+                  onDone={(r) => {
+                    setOpenId(null);
+                    announce(answerResultText(r, p.touristName));
+                  }}
+                />
                 <Button variant="text" onClick={() => setOpenId(null)} className="self-center">
                   Vazgeç
                 </Button>

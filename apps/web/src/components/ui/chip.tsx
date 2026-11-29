@@ -73,7 +73,7 @@ export function BudgetChips({ value, onChange }: { value: Budget | null; onChang
     <div role="group" aria-label="Bütçe" className="flex items-center gap-1.5">
       <span className="mr-1 text-sm text-gray">Bütçe</span>
       {BUDGETS.map((b) => (
-        <Chip key={b} pressed={value === b} onClick={() => onChange(value === b ? null : b)}>
+        <Chip key={b} pressed={value === b} onClick={() => onChange(value === b ? null : b)} className="min-w-11">
           {BUDGET_LABELS[b]}
         </Chip>
       ))}

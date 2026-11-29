@@ -66,7 +66,7 @@ Sıra kritik yola göre belirlendi: vakit yetmezse sondaki 🟡 maddeler atlanı
 ### 1.8 Prova
 - Otomatik prova: `apps/web/src/data/mock/scenario.test.ts` (senaryo 1-8) + headless tarayıcıda iki sekmeyle uçtan uca çalıştırıldı.
 - [x] Senaryonun 1-7 adımları iki normal pencerede, `T` = 3 dk ile
-- [~] Her ekranı 390 px ve 1440 px'te handoff görüntüleriyle karşılaştır (ana ekranlar kontrol edildi; ince piksel ayarı Ökkeş'in Faz 2 işinde)
+- [x] Her ekranı 390 px ve 1440 px'te handoff görüntüleriyle karşılaştır (2026-11-29: yazı + yapısal farklar kapatıldı, aşağıdaki Faz 2 maddesine bakın)
 - [x] Rapor ve sunum için ekran görüntüleri al
 
 ### 1.9 🟡 Vakit kalırsa

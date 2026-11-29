@@ -15,6 +15,7 @@ import { cn } from "@/lib/cn";
 import { useMe, useSession } from "@/features/session";
 import { AppHeader } from "@/features/shell";
 import { BlockedList } from "./blocked-list";
+import { PrivacyNote } from "./privacy-note";
 
 /** Ayarlar (tasarımı yok; stil rehberine göre). Günlük limit brief #4. */
 export function SettingsPage() {
@@ -95,6 +96,7 @@ export function SettingsPage() {
             Çıkış yap
           </Button>
         </div>
+        <PrivacyNote />
       </Page>
     </>
   );

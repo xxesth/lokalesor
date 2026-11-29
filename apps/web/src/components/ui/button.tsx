@@ -31,16 +31,18 @@ export function ButtonLink({
   variant = "primary",
   size = "lg",
   className,
+  onClick,
   children,
 }: {
   href: string;
   variant?: Variant;
   size?: Size;
   className?: string;
+  onClick?: () => void;
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={cn(buttonClass(variant, size, className), variant === "primary" ? "hover:text-paper" : "hover:text-ink")}>
+    <Link href={href} onClick={onClick} className={cn(buttonClass(variant, size, className), variant === "primary" ? "hover:text-paper" : "hover:text-ink")}>
       {children}
     </Link>
   );

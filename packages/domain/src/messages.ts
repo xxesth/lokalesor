@@ -72,3 +72,14 @@ export function localAssignmentExpired(): string {
 export function answerRated(touristName: string): string {
   return `${touristName} cevabını faydalı buldu.`;
 }
+
+/**
+ * Bildirim metnini başlık ve açıklamaya ayırır: ilk cümle başlık, kalanı açıklama.
+ * "Yeni bir soru var: Yerel yemek – Kadıköy. Cevaplamak için 5 dk'n var." → iki satır.
+ * Tek cümlelik metinlerde açıklama null döner.
+ */
+export function notificationParts(text: string): { title: string; detail: string | null } {
+  const i = text.search(/[.!?]\s+\S/);
+  if (i < 0) return { title: text.trim(), detail: null };
+  return { title: text.slice(0, i + 1).trim(), detail: text.slice(i + 1).trim() };
+}

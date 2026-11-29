@@ -162,7 +162,7 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 | `pool/` | `PoolSection` (gelen kutusunun altında açık havuz, yerinde cevap formu), `useOpenPool` (`pool:{şehir}` kanalı). Tasarımı yok, stil rehberine göre |
 | `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok) |
 | `archive/` | `ArchiveItem`, `MyArchivePage` (lokalin arşivi) |
-| `notifications/` | `NotificationBell` (masaüstünde açılır kutu, telefonda `/bildirimler`), `NotificationList`, `NotificationItem`, `useNotifications` (7-bildirim-*) |
+| `notifications/` | `NotificationBell` (masaüstünde açılır kutu: ilk 4 + "Tüm bildirimleri gör", telefonda `/bildirimler`), `NotificationList` (`variant` page/popover, gün başlıkları, acil kart), `MarkAllReadButton`, `useNotifications` (7-bildirim-*) |
 | `settings/` | `SettingsPage`: günlük limit, semt, ilgi alanları, `BlockedList` (engellenenler), çıkış, `PrivacyNote` (statik gizlilik bilgisi) (tasarımı yok, stil rehberine göre) |
 | `shell/` | `AppHeader`, `TabBar`, `Logo`, `RoleGate` (ekran tek role aitse geçiş butonu), `nav.ts`: oturuma bağlı kabuk (bu yüzden `components/layout`'ta değil) |
 | `dev-panel/` | `T` ayarı, zamanı ileri sar, sıfırla, atama tablosu |
@@ -180,6 +180,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 |---|---|
 | `lib/cn.ts` | className birleştirme |
 | `lib/format.ts` | Süre ve tarih biçimlendirme (Türkçe) |
+| `lib/use-media-query.ts` | `useMediaQuery` (SSR güvenli), `MOBILE_QUERY` (`lg` altı) |
 | `lib/person-color.ts` | `personStyle(color)` → `--person` / `--person-on` CSS değişkenleri |
 | `styles/tokens.css` | `docs/handoff/design/tokens.css` kopyası + ekranlardan eklenen yazı ölçeği (ADR-031); CSS değişkenlerinin tek kaynağı |
 | `styles/tokens.test.ts` | Bileşenlerde sabit yazı boyutu, satır yüksekliği, harf aralığı ve hex renk olmadığını denetler |

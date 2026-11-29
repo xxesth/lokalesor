@@ -51,6 +51,14 @@ describe("messages", () => {
       "Yeni bir soru var: Yerel yemek – Kadıköy. Cevaplamak için 1 dk'n var.",
     );
   });
+  it("bildirim metnini başlık ve açıklamaya ayırır", () => {
+    expect(messages.notificationParts(messages.localNewQuestion("local_food", "kadikoy", 1))).toEqual({
+      title: "Yeni bir soru var: Yerel yemek – Kadıköy.",
+      detail: "Cevaplamak için 1 dk'n var.",
+    });
+    expect(messages.notificationParts(messages.notifyAnswerReceived("Nevin"))).toEqual({ title: "Nevin soruna cevap verdi.", detail: null });
+    expect(messages.notificationParts(messages.notifyQuestionAssigned("Mert"))).toEqual({ title: "Sorun Mert'e iletildi.", detail: null });
+  });
 });
 
 describe("similarity", () => {

@@ -4,24 +4,33 @@ import { Countdown } from "@/components/ui/countdown";
 import { InboxIcon } from "@/components/ui/icons";
 import { FlowHeader } from "@/components/layout/flow-header";
 import { Page } from "@/components/layout/two-column";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { TOPIC_LABELS, districtName } from "@lokale/domain";
 import { AnswerForm, answerResultText, type AnswerFormResult } from "@/features/answer";
 import { PoolSection } from "@/features/pool";
+import { MOBILE_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { useMe } from "@/features/session";
 import { AppHeader } from "@/features/shell";
 import { CapacityMeter } from "./capacity-meter";
 import { useInbox } from "./hooks";
 import { InboxItem } from "./inbox-item";
 
-/** Telefon: liste → Cevapla ekranı. Masaüstü: e-posta istemcisi düzeni (solda liste, sağda cevap). */
+/**
+ * Telefon: liste → Cevapla ekranı. Masaüstü: e-posta istemcisi düzeni (solda liste, sağda cevap).
+ * `?soru=<id>` (bildirimdeki "Cevapla") o soruyu seçer; telefonda doğrudan Cevapla ekranını açar.
+ */
 export function InboxPage() {
   const { user } = useMe();
   const inbox = useInbox();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const wanted = useSearchParams().get("soru");
   const data = inbox.data;
-  const selected = data?.pending.find((p) => p.assignment.id === selectedId) ?? data?.pending[0] ?? null;
+  const wantedItem = wanted ? data?.pending.find((p) => p.question.id === wanted) : undefined;
+  const selected = data?.pending.find((p) => p.assignment.id === selectedId) ?? wantedItem ?? data?.pending[0] ?? null;
+  const answerScreen = mobileOpen || (isMobile && !!wantedItem && selectedId === null);
   const left = data ? Math.max(0, data.capacity.limit - data.capacity.used) : 0;
   const [status, announce] = useAnnouncer();
   const onDone = (touristName: string, close: () => void) => (r: AnswerFormResult) => {
@@ -49,7 +58,7 @@ export function InboxPage() {
 
   // Duyuru bölgesi iki görünümde de aynı yerde durur, böylece ekran değişince silinmez.
   // Telefonda Cevapla ekranı
-  if (mobileOpen && selected) {
+  if (answerScreen && selected) {
     return (
       <>
         {status}
@@ -57,7 +66,10 @@ export function InboxPage() {
           <h1 className="sr-only">Cevapla</h1>
           <FlowHeader backHref="/lokal/gelen-kutusu" title="Cevapla" right={<Countdown deadline={selected.assignment.deadline} assignedAt={selected.assignment.assignedAt} size="s" />} />
           <div className="px-4 pb-28 pt-5">
-            <AnswerForm key={selected.assignment.id} item={selected} assignmentId={selected.assignment.id} onDone={onDone(selected.touristName, () => setMobileOpen(false))} />
+            <AnswerForm key={selected.assignment.id} item={selected} assignmentId={selected.assignment.id} onDone={onDone(selected.touristName, () => {
+                setMobileOpen(false);
+                setSelectedId(null);
+              })} />
           </div>
         </main>
       </>
@@ -98,7 +110,7 @@ export function InboxPage() {
                   selected={selected?.assignment.id === p.assignment.id}
                   onOpen={() => {
                     setSelectedId(p.assignment.id);
-                    if (window.matchMedia("(max-width: 1023px)").matches) setMobileOpen(true);
+                    if (isMobile) setMobileOpen(true);
                   }}
                 />
               ))}

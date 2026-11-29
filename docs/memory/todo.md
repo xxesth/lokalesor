@@ -132,9 +132,10 @@ Bağımlılıklar:
 - [x] Gizlilik bilgilendirmesi (brief #11, #22 KVKK): Ayarlar'da statik "Gizlilik" bölümü (telefon ve e-posta gösterilmez, konum sadece şehir/semt, iletişim site içinden)
 - [x] Rapor: SDD arayüz bölümü (ekran akışı, bileşen envanteri): `docs/rapor/sdd-arayuz.md`. Word'e aktarırken ekran görüntüleri `.local-e2e/sunum.mjs` ile yenilenmeli.
 - [x] Uçtan uca test (Playwright, `pnpm e2e`, ADR-032). CI'a eklenmesi Mali'nin CI maddesinde.
+- [x] Keşif testi (Sonnet) bulgularının ön yüz düzeltmeleri + regresyon testleri (`e2e/duzeltmeler.spec.ts`). Arka uç kararları `progress.md` sözleşme taleplerinde.
 
 ### Ortak
-- [ ] Ara rapor güncellemesi (brief 7. bölüm): araçlar tablosu ve "ilk sürüm web" notu
+- [~] Ara rapor güncellemesi (brief 7. bölüm): araçlar tablosu ve "ilk sürüm web" notu. Metin hazır: `docs/rapor/ara-rapor-guncelleme.md` (Ökkeş, 2026-11-29); ekip onayı ve Word'e aktarma kaldı.
 - [ ] EM'den `T`, deneme sınırı ve ağırlık değerlerini alıp `config.ts`'e işlemek
 
 ---

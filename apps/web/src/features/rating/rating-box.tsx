@@ -119,10 +119,11 @@ export function RatingBox({
   return (
     <section aria-label="Değerlendirme" className="flex flex-col gap-1 rounded-panel border-[1.5px] border-ink p-4 lg:p-5">
       <span className="pb-1.5 text-body font-bold">Cevabı değerlendir</span>
-      <div className="flex flex-col lg:grid lg:grid-cols-3 lg:gap-3">
+      {/* Üç ölçüt yan yana ancak geniş ekranda sığıyor (1024'te soru sütunu ~590 px); altında alt alta. */}
+      <div className="flex flex-col xl:grid xl:grid-cols-3 xl:gap-3">
         {CRITERIA.map((c) => (
-          <div key={c.key} className="flex items-center justify-between border-b border-line py-1.5 lg:rounded-card lg:border lg:px-3 lg:py-2">
-            <span className="text-ui">{c.label}</span>
+          <div key={c.key} className="flex items-center justify-between gap-3 border-b border-line py-1.5 xl:rounded-card xl:border xl:px-3 xl:py-2">
+            <span className="whitespace-nowrap text-ui">{c.label}</span>
             <div className="flex gap-1.5">
               <Thumb up label={c.label} pressed={v[c.key] === true} onClick={() => setV((o) => ({ ...o, [c.key]: o[c.key] === true ? null : true }))} />
               <Thumb up={false} label={c.label} pressed={v[c.key] === false} onClick={() => setV((o) => ({ ...o, [c.key]: o[c.key] === false ? null : false }))} />

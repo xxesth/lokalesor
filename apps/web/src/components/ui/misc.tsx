@@ -1,6 +1,6 @@
 "use client";
 import { isRepoError } from "@lokale/contracts";
-import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 import { CloseIcon } from "./icons";
 
@@ -23,15 +23,37 @@ export function EmptyState({ icon, title, children }: { icon?: ReactNode; title:
   );
 }
 
-export function Textarea({ className, ...p }: ComponentProps<"textarea">) {
-  return (
+/**
+ * `maxLength` verilirse fazlası yazılamaz; sınırın %80'ine gelince altta "123/500" sayacı çıkar
+ * (sınırı sunucu şemasından al: `askQuestionInput.shape.text.maxLength`).
+ */
+export function Textarea({ className, maxLength, ref, ...p }: ComponentProps<"textarea">) {
+  const counterId = useId();
+  const length = typeof p.value === "string" ? p.value.length : 0;
+  const showCount = maxLength !== undefined && length >= maxLength * 0.8;
+  const area = (
     <textarea
+      {...p}
+      ref={ref}
+      maxLength={maxLength}
+      aria-describedby={showCount ? cn(p["aria-describedby"], counterId) : p["aria-describedby"]}
       className={cn(
         "w-full resize-none rounded-control border border-line-strong bg-paper px-3.5 py-3 text-body placeholder:text-gray focus:border-ink",
         className,
       )}
-      {...p}
     />
+  );
+  if (maxLength === undefined) return area;
+  return (
+    <div className="flex flex-col gap-1">
+      {area}
+      {showCount && (
+        <span id={counterId} className={cn("tabular self-end text-meta", length >= maxLength ? "font-bold text-ink" : "text-gray")}>
+          {length}/{maxLength}
+          {length >= maxLength && <span className="sr-only"> karakter, sınıra ulaştın</span>}
+        </span>
+      )}
+    </div>
   );
 }
 

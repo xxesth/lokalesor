@@ -20,7 +20,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docs/
 │  ├─ brief.md                  # ürün brief'i (EM). Görsel kimlik bölümü geçersiz → handoff
 │  ├─ memory/                   # ekip hafızası
-│  ├─ rapor/                    # SDD rapor bölümleri (sade dil); sdd-arayuz.md (Ökkeş)
+│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, ara-rapor-guncelleme.md
 │  └─ handoff/                  # Claude Design teslimi (salt okunur referans)
 │     ├─ README.md · design/ (tokens.css, fonts) · data/seed.json · screens/*.html · screenshots/*.png
 ├─ apps/
@@ -180,7 +180,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | Dosya | İçerik |
 |---|---|
 | `src/**/*.test.ts` | vitest birim testleri (`pnpm test`); `data/mock/scenario.test.ts` mock senaryosu, `styles/tokens.test.ts` token kuralı |
-| `e2e/*.spec.ts` | Playwright uçtan uca testleri (`pnpm e2e`, ADR-032); `e2e/helpers.ts` giriş, soru sorma, bildirimden açma |
+| `e2e/*.spec.ts` | Playwright uçtan uca testleri (`pnpm e2e`, ADR-032): `sayfalar` (her sayfa), `senaryo` (iki kullanıcılı akışlar), `duzeltmeler` (keşif testinde bulunan hataların regresyonu); `e2e/helpers.ts` giriş, soru sorma, bildirimden açma |
 | `playwright.config.ts` | Telefon + masaüstü projeleri, `E2E_BASE_URL`, sistem Chromium'u |
 
 ### `src/lib/` ve `src/styles/`

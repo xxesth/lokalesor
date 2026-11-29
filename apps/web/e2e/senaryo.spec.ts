@@ -1,7 +1,7 @@
 // Brief 5. bölüm senaryosu, gerçek arayüzle ve iki kullanıcıyla (turist + lokal aynı anda, iki sekme).
 // Sayfa yenilenmeden güncellenmesi beklenen yerlerde reload yapılmaz: canlı güncelleme de test edilir.
 import { expect, test } from "@playwright/test";
-import { ask, collectErrors, login, openFromNotification, visible } from "./helpers";
+import { ask, collectErrors, login, openFromNotification, QUESTION, visible } from "./helpers";
 
 test("sor → lokal cevaplar → turist değerlendirir", async ({ context }) => {
   const tourist = await context.newPage();
@@ -61,7 +61,8 @@ test("üç lokal geçerse açık havuz; havuzdan başka bir lokal cevaplar", asy
   const tourist = await context.newPage();
   const local = await context.newPage();
   await login(tourist, "Efe Genç");
-  let { localName } = await ask(tourist);
+  const asked = await ask(tourist);
+  let localName = asked.localName;
   const declined: string[] = [];
 
   for (let i = 0; i < 3; i++) {
@@ -81,6 +82,15 @@ test("üç lokal geçerse açık havuz; havuzdan başka bir lokal cevaplar", asy
 
   await tourist.reload();
   await expect(visible(tourist.getByText("Açık havuz"))).toBeVisible();
+
+  // Havuzdaki soru hâlâ cevap bekliyor: ana sayfada "Aktif sorularım", Sorularım'da "Bekleyenler" altında.
+  await tourist.goto("/ana-sayfa");
+  const activeSection = tourist.locator("section").filter({ has: tourist.getByRole("heading", { name: "Aktif sorularım" }) });
+  await expect(activeSection.getByText(QUESTION)).toBeVisible();
+  await tourist.goto("/sorularim");
+  const waiting = tourist.locator("section").filter({ has: tourist.getByRole("heading", { name: "Bekleyenler" }) });
+  await expect(waiting.getByText(QUESTION)).toBeVisible();
+  await tourist.goto(asked.url);
 
   // Geçmeyen bir İstanbul lokali havuzdan cevaplar.
   const helper = ["Melike Kaplan", "Yağmur Arpa", "Çağlar Fidan", "Merve Güler"].find((n) => !declined.includes(n))!;

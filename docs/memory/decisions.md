@@ -169,6 +169,6 @@ Gerekçe: Tek kaynak `tokens.css` olur; boyut değişikliği tek satırdan yapı
 Kabul · 2026-11-29 · Ökkeş
 - Sorun: Arayüz akışları (iki kullanıcı, canlı güncelleme, yeniden atama, açık havuz) sadece mock seviyesinde (`scenario.test.ts`) ve commit'lenmeyen yerel betiklerle (`.local-e2e/`) deneniyordu. Deploy öncesi/sonrası tekrarlanabilir bir kontrol yoktu.
 - Karar: `@playwright/test` + `@axe-core/playwright`, `apps/web` geliştirme bağımlılığı. Testler `apps/web/e2e/*.spec.ts`, ayar `apps/web/playwright.config.ts`, komut `pnpm e2e`. İki proje: telefon (390) ve masaüstü (1440). `E2E_BASE_URL` ile herhangi bir adrese (yerel, önizleme, yayın) karşı çalışır.
-- Testler sadece kullanıcıya görünen şeyle konuşur (rol, etiket, metin); `/dev` paneline dayanmaz, böylece yayındaki adreste de çalışabilir.
+- Testler sadece kullanıcıya görünen şeyle konuşur (rol, etiket, metin); `/dev` paneline dayanmaz, böylece yayındaki adreste de çalışabilir. Tek istisna: "cevap yazarken süre dolar" testi zamanı `/dev` ile ileri sarar; `E2E_BASE_URL` verilince atlanır (`E2E_DEV_PANEL=1` ile zorlanır).
 - `.local-e2e/` yerel ekran görüntüsü ve sunum betikleri olarak kalır; kalıcı kontroller `e2e/`'ye taşınır.
 Gerekçe: Playwright çoklu sekme/bağlam, otomatik bekleme ve hata izini (trace) hazır veriyor; Puppeteer'a göre test yazmak daha kısa. CI'a eklemek Mali'nin CI işinde (`todo.md`).

@@ -9,9 +9,16 @@ export function CapacityMeter({ capacity, color }: { capacity: Capacity; color: 
   return (
     <section className="flex items-center justify-between gap-4 rounded-panel bg-mist px-5 py-4 lg:gap-6 lg:py-2" style={personStyle(color)}>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
-        <span className="tabular text-ui font-bold" aria-label={`Bugün ${capacity.limit} sorudan ${capacity.used} tanesi alındı`}>
-          Bugün {capacity.used}/{capacity.limit} soru
-        </span>
+        {/* Limit, bugün alınan sayının altına indirilmişse "2/1" yerine ikisi ayrı yazılır. */}
+        {capacity.used > capacity.limit ? (
+          <span className="tabular text-ui font-bold">
+            Bugün {capacity.used} soru · limitin {capacity.limit}
+          </span>
+        ) : (
+          <span className="tabular text-ui font-bold" aria-label={`Bugün ${capacity.limit} sorudan ${capacity.used} tanesi alındı`}>
+            Bugün {capacity.used}/{capacity.limit} soru
+          </span>
+        )}
         <span className="flex gap-1" aria-hidden>
           {Array.from({ length: capacity.limit }, (_, i) => (
             <span key={i} className={cn("h-1.5 w-10 rounded-full", i < capacity.used ? "bg-person" : "border border-line-strong bg-paper")} />

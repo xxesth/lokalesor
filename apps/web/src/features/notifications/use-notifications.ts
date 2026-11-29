@@ -17,6 +17,11 @@ export function useNotifications() {
     mutationFn: () => getRepository().markNotificationsRead(),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications() }),
   });
+  // Tek bildirime tıklayınca sadece o okundu olur.
+  const markOne = useMutation({
+    mutationFn: (id: string) => getRepository().markNotificationsRead([id]),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications() }),
+  });
   const unread = list.data?.filter((n) => !n.read).length ?? 0;
-  return { list, unread, markAll };
+  return { list, unread, markAll, markOne };
 }

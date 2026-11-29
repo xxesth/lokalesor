@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Answer, Assignment, Question, Rating } from "@lokale/contracts";
 import { DEFAULT_CONFIG, DAY, MINUTE } from "./config";
-import { computeLocalStats, computeTouristStats, formatEta, formatRate, median } from "./stats";
+import { computeLocalStats, computeTouristStats, formatEta, formatRate, isWaiting, median } from "./stats";
 import { NOW } from "./fixtures.test-utils";
 
 const as = (id: string, mins: number | null, status: Assignment["status"], ago = DAY): Assignment => ({
@@ -61,5 +61,14 @@ describe("stats", () => {
     ]);
     expect(s).toEqual({ asked: 4, answered: 2, waiting: 2, cities: ["istanbul", "paris"] });
     expect(computeTouristStats([])).toEqual({ asked: 0, answered: 0, waiting: 0, cities: [] });
+  });
+});
+
+describe("isWaiting", () => {
+  it("açık havuzdaki soru da cevap bekliyor sayılır", () => {
+    expect(isWaiting("pending")).toBe(true);
+    expect(isWaiting("assigned")).toBe(true);
+    expect(isWaiting("open_pool")).toBe(true);
+    expect(isWaiting("answered")).toBe(false);
   });
 });

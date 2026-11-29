@@ -1,5 +1,5 @@
 "use client";
-import type { Id, PersonColor, Question } from "@lokale/contracts";
+import { submitAnswerInput, type Id, type PersonColor, type Question } from "@lokale/contracts";
 import { ANSWER_TEMPLATES, messages } from "@lokale/domain";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -27,13 +27,20 @@ export function AnswerForm({
   item,
   assignmentId,
   onDone,
+  onTextChange,
 }: {
   item: { question: Question; touristName: string; touristColor: PersonColor };
   assignmentId?: Id;
   onDone: (result: AnswerFormResult) => void;
+  /** Taslak dışarıda da tutulsun (süre dolup form kapanırsa metin kaybolmasın). */
+  onTextChange?: (text: string) => void;
 }) {
   const qc = useQueryClient();
-  const [text, setText] = useState("");
+  const [text, setTextState] = useState("");
+  const setText = (t: string) => {
+    setTextState(t);
+    onTextChange?.(t);
+  };
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [archive, setArchive] = useState(true);
 
@@ -55,7 +62,7 @@ export function AnswerForm({
 
   function applyTemplate(id: string, t: string) {
     setTemplateId(id);
-    setText((cur) => (cur.trim() ? `${cur.trim()} ${t}` : t));
+    setText(text.trim() ? `${text.trim()} ${t}` : t);
   }
 
   return (
@@ -94,16 +101,19 @@ export function AnswerForm({
 
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor="answer-text">Cevabın</FieldLabel>
-        <Textarea id="answer-text" rows={4} value={text} onChange={(e) => setText(e.target.value)} className="border-ink" placeholder="Bir şablona dokun ya da kendin yaz." />
+        <Textarea id="answer-text" rows={4} maxLength={submitAnswerInput.shape.text.maxLength ?? undefined} value={text} onChange={(e) => setText(e.target.value)} className="border-ink" placeholder="Bir şablona dokun ya da kendin yaz." />
       </div>
 
       <ErrorNote error={submit.error ?? decline.error} />
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      {/* Tek satır düzen geniş ekranda; 1024'te cevap paneli dar, alt alta daha okunur. */}
+      <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
         <label className="flex min-h-11 items-center gap-3 text-body">
-          <input type="checkbox" checked={archive} onChange={(e) => setArchive(e.target.checked)} className="h-6 w-6 accent-[var(--ink)]" />
-          Arşive eklensin <span className="text-small text-gray">· başkaları da görsün</span>
+          <input type="checkbox" checked={archive} onChange={(e) => setArchive(e.target.checked)} className="h-6 w-6 shrink-0 accent-[var(--ink)]" />
+          <span>
+            Arşive eklensin <span className="text-small text-gray">· başkaları da görsün</span>
+          </span>
         </label>
-        <div className="flex flex-col items-center gap-2 lg:flex-row-reverse lg:gap-6">
+        <div className="flex flex-col items-center gap-2 lg:flex-row-reverse lg:justify-end lg:gap-6">
           <Button className="w-full lg:w-auto lg:px-8" disabled={text.trim().length < 5 || text.includes("…") || submit.isPending} onClick={() => submit.mutate()}>
             Gönder
           </Button>
@@ -113,7 +123,7 @@ export function AnswerForm({
               type="button"
               onClick={() => decline.mutate()}
               disabled={decline.isPending}
-              className="min-h-11 text-ui font-semibold text-gray hover:text-ink"
+              className="min-h-11 whitespace-nowrap text-ui font-semibold text-gray hover:text-ink"
             >
               Bilmiyorum, sıradakine geçsin
             </button>

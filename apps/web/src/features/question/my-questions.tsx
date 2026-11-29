@@ -1,4 +1,5 @@
 "use client";
+import { isWaiting } from "@lokale/domain";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, ErrorNote, Loading } from "@/components/ui/misc";
 import { Page } from "@/components/layout/two-column";
@@ -10,8 +11,8 @@ import { ActiveQuestionCard } from "./active-question-card";
 
 function TouristQuestions() {
   const mine = useMyQuestions();
-  const open = mine.data?.filter((s) => s.question.status === "assigned" || s.question.status === "pending") ?? [];
-  const done = mine.data?.filter((s) => s.question.status === "answered" || s.question.status === "open_pool") ?? [];
+  const open = mine.data?.filter((s) => isWaiting(s.question.status)) ?? [];
+  const done = mine.data?.filter((s) => !isWaiting(s.question.status)) ?? [];
   return (
     <>
       <AppHeader />

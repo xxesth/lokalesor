@@ -1,6 +1,6 @@
 "use client";
 import type { Budget, Topic } from "@lokale/contracts";
-import { cityName, formatEta, locativeSuffix, median } from "@lokale/domain";
+import { cityName, formatEta, isWaiting, locativeSuffix, median } from "@lokale/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -62,7 +62,7 @@ function AskBox() {
 
 function ActiveQuestions() {
   const mine = useMyQuestions();
-  const active = mine.data?.filter((s) => s.question.status === "assigned" || s.question.status === "pending") ?? [];
+  const active = mine.data?.filter((s) => isWaiting(s.question.status)) ?? [];
   return (
     <section className="flex flex-col gap-4">
       <SectionTitle>Aktif sorularım</SectionTitle>
@@ -95,7 +95,12 @@ function PopularQuestions() {
       <BudgetChips value={budget} onChange={setBudget} />
       {popular.isLoading && <Loading />}
       <ErrorNote error={popular.error} onRetry={() => void popular.refetch()} />
-      {popular.data?.items.length === 0 && <EmptyState title="Bu filtreyle henüz arşiv yok">Filtreyi gevşetmeyi dene ya da ilk soran sen ol.</EmptyState>}
+      {popular.data?.items.length === 0 &&
+        (topic || budget ? (
+          <EmptyState title="Bu filtreyle henüz arşiv yok">Filtreyi gevşetmeyi dene ya da ilk soran sen ol.</EmptyState>
+        ) : (
+          <EmptyState title={`${name} için henüz arşiv yok`}>İlk soran sen ol; cevaplar burada birikecek.</EmptyState>
+        ))}
       <div className="divide-y divide-line">
         {popular.data?.items.map((a) => (
           <ArchiveItem key={a.answer.id} item={a} />

@@ -1,5 +1,5 @@
 "use client";
-import { REPORT_REASONS, type Id, type ReportReason } from "@lokale/contracts";
+import { REPORT_REASONS, reportInput, type Id, type ReportReason } from "@lokale/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -59,7 +59,7 @@ export function ReportForm({
           </Chip>
         ))}
       </div>
-      <Textarea rows={3} placeholder="İstersen açıkla (isteğe bağlı)" value={text} onChange={(e) => setText(e.target.value)} />
+      <Textarea rows={3} maxLength={reportInput.shape.description.maxLength ?? undefined} aria-label="Açıklama" placeholder="İstersen açıkla (isteğe bağlı)" value={text} onChange={(e) => setText(e.target.value)} />
       {author && (
         <label className="flex min-h-11 items-center gap-3 text-ui">
           <input type="checkbox" checked={block} onChange={(e) => setBlock(e.target.checked)} className="h-5 w-5 accent-ink" />

@@ -228,7 +228,7 @@ Açık kalan konu: Gerçek bir ekran okuyucuyla (NVDA, VoiceOver) elle deneme he
 |---|---|---|
 | **Birim testleri** (vitest) | İş kuralları, Türkçe ek fonksiyonları ("Nevin Arslan'ın"), tarih biçimleri, bileşenlerde kural dışı renk/yazı değeri olmaması | Her değişiklikte: `pnpm test` |
 | **Senaryo testi** (vitest) | Ana senaryonun veri tarafı: sor → süre dolar → yeniden atanır → cevap → değerlendirme; açık havuz; engelleme | Her değişiklikte: `pnpm test` |
-| **Uçtan uca test** (Playwright) | Gerçek tarayıcıda, gerçek ekranlarla: turist sorar, lokal bildirimden cevaplar, turist sayfa yenilemeden cevabı görür ve değerlendirir; "Bilmiyorum" ile yeniden atama; üç geçişte açık havuz. Ayrıca her sayfada erişilebilirlik, yatay taşma ve kişisel bilgi kontrolü. Telefon ve masaüstü boyutunda, toplam 16 test. | Yayına almadan önce ve sonra: `pnpm e2e` |
+| **Uçtan uca test** (Playwright) | Gerçek tarayıcıda, gerçek ekranlarla: turist sorar, lokal bildirimden cevaplar, turist sayfa yenilemeden cevabı görür ve değerlendirir; "Bilmiyorum" ile yeniden atama; üç geçişte açık havuz. Ayrıca her sayfada erişilebilirlik, yatay taşma ve kişisel bilgi kontrolü. Telefon ve masaüstü boyutunda, toplam 28 test (keşif testinde bulunan hataların geri gelmediğini kontrol eden testler dahil). | Yayına almadan önce ve sonra: `pnpm e2e` |
 | **Tasarımla karşılaştırma** | Her ekranın yazı boyutları ve düzeni, onaylı tasarım görüntüleriyle ölçülerek karşılaştırıldı (390 ve 1440 piksel). | Ekran değiştikçe, elle |
 
 Uçtan uca test, yayındaki adrese karşı da çalıştırılabilir (`E2E_BASE_URL=<adres> pnpm e2e`). Böylece yayına alınan sürümün temel akışı birkaç dakikada doğrulanır.

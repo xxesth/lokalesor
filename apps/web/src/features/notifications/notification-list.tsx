@@ -76,6 +76,11 @@ function NotificationItem({
 }) {
   const now = useNow();
   const { role } = useSession();
+  const { markOne } = useNotifications();
+  const open = () => {
+    if (!n.read) markOne.mutate(n.id);
+    onNavigate?.();
+  };
   const { title, detail } = messages.notificationParts(n.text);
   // Lokale yeni soru ve atama hâlâ açık: kart aciliyet çerçevesiyle, büyük geri sayım ve Cevapla düğmesiyle.
   const urgent = n.kind === "new_question" && !!pending && !!now && pending.assignment.deadline > now;
@@ -96,7 +101,7 @@ function NotificationItem({
         {urgent ? (
           <span className="mt-1 flex items-center justify-between gap-3">
             <Countdown deadline={pending.assignment.deadline} assignedAt={pending.assignment.assignedAt} size="s" />
-            <ButtonLink href={href} onClick={onNavigate} size="md">
+            <ButtonLink href={href} onClick={open} size="md">
               Cevapla
             </ButtonLink>
           </span>
@@ -121,7 +126,7 @@ function NotificationItem({
       {urgent ? (
         <div className={box}>{body}</div>
       ) : (
-        <Link href={href} onClick={onNavigate} className={cn(box, "hover:text-ink")}>
+        <Link href={href} onClick={open} className={cn(box, "hover:text-ink")}>
           {body}
         </Link>
       )}

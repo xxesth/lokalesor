@@ -47,6 +47,7 @@ Testler `apps/web/e2e/` içinde. Gerçek tarayıcıda (Chromium) iki boyutta ça
 |---|---|
 | `sayfalar.spec.ts` | Her sayfa açılıyor, başlığı var, yatay taşma yok, telefon/e-posta görünmüyor, axe (WCAG A/AA) ihlali yok, konsolda hata yok. Girişsiz uygulama sayfası `/giris`'e gider. |
 | `senaryo.spec.ts` | Turist sorar → lokal bildirimden "Cevapla" ile cevaplar → turist sayfa yenilemeden cevabı görür ve değerlendirir. "Bilmiyorum" ile yeniden atama. Üç lokal geçince açık havuz ve havuzdan cevap. |
+| `duzeltmeler.spec.ts` | Keşif testinde bulunan hatalar geri gelmesin: uzun metin sınırı ve sayaç, cevap yazarken süre dolması (`/dev` paneliyle zaman ileri sarılır, sadece mock), rol kapısı, tek bildirimi okundu yapma, tekrar eden id, 1024 px'te değerlendirme satırı. |
 
 ```
 pnpm e2e                                     # dev sunucusu açıksa onu kullanır, değilse başlatır

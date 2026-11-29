@@ -1,10 +1,10 @@
 "use client";
-import type { ArchivedAnswer, Budget, DistrictId, QuestionSummary, Topic } from "@lokale/contracts";
+import { askQuestionInput, type ArchivedAnswer, type Budget, type DistrictId, type QuestionSummary, type Topic } from "@lokale/contracts";
 import { CITIES, districtName, locativeSuffix, messages } from "@lokale/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { BudgetSegment, TopicChips } from "@/components/ui/chip";
@@ -41,11 +41,13 @@ function useSimilarAnswers(text: string) {
 
 /** Göndermeden önce arşivde benzer, lokal onaylı cevaplar (brief #12). */
 function SimilarAnswersPanel({ items, onEnough, onDismiss }: { items: ArchivedAnswer[] | undefined; onEnough: () => void; onDismiss: () => void }) {
+  // Panel telefon ve masaüstü yerleşiminde iki kez basılıyor (biri gizli); id tekil olmalı.
+  const titleId = useId();
   if (!items?.length) return null;
   return (
-    <section aria-labelledby="similar-title" className="flex flex-col gap-3 rounded-panel bg-mist p-4">
+    <section aria-labelledby={titleId} className="flex flex-col gap-3 rounded-panel bg-mist p-4">
       <div>
-        <h2 id="similar-title" className="text-lead font-bold">Benzer sorular cevaplanmış</h2>
+        <h2 id={titleId} className="text-lead font-bold">Benzer sorular cevaplanmış</h2>
         <p className="text-small text-gray">Belki aradığın cevap zaten burada.</p>
       </div>
       {items.map((a) => (
@@ -228,6 +230,7 @@ export function AskForm() {
               ref={textRef}
               id="q-text"
               rows={3}
+              maxLength={askQuestionInput.shape.text.maxLength ?? undefined}
               value={text}
               onChange={(e) => {
                 setText(e.target.value);

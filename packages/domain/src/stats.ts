@@ -1,4 +1,4 @@
-import type { Answer, Assignment, CityId, Id, LocalStats, Question, Rating, Timestamp } from "@lokale/contracts";
+import type { Answer, Assignment, CityId, Id, LocalStats, Question, QuestionStatus, Rating, Timestamp } from "@lokale/contracts";
 import { DAY, HOUR, MINUTE, type Config } from "./config";
 
 export function median(values: number[]): number | null {
@@ -66,13 +66,18 @@ export interface TouristStats {
   cities: CityId[];
 }
 
+/** Soru hâlâ cevap bekliyor mu: sırada, bir lokalde ya da açık havuzda. Ana sayfa, Sorularım ve profil aynı tanımı kullanır. */
+export function isWaiting(status: QuestionStatus): boolean {
+  return status !== "answered";
+}
+
 /** Turist profili: kendi sorularından türetilir (ek sorgu yok). */
 export function computeTouristStats(questions: Question[]): TouristStats {
   const sorted = [...questions].sort((a, b) => b.createdAt - a.createdAt);
   return {
     asked: questions.length,
     answered: questions.filter((q) => q.status === "answered").length,
-    waiting: questions.filter((q) => q.status !== "answered").length,
+    waiting: questions.filter((q) => isWaiting(q.status)).length,
     cities: [...new Set(sorted.map((q) => q.city))],
   };
 }

@@ -26,6 +26,9 @@ pnpm --filter @lokale/db migrate      # tabloları oluşturur
 - Makinende 5432, 6379 ya da 8333 doluysa: `POSTGRES_PORT=55432 REDIS_PORT=56379 S3_PORT=58333 docker compose up -d`. Sonra `.env` içindeki `DATABASE_URL`, `TEST_DATABASE_URL`, `REDIS_URL`, `S3_ENDPOINT` ve `AVATAR_PUBLIC_BASE_URL` portlarını da değiştir.
 - `@lokale/core` testleri `TEST_DATABASE_URL`'deki veritabanını her çalıştırmada sıfırlar. Postgres açık değilse bu testler atlanır, yani docker'sız da `pnpm test` çalışır.
 - Şemayı değiştirdiysen: `pnpm --filter @lokale/db generate` (yeni migration) → `migrate`.
+- `pnpm dev` bütün servisleri açar: web (:3000), api (:4000), realtime (:4001), worker. `.env`'de `REDIS_URL` yoksa worker ve realtime uyarıp çıkar, web mock modunda çalışmaya devam eder.
+- Tarayıcı sadece :3000'e gider: Next `/api/*` isteklerini api'ye, `/events`'i realtime'a yönlendirir (production'da aynı işi `Caddyfile` yapar).
+- Tek servis: `pnpm --filter @lokale/worker dev`, `pnpm --filter @lokale/realtime dev`.
 
 ## Komutlar
 | Komut | Ne yapar |

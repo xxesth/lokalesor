@@ -195,3 +195,12 @@ Kabul · 2026-11-30
 - Production'da (`NODE_ENV=production`) `REDIS_URL` zorunludur; boşsa servis açılışta hata verip durur. Sessizce Redis'siz çalışmak yeniden atamayı bozardı.
 - Redis'siz modda "şimdi" `Date.now()`'dur; /dev panelinin zamanı ileri sarma ve `T` ayarı Redis ister.
 Gerekçe: Ekipte herkesin ilk denemede Redis kurması gerekmez, ama sistemin asıl davranışı (commit sonrası yayın, BullMQ süre işi; ADR-029) production'da garanti kalır.
+
+## ADR-036 — Realtime ve worker uygulama ayrıntıları
+Kabul · 2026-12-01
+- **Olay kaybı kabul edilir, veri kaybı edilmez.** Olay sadece "değişti" sinyalidir (ADR-019). Kaçan olayın telafisi: istemci yeniden bağlanınca kanallarını tazeler; realtime Redis'e yeniden bağlanınca bütün kanallara sinyal yollar; yavaş istemci kapatılır ve yeniden bağlanınca tazeler. Böylece realtime'da kuyruk ya da kalıcı durum tutulmaz.
+- **Tek bağlantı:** tarayıcı bütün kanalları tek `EventSource` ile dinler (HTTP/1.1'de tarayıcı başına 6 bağlantı sınırı). Token sadece bağlanırken gerekir; bağlantı açıkken süresi dolsa da kesilmez, koparsa yeni token alınır.
+- **realtime sadece `contracts`'a bağlıdır:** veritabanına, core'a, domain'e dokunmaz (ESLint ile zorlanır). Her kopya `evt:*` desenine abone olur, kendi bağlantılarına filtreler.
+- **worker:** süre işi `jobId = assignmentId` ile tekildir; erken ya da tekrar gelen iş zararsızdır (core sadece hâlâ bekleyen ve süresi geçmiş atamayı kapatır). Yedek tarama BullMQ `upsertJobScheduler` ile kurulur: kaç kopya açılırsa açılsın tek zamanlayıcı olur.
+- **Geliştirmede Redis yoksa** worker ve realtime uyarıp çıkar, `pnpm dev` web ile devam eder (mock modu). Production'da Redis yoksa açılmazlar (ADR-035).
+Gerekçe: Doğruluk Postgres'te (`SKIP LOCKED`, benzersiz index'ler), anlıklık Redis + SSE'de. İkincisi bozulursa sistem sadece biraz gecikir, yanlış veri göstermez. Ölçek: realtime ve worker durumsuz kopyalar olarak çoğaltılır (Caddy `least_conn`).

@@ -6,9 +6,10 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Faz 1** tamamlandı (demo mock üzerinde çalışıyor).
 - **Çalışan:** `pnpm dev` → web; senaryo testleri yeşil
 - **Faz:** 2 başladı. Bloklayan işler bitti; Fatih api/core use-case'lerine, Ökkeş havuz/engelleme/ayarlar ekranlarına başlayabilir.
-- **Sıradaki (Mali):** worker, realtime, event-source, turbo dev + rewrite'lar, CI.
+- **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-01 · Mali (Claude ile) · `apps/worker` (süre işi + dakikalık yedek tarama, düzgün kapanış), `apps/realtime` (SSE, JWT, kanal yetkisi, hub, Redis aboneliği, heartbeat), `event-source.ts` (tek bağlantı, yeni token ile geri çekilerek bağlanma), CI (`.github/workflows/ci.yml`), `Caddyfile`, ADR-036. Denendi: gerçek Postgres + Redis'te soru Mert'e atandı, T = 1 dk ile 60 sn'de worker Nevin'e geçirdi, turistin SSE bağlantısına olay geldi; SIGTERM'de iki servis de düzgün kapandı; Caddy'de SSE tamponlanmadan geçiyor, düşen api kopyası atlanıyor; actionlint temiz. · Kalan: `refresh-stats` (görünüm Fatih'te), http modunda uçtan uca (`feat/backend` merge'ünden sonra).
 - 2026-11-30 · Mali (Claude ile) · `chore/dev-proxy-s3`: Next rewrite'ları (`/api/*` → api, `/events` → realtime), trycloudflare satırı kaldırıldı, docker-compose'a S3 uyumlu depo + `lokale-avatars` kovası (MinIO imajları yayından kalktığı için SeaweedFS; anonim okuma var, anonim yazma/listeleme yok, denendi), `.env.example`'a `S3_*`, Redis'siz mod sadece geliştirmede (ADR-035), SSE başlıkları `architecture.md`'de. · Kalan: `edited_at` migration'ı ve ADR-035'in kodda zorlanması `feat/backend` merge'ünden sonra.
 - 2026-11-30 · Mali (Claude ile) · `feat/backend` incelendi, notlar aşağıda "Code review" bölümünde. · Kalan: Fatih düzeltip rebase edince merge.
 - 2026-11-30 · Mali (Claude ile) · `contract/profile-edit`: üç sözleşme talebi kabul edildi (ADR-033, ADR-034). `settingsPatch` → `name`, `color`; `setArchived` → `updateAnswer(id, { archived?, text? })` ve `Answer.editedAt`; `uploadAvatar` / `removeAvatar` (S3 uyumlu depo, geliştirmede MinIO). Mock uygulandı, `SEED_VERSION` = 4. · Kalan: Ökkeş ekranları, Fatih api/core, Mali MinIO + `edited_at` migration'ı (`feat/backend` merge'ünden sonra).

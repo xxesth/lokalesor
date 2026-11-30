@@ -14,7 +14,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docker-compose.yml           # Postgres + Redis + S3 deposu (portlar POSTGRES_PORT / REDIS_PORT / S3_PORT ile değişir)
 ├─ docker/postgres-init.sql     # ilk açılışta lokale_test veritabanını oluşturur
 ├─ docker/seaweedfs-s3.json     # S3 kimlikleri: api yazar, anonim sadece lokale-avatars'ı okur (ADR-034)
-├─ Caddyfile                    # (F2) production proxy
+├─ Caddyfile                    # production proxy: /events → realtime, /api/* → api, diğerleri → web (ADR-021)
+├─ .github/workflows/ci.yml     # her PR'da lint, typecheck, test (Postgres + Redis servisli) ve Playwright e2e
 ├─ claude-design-prompts.md
 ├─ docs/setup.md                # kurulum ve komutlar
 ├─ docs/demo.md                 # sunumda demo adımları
@@ -27,8 +28,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ apps/
 │  ├─ web/                      # @lokale/web       — Next.js arayüz
 │  ├─ api/                      # @lokale/api       — (F2) Fastify REST + auth
-│  ├─ realtime/                 # @lokale/realtime  — (F2) SSE gateway
-│  └─ worker/                   # @lokale/worker    — (F2) BullMQ işleri
+│  ├─ realtime/                 # @lokale/realtime  — SSE gateway (sadece contracts'a bağlı)
+│  └─ worker/                   # @lokale/worker    — BullMQ işleri (core üzerinden)
 └─ packages/
    ├─ contracts/                # @lokale/contracts — tipler, zod şemaları, kanallar, hata kodları
    ├─ domain/                   # @lokale/domain    — saf iş kuralları
@@ -145,7 +146,7 @@ apps/web/
 | `mock/scenario.test.ts` | Brief 5. bölüm senaryosu uçtan uca (vitest) |
 | `http/http-repository.ts` | (F2) `ROUTES` + fetch |
 | `http/http-auth.ts` | (F2) Better Auth istemcisi |
-| `http/event-source.ts` | (F2) token al → `EventSource` → yeniden bağlanma |
+| `http/event-source.ts` | `createRealtimeClient({ fetchToken })`: bütün abonelikler tek `EventSource`'ta, kopunca yeni token + geri çekilme, yeniden açılınca kanalları tazeler (ADR-036) |
 
 ### `src/features/`: ekran bazlı özellikler
 Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir feature başka bir feature'ın sadece `index.ts`'inden import eder. Referans ekranlar parantez içinde verilmiştir.
@@ -210,21 +211,25 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/realtime-token.ts` | `POST /api/realtime/token` |
 | `routes/dev.ts` | Sadece geliştirmede: sıfırla, `T` ayarı |
 
-## `apps/realtime/src/` (F2) — SSE gateway
+## `apps/realtime/src/` — SSE gateway
 | Dosya | İçerik |
 |---|---|
-| `server.ts` | Fastify + `GET /events` |
-| `token.ts` | JWT doğrulama (`jose`), kanal yetkisi |
-| `hub.ts` | Bellek içi kanal → bağlantı haritası, heartbeat |
-| `redis-subscriber.ts` | `evt:*` aboneliği → `hub.dispatch()` |
+| `index.ts` | Ortam, Redis aboneliği, 25 sn heartbeat, düzgün kapanış (bağlantıları kapatır, istemci başka kopyaya bağlanır) |
+| `server.ts` | `buildServer({ hub, key })`: `GET /events` (401/403/400 → `ErrorBody`), `GET /healthz` |
+| `token.ts` | `verifyRealtimeToken` (`jose`, HS256; veritabanına gitmez) |
+| `channels.ts` | `authorizeChannels`: kanal biçimi, en çok 20 kanal, `inbox`/`notifications` sadece sahibi |
+| `hub.ts` | Bellek içi kanal → bağlantı haritası, `dispatch`, `resyncAll`, yavaş istemciyi kapatma (64 KB) |
+| `redis-subscriber.ts` | `evt:*` aboneliği → `hub.dispatch()`; Redis kopup gelince `resyncAll` |
+| `realtime.test.ts` | Kanal yetkisi, hub, gerçek HTTP üzerinden SSE akışı |
 
-## `apps/worker/src/` (F2) — BullMQ
+## `apps/worker/src/` — BullMQ
 | Dosya | İçerik |
 |---|---|
-| `index.ts` | Worker'ları başlatır, düzgün kapanış |
+| `index.ts` | Worker'ları ve tekrarlayan zamanlayıcıyı (`upsertJobScheduler`) başlatır, düzgün kapanış (10 sn) |
+| `env.ts` | `readEnv()`: `DATABASE_URL`, `REDIS_URL` zorunlu, `WORKER_CONCURRENCY` |
 | `jobs/assignment-deadline.ts` | `core.closeAndReassign(id, "expired")` |
 | `jobs/sweep-expired.ts` | Dakikada bir: `core.sweepExpired()` |
-| `jobs/refresh-stats.ts` | 5 dk'da bir: `local_stats` yenileme |
+| `jobs/maintenance.ts` | Bakım kuyruğu: iş adına göre yönlendirir. `refresh-stats` (`local_stats`) Fatih'in görünümü gelince eklenecek |
 
 ---
 
@@ -241,3 +246,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `BETTER_AUTH_SECRET` | api | — |
 | `REALTIME_TOKEN_SECRET` | api, realtime | — |
 | `API_PORT` / `REALTIME_PORT` | api / realtime | `4000` / `4001` |
+| `REALTIME_HOST` | realtime | `127.0.0.1` (konteynerde `0.0.0.0`) |
+| `WORKER_CONCURRENCY` | worker | `10` |
+| `LOKALE_API_ORIGIN` / `LOKALE_REALTIME_ORIGIN` | web (geliştirme rewrite'ları) | `http://127.0.0.1:4000` / `http://127.0.0.1:4001` |
+| `S3_*`, `AVATAR_PUBLIC_BASE_URL` | api | avatar deposu (ADR-034), bkz. `.env.example` |

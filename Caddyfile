@@ -1,0 +1,43 @@
+# Production ters vekili (ADR-021): tarayıcı tek adres görür, servisler arkada.
+#   /events → realtime (SSE)   /api/* → api   geri kalanı → web
+# Ortam değişkenleri (birden fazla kopya boşlukla yazılır, ör. API_UPSTREAMS="api-1:4000 api-2:4000"):
+#   SITE_ADDRESS      alan adı; Caddy HTTPS sertifikasını kendisi alır (varsayılan: localhost)
+#   WEB_UPSTREAMS     varsayılan web:3000
+#   API_UPSTREAMS     varsayılan api:4000
+#   REALTIME_UPSTREAMS varsayılan realtime:4001 (servis REALTIME_HOST=0.0.0.0 ile açılmalı)
+
+{$SITE_ADDRESS:localhost} {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# SSE: sıkıştırma ve tamponlama yok, olay geldiği anda iletilir.
+	# Uzun süreli bağlantılar en az bağlantısı olan kopyaya gider.
+	handle /events {
+		reverse_proxy {$REALTIME_UPSTREAMS:realtime:4001} {
+			flush_interval -1
+			lb_policy least_conn
+			health_uri /healthz
+			health_interval 10s
+		}
+	}
+
+	# api durumsuzdur (ADR-016): istekler kopyalar arasında dağıtılır, düşen kopya atlanır.
+	handle /api/* {
+		encode zstd gzip
+		reverse_proxy {$API_UPSTREAMS:api:4000} {
+			lb_policy round_robin
+			lb_try_duration 5s
+			health_uri /api/health
+			health_interval 10s
+		}
+	}
+
+	handle {
+		encode zstd gzip
+		reverse_proxy {$WEB_UPSTREAMS:web:3000}
+	}
+}

@@ -80,7 +80,10 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 3. `realtime` token'ı imzasından doğrular, veritabanına gitmez. Kanal yetkisi: `inbox:{x}` ve `notifications:{x}` için `x = sub` olmalı. `question:*` ve `pool:{city}` kanalları giriş yapmış herkese açık, çünkü olay veri taşımıyor ve veri api'den yetki kontrolüyle okunuyor.
 4. Olay formatı: `event: changed`, `data: {"channel":"question:42","at":1731600000000}`.
 5. Bağlantı koparsa istemci yeni bir token alıp yeniden bağlanır. 25 sn'de bir heartbeat gönderilir.
-6. Cevap başlıkları: `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`. `no-transform` olmazsa geliştirmedeki Next proxy'si ya da Caddy sıkıştırıp olayları tamponlayabilir.
+6. Sınırlar: bir bağlantı en çok 20 kanal dinler. Geçersiz token `401`, başkasının özel kanalı `403`, bozuk liste `400` (gövde `ErrorBody`).
+7. Tamponu 64 KB'ı aşan yavaş istemci kapatılır. Redis bağlantısı kopup gelirse realtime bütün kanallara "değişti" yollar (arada kaçan olaylar bilinemez).
+8. İstemci (`event-source.ts`) bütün abonelikleri tek bağlantıda toplar. Kanal listesi değişince yeniden bağlanır. Koptuktan sonra açılınca kendi kanallarını tazeler.
+9. Cevap başlıkları: `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`. `no-transform` olmazsa geliştirmedeki Next proxy'si ya da Caddy sıkıştırıp olayları tamponlayabilir.
 
 ## Ölçek ve performans
 | Konu | Yaklaşım |

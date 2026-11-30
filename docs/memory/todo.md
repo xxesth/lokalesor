@@ -86,18 +86,19 @@ Bağımlılıklar:
 - [x] ⚠️ `apps/web/next.config.ts` → `allowedDevOrigins: ["*.trycloudflare.com"]` satırını kaldır (2026-11-30)
 - [x] `docker-compose.yml` (Postgres + Redis + `lokale_test`), `.env.example` güncellemesi
 - [x] `apps/web` içinde `/api` ve `/events` rewrite'ları (2026-11-30)
-- [ ] `turbo dev` ile 4 servisi birlikte çalıştırma (worker ve realtime yazılınca)
-- [ ] GitHub Actions: her PR'da lint, typecheck ve test; ayrıca `pnpm e2e` (Playwright, ADR-032: `pnpm --filter @lokale/web exec playwright install --with-deps chromium` sonra `pnpm e2e`)
+- [x] `turbo dev` ile servisleri birlikte çalıştırma (2026-12-01; Redis yoksa worker/realtime kenara çekilir. api `feat/backend` ile gelecek)
+- [x] GitHub Actions (2026-12-01, `.github/workflows/ci.yml`): her PR'da lint, typecheck ve test; ayrıca `pnpm e2e` (Playwright, ADR-032: `pnpm --filter @lokale/web exec playwright install --with-deps chromium` sonra `pnpm e2e`)
 - [x] `packages/db`: `schema.ts` (tablolar, enum'lar, kısmi index'ler, GIN, Türkçe `search_vector`), `client.ts`, `migrate.ts`, ilk migration
 - [x] `packages/core`: `tx.ts` (`withTx`), `context.ts`, `create-core.ts`, `runtime.ts` (dev saat/T), `infra/redis.ts`, `infra/publish.ts`, `infra/queue.ts`, `realtime-token.ts`
 - [x] `packages/core/assignments.ts`: `assignNext` (`SKIP LOCKED`), `closeAndReassign`, `declineAssignment`, `sweepExpired` + gerçek Postgres testleri (yarışlar dahil)
 - [x] Sözleşme: açık havuz (ADR-027) ve engelleme (ADR-028) + mock uygulaması ve testleri
-- [ ] `apps/worker`: `assignment-deadline`, `sweep-expired`, `refresh-stats` job'ları, düzgün kapanış
-- [ ] `apps/realtime`: `GET /events`, JWT doğrulama (`jose`), kanal yetkisi, hub, Redis aboneliği, heartbeat
-- [ ] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan
+- [x] `apps/worker`: `assignment-deadline`, `sweep-expired`, düzgün kapanış (2026-12-01)
+- [ ] worker: `refresh-stats` job'ı (Fatih'in `local_stats` görünümü gelince, `jobs/maintenance.ts`'e)
+- [x] `apps/realtime`: `GET /events`, JWT doğrulama (`jose`), kanal yetkisi, hub, Redis aboneliği, heartbeat (2026-12-01)
+- [x] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan (2026-12-01)
 - [ ] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile uçtan uca senaryo
 - [ ] Yük testi (k6): eşzamanlı soru sorma, kapasite yarışı, 1000 SSE bağlantısı
-- [ ] `Caddyfile` (production)
+- [x] `Caddyfile` (production) (2026-12-01)
 - [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
 - [ ] Code review: Fatih'in `feat/backend` dalı
 - [x] `docker-compose.yml`'a S3 uyumlu depo (SeaweedFS) + `lokale-avatars` kovası, `.env.example`'a `S3_*` ve `AVATAR_PUBLIC_BASE_URL` (2026-11-30)
@@ -118,6 +119,9 @@ Bağımlılıklar:
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
 - [ ] Postgres full-text search ile `findSimilar` (Türkçe sözlük)
 - [ ] ADR-033/034: `updateAnswer` (`PATCH /api/answers/:id`, `editedAt`), `updateSettings` ad/renk, `POST`/`DELETE /api/me/avatar` (sharp ile webp'ye yeniden kodla, S3'e yaz, eski nesneyi commit sonrası sil)
+- [ ] `http-repository.ts` → `subscribe`: `createRealtimeClient({ fetchToken: () => POST ROUTES.realtimeToken })` (`event-source.ts` hazır); oturum kapanınca `close()`
+- [ ] api: `listen` adresi ortamdan gelsin (`API_HOST`, konteynerde `0.0.0.0`; Caddy başka konteynerden bağlanır)
+- [ ] api `dev` script'i: `node --watch` + `--env-file-if-exists` `.env` yoksa çöküyor; worker/realtime gibi `tsx watch --clear-screen=false --env-file-if-exists=../../.env src/index.ts`
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)
 
 ### Ökkeş — ön yüzü tamamlama

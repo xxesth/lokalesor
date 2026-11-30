@@ -1,0 +1,80 @@
+# Her PR'da ve main'e her push'ta: lint, typecheck, test (gerçek Postgres + Redis ile) ve uçtan uca test.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lokale
+          POSTGRES_PASSWORD: lokale
+          POSTGRES_DB: lokale_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lokale -d lokale_test"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      # CI=true iken veritabanı yoksa core testleri atlanmaz, hata verir (core/src/test/harness.ts).
+      CI: "true"
+      TEST_DATABASE_URL: postgres://lokale:lokale@localhost:5432/lokale_test
+      AUTH_TEST_DATABASE_URL: postgres://lokale:lokale@localhost:5432/lokale_auth_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # sürüm package.json → packageManager
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Paket testleri paralel çalışır: api auth testleri ayrı veritabanı kullanır.
+      - run: psql postgres://lokale:lokale@localhost:5432/lokale_test -c "create database lokale_auth_test"
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  e2e:
+    name: Uçtan uca (Playwright, mock)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @lokale/web exec playwright install --with-deps chromium
+      # webServer: playwright.config.ts dev sunucusunu kendisi başlatır (ADR-032).
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

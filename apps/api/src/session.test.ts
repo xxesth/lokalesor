@@ -237,6 +237,65 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     }
   });
 
+  it("lets only the question owner rate an answer once and counts only useful votes in the local score", async () => {
+    const questionIds = [newId(), newId(), newId()];
+    const answerIds = [newId(), newId(), newId()] as const;
+    const [skipped, unhelpful, helpful] = answerIds;
+    const owner = await signin("efe");
+    const local = await signin("nevin");
+    const blank = { useful: null, upToDate: null, trustworthy: null };
+    const path = (id: string) => `/api/answers/${id}/rating`;
+    const rate = (id: string, headers: typeof owner, payload: object) =>
+      app.inject({ method: "POST", url: path(id), headers, payload });
+    try {
+      expect((await app.inject({ method: "POST", url: path(helpful), payload: blank })).statusCode).toBe(401);
+      await db.insert(questions).values(questionIds.map((id): typeof questions.$inferInsert => ({
+        id, touristId: "efe", city: "istanbul", text: "Where can I find dinner tonight?",
+        topic: "local_food", budget: "low", status: "answered",
+      })));
+      await db.insert(answers).values(answerIds.map((id, index) => ({
+        id, questionId: questionIds[index]!, localId: "nevin", text: "Try the market near the pier.",
+      })));
+
+      expect((await rate(helpful, local, blank)).statusCode).toBe(403);
+      expect((await rate("missing", owner, blank)).statusCode).toBe(404);
+      expect((await rate(helpful, owner, { ...blank, useful: "true" })).statusCode).toBe(400);
+
+      const skippedRating = await rate(skipped, owner, { ...blank, upToDate: true });
+      expect(skippedRating.statusCode).toBe(200);
+      expect(skippedRating.json()).toMatchObject({
+        rating: { answerId: skipped, useful: null, upToDate: true, trustworthy: null }, localScore: null,
+      });
+      const negative = await rate(unhelpful, owner, { ...blank, useful: false });
+      expect(negative.statusCode).toBe(200);
+      expect(negative.json()).toMatchObject({ localScore: 0 });
+
+      const positiveVote = { ...blank, useful: true, trustworthy: false, answerId: unhelpful };
+      const attempts = await Promise.all([rate(helpful, owner, positiveVote), rate(helpful, owner, positiveVote)]);
+      const [success, duplicate] = attempts.toSorted((a, b) => a.statusCode - b.statusCode);
+      expect(success?.statusCode).toBe(200);
+      expect(success?.json()).toMatchObject({
+        rating: { answerId: helpful, touristId: "efe", useful: true, upToDate: null, trustworthy: false },
+        localScore: 50,
+      });
+      expect(duplicate?.statusCode).toBe(409);
+      expect(duplicate?.json()).toMatchObject({ code: "ALREADY_RATED" });
+
+      const read = (headers: typeof owner) => app.inject({ url: `/api/questions/${questionIds[2]}`, headers });
+      expect((await read(owner)).json<QuestionThread>().myRating).toEqual(success?.json().rating);
+      expect((await read(local)).json<QuestionThread>().myRating).toBeNull();
+      const notifyLocal = await app.inject({ url: "/api/notifications", headers: local });
+      const sent = notifyLocal.json<Notification[]>().filter(({ questionId }) => questionIds.includes(questionId));
+      expect(sent).toEqual([expect.objectContaining({ kind: "answer_rated", questionId: questionIds[2], actor: expect.objectContaining({ id: "efe" }) })]);
+
+      const openapi = (await app.inject("/api/docs/json")).json();
+      expect(openapi.paths[path("{id}")].post.responses).toHaveProperty("200");
+    } finally {
+      await db.delete(questions).where(inArray(questions.id, questionIds));
+      for (const headers of [owner, local]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    }
+  });
+
   it("lists both archive states privately and lets only the answer author change the archive flag", async () => {
     const listPath = "/api/me/archive";
     const older = { id: newId(), questionId: newId(), text: "Try the market near the pier.", archived: true };

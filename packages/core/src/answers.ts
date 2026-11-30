@@ -1,10 +1,10 @@
-import { RepoError, channel, type Answer, type Id, type Question, type SubmitAnswerInput, type User } from "@lokale/contracts";
-import { answers, assignments, questions, users } from "@lokale/db";
-import { messages } from "@lokale/domain";
-import { eq } from "drizzle-orm";
+import { RepoError, channel, type Answer, type Id, type Question, type RateAnswerInput, type Rating, type SubmitAnswerInput, type User } from "@lokale/contracts";
+import { answers, assignments, questions, ratings, users } from "@lokale/db";
+import { localScoreFromRatings, messages } from "@lokale/domain";
+import { eq, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
-import { toAnswer } from "./mappers";
+import { toAnswer, toRating } from "./mappers";
 import { withTx, type Tx } from "./tx";
 import { addSystemMessage, notify } from "./writes";
 
@@ -50,5 +50,36 @@ export function submitAnswer(ctx: CoreContext, actorId: Id, input: SubmitAnswerI
     await tx.db.update(assignments).set({ status: "answered", resolvedAt: new Date(tx.now) }).where(eq(assignments.id, assignment.id));
     await completeAnswer(tx, question, local);
     return answer;
+  });
+}
+
+export function rateAnswer(ctx: CoreContext, actor: Pick<User, "id" | "name">, input: RateAnswerInput): Promise<{ rating: Rating; localScore: number | null }> {
+  return withTx(ctx, async (tx) => {
+    const [answer] = await tx.db.select({
+      id: answers.id, localId: answers.localId, questionId: questions.id, touristId: questions.touristId,
+    }).from(answers).innerJoin(questions, eq(questions.id, answers.questionId)).where(eq(answers.id, input.answerId));
+    if (!answer) throw new RepoError("NOT_FOUND", "Answer not found.");
+    if (answer.touristId !== actor.id) throw new RepoError("FORBIDDEN", "Only the person who asked the question can rate its answer.");
+
+    const [rating] = await tx.db.insert(ratings).values({
+      id: newId(), answerId: answer.id, touristId: actor.id, useful: input.useful,
+      upToDate: input.upToDate, trustworthy: input.trustworthy, createdAt: new Date(tx.now),
+    }).onConflictDoNothing({ target: [ratings.answerId, ratings.touristId] }).returning();
+    if (!rating) throw new RepoError("ALREADY_RATED", "You have already rated this answer.");
+
+    tx.publish(channel.question(answer.questionId));
+    if (input.useful === true) {
+      await notify(tx, {
+        userId: answer.localId, kind: "answer_rated", questionId: answer.questionId,
+        text: messages.answerRated(actor.name), actorId: actor.id,
+      });
+    }
+
+    const [counts] = await tx.db.select({
+      useful: sql<number>`count(*) filter (where ${ratings.useful} is true)::int`,
+      rated: sql<number>`count(${ratings.useful})::int`,
+    }).from(answers).innerJoin(ratings, eq(ratings.answerId, answers.id)).where(eq(answers.localId, answer.localId));
+
+    return { rating: toRating(rating), localScore: localScoreFromRatings(counts!.useful, counts!.rated) };
   });
 }

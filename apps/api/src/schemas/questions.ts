@@ -50,7 +50,7 @@ const systemMessage = z.object({
   createdAt: z.number().int(),
 });
 
-const rating = z.object({
+export const ratingResponse = z.object({
   id: z.string(),
   answerId: z.string(),
   touristId: z.string(),
@@ -72,7 +72,7 @@ export const questionThread = questionSummary.extend({
     z.object({ type: z.literal("system"), message: systemMessage }),
     z.object({ type: z.literal("answer"), answer: answerResponse, local: localSummary }),
   ])),
-  myRating: rating.nullable(),
+  myRating: ratingResponse.nullable(),
 }) satisfies z.ZodType<QuestionThread>;
 
 export const inboxResponse = z.object({

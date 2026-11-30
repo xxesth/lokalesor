@@ -212,6 +212,12 @@ Answer a question as a local, then run `GET /api/me/archive` while signed in as 
 
 Run `PATCH /api/answers/{id}` with the answer ID and `{"archived":true}`. Expect `204`, then refresh the list and check that `answer.archived` is `true`. Send `{"archived":false}` to remove the answer from the archive. Your answer stays in your list so you can add it back.
 
+### Rate an answer in Swagger
+
+After a local answers your question, sign in as the tourist who asked it. In `GET /api/questions/{id}`, find the answer and copy its `answer.id`. Run `POST /api/answers/{id}/rating` with the answer ID and `{"useful":true,"upToDate":null,"trustworthy":null}`.
+
+Expect `200` with the saved rating and the updated `localScore`. Use `null` for any criterion you want to skip. A repeat submission returns `409 ALREADY_RATED`. The local receives an `answer_rated` notification when you mark the answer useful.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

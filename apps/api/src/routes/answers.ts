@@ -1,10 +1,10 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { ROUTES, submitAnswerInput } from "@lokale/contracts";
-import { setArchived, submitAnswer, type CoreContext } from "@lokale/core";
+import { ROUTES, rateAnswerInput, submitAnswerInput } from "@lokale/contracts";
+import { rateAnswer, setArchived, submitAnswer, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { createSessionReader } from "@/plugins/session";
-import { answerResponse } from "@/schemas/questions";
+import { answerResponse, ratingResponse } from "@/schemas/questions";
 
 export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContext, auth: ReturnType<typeof createSessionReader>): void {
   const app = instance.withTypeProvider<ZodTypeProvider>();
@@ -19,6 +19,21 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
     async handler(request, reply) {
       const { session } = await auth.require(request);
       return reply.code(201).send(await submitAnswer(core, session.user.id, request.body));
+    },
+  });
+
+  app.route({
+    method: ROUTES.rateAnswer.method,
+    url: ROUTES.rateAnswer.path,
+    schema: {
+      description: "Rates an answer as the question owner and returns the updated local score.",
+      params: z.object({ id: rateAnswerInput.shape.answerId }),
+      body: rateAnswerInput.omit({ answerId: true }),
+      response: { 200: z.object({ rating: ratingResponse, localScore: z.number().int().min(0).max(100).nullable() }) },
+    },
+    async handler(request) {
+      const { session } = await auth.require(request);
+      return rateAnswer(core, session.user, { ...request.body, answerId: request.params.id });
     },
   });
 

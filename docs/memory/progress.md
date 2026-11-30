@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** worker, realtime, event-source, turbo dev + rewrite'lar, CI.
 
 ## Günlük
+- 2026-11-30 · Fatih (with Codex) · Completed the shared REST route table with Turkish archive search, cursor-based popular answers, and authenticated realtime tokens. · Remaining: HTTP repository, developer controls, full demo seed, and precomputed statistics.
 - 2026-11-30 · Fatih (with Codex) · Added local profiles with live statistics and archived answers, plus city availability with capacity and block checks. · Remaining: the stats materialized view, search and discovery, and other business endpoints.
 - 2026-11-30 · Fatih (with Codex) · Added answer ratings with duplicate protection, accurate local scores, and a notification for useful votes. · Remaining: local profiles, available locals, and other business endpoints.
 - 2026-11-30 · Fatih (with Codex) · Added the local's answer history and archive status updates, with PostgreSQL tests for ownership and restoring unarchived answers. · Remaining: local profiles, ratings, and other business endpoints.

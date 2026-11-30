@@ -20,11 +20,20 @@ import { registerLocalRoutes } from "@/routes/locals";
 import { registerNotificationRoutes } from "@/routes/notifications";
 import { registerPoolRoutes } from "@/routes/pool";
 import { registerQuestionRoutes } from "@/routes/questions";
+import { registerRealtimeTokenRoute } from "@/routes/realtime-token";
 import { registerReportRoutes } from "@/routes/reports";
 import { registerSessionRoutes } from "@/routes/session";
 import { registerSettingsRoutes } from "@/routes/settings";
 
-export function buildServer({ logger = true, auth, core }: { logger?: boolean; auth?: AuthOptions; core?: CoreOptions } = {}) {
+export function buildServer({ logger = true, auth, core, realtimeTokenSecret }: {
+  logger?: boolean;
+  auth?: AuthOptions;
+  core?: CoreOptions;
+  realtimeTokenSecret?: string;
+} = {}) {
+  if (realtimeTokenSecret && realtimeTokenSecret.length < 32) {
+    throw new Error("REALTIME_TOKEN_SECRET must be at least 32 characters.");
+  }
   const app = Fastify({
     logger,
     logController: new LogController({ requestIdLogLabel: "requestId" }),
@@ -58,6 +67,7 @@ export function buildServer({ logger = true, auth, core }: { logger?: boolean; a
       registerPoolRoutes(instance, attached.ctx, sessionReader);
       registerBlockRoutes(instance, attached.ctx, sessionReader);
       registerReportRoutes(instance, attached.ctx, sessionReader);
+      registerRealtimeTokenRoute(instance, sessionReader, realtimeTokenSecret);
     });
   }
 

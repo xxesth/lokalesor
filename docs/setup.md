@@ -224,6 +224,16 @@ Sign in as Efe and run `GET /api/locals/{id}` with `mert` as the ID. The profile
 
 Run `GET /api/locals/available` with `city=istanbul`. The list shows up to five locals with a recorded median response time and remaining capacity for today, fastest first. If you only seeded the demo profiles, answer an assigned question to create response history. A local appears once they have both a recorded response time and a free assignment slot.
 
+### Discover archived answers in Swagger
+
+Sign in and run `GET /api/questions/similar` with `city=istanbul` and Turkish question text. The API returns up to three matches from the archive. You can also filter by `topic`. If the database only has demo profiles, answer a matching question with `archive: true` first.
+
+Run `GET /api/archive/popular` with `city=istanbul` and optional `topic` and `budget`. Each page contains up to eight answers ranked by useful votes. To get the next page, use the returned `nextCursor` as `cursor` with the same filters.
+
+### Request a realtime token in Swagger
+
+Set `REALTIME_TOKEN_SECRET` in the root `.env` to a signing key of at least 32 characters and restart the API. Sign in and execute `POST /api/realtime/token`. Expect `200` with `token` and `expiresAt` five minutes after issuance. The realtime service must use the same signing key. When no key is configured, the endpoint returns `503 REALTIME_UNAVAILABLE`.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

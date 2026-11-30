@@ -1,4 +1,5 @@
-import type { Answer, ArchivedAnswer, InboxView, LocalProfile, LocalSummary, Notification, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
+import { createHmac } from "node:crypto";
+import { REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type Notification, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
 import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
 import { eq, inArray } from "drizzle-orm";
@@ -8,6 +9,7 @@ import { buildServer } from "@/server";
 const testUrl = process.env.AUTH_TEST_DATABASE_URL;
 const baseURL = "http://127.0.0.1:4000";
 const secret = "test-only-3b987e63241fa753c1486d22ff2c2940";
+const realtimeTokenSecret = "test-realtime-signing-secret-32-characters";
 
 describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
   const { db, pool } = createDb(testUrl!);
@@ -15,6 +17,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     logger: false,
     auth: { db, baseURL, secret, demo: true, production: false },
     core: { reassignAfterMinutes: 10 },
+    realtimeTokenSecret,
   });
 
   async function signin(userId: string) {
@@ -296,6 +299,85 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     } finally {
       await db.delete(questions).where(inArray(questions.id, questionIds));
       for (const headers of [owner, local]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    }
+  });
+
+  it("searches archived Turkish questions and pages through popular answers without repeating ties", async () => {
+    const city = newId();
+    const fixtures = Array.from({ length: 12 }, (_, index) => ({
+      questionId: newId(), answerId: newId(), index,
+    }));
+    const questionIds = fixtures.map(({ questionId }) => questionId);
+    const headers = await signin("efe");
+    const popularPath = `/api/archive/popular?city=${city}`;
+    const similarPath = `/api/questions/similar?city=${city}&text=${encodeURIComponent("balık limanında")}&topic=local_food`;
+    const list = async (url: string) => {
+      const response = await app.inject({ url, headers });
+      expect(response.statusCode).toBe(200);
+      return response.json<{ items: ArchivedAnswer[]; nextCursor: string | null }>();
+    };
+    try {
+      expect((await app.inject(popularPath)).statusCode).toBe(401);
+      expect((await app.inject(similarPath)).statusCode).toBe(401);
+      await db.insert(questions).values(fixtures.map(({ questionId, index }): typeof questions.$inferInsert => ({
+        id: questionId, touristId: "efe", city: index === 11 ? "istanbul" : city,
+        text: index === 3 ? "Tarihi müze" : "Taze balıklar nerede satılıyor?",
+        topic: index === 9 ? "route" : "local_food", budget: index === 8 ? "high" : "low", status: "answered",
+      })));
+      await db.insert(answers).values(fixtures.map(({ questionId, answerId, index }) => ({
+        id: answerId, questionId, localId: "mert", text: "Try the market near the pier.", archived: index !== 10,
+      })));
+      await db.insert(ratings).values({ id: newId(), answerId: fixtures[0]!.answerId, touristId: "efe", useful: true });
+
+      const first = await list(popularPath);
+      expect(first.items).toHaveLength(8);
+      expect(first.items[0]).toMatchObject({ questionId: questionIds[0], usefulCount: 1 });
+      expect(first.nextCursor).toBeTruthy();
+      const second = await list(`${popularPath}&cursor=${first.nextCursor}`);
+      expect(second.items).toHaveLength(2);
+      expect(second.nextCursor).toBeNull();
+      expect([...first.items, ...second.items].map(({ questionId }) => questionId).sort()).toEqual(questionIds.slice(0, 10).sort());
+      const filtered = await list(`${popularPath}&topic=local_food&budget=high`);
+      expect(filtered.items.map(({ questionId }) => questionId)).toEqual([questionIds[8]]);
+      expect((await app.inject({ url: `${popularPath}&cursor=broken`, headers })).statusCode).toBe(400);
+
+      const response = await app.inject({ url: similarPath, headers });
+      expect(response.statusCode).toBe(200);
+      const matches = response.json<ArchivedAnswer[]>();
+      expect(matches).toHaveLength(3);
+      expect(matches.every(({ questionId, topic, answer }) => questionIds.slice(0, 9).includes(questionId)
+        && questionId !== questionIds[3] && topic === "local_food" && answer.archived)).toBe(true);
+      const empty = await app.inject({ url: `/api/questions/similar?city=${city}&text=%21`, headers });
+      expect(empty.statusCode).toBe(200);
+      expect(empty.json()).toEqual([]);
+    } finally {
+      await db.delete(questions).where(inArray(questions.id, questionIds));
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    }
+  });
+
+  it("issues a signed five-minute realtime token for the current account", async () => {
+    const url = "/api/realtime/token";
+    expect((await app.inject({ method: "POST", url })).statusCode).toBe(401);
+    const headers = await signin("efe");
+    const unconfigured = buildServer({ logger: false, auth: { db, baseURL, secret, demo: true, production: false } });
+    try {
+      const before = Date.now();
+      const response = await app.inject({ method: "POST", url, headers });
+      expect(response.statusCode).toBe(200);
+      expect(response.headers["cache-control"]).toBe("no-store");
+      const { token, expiresAt } = response.json<RealtimeTokenResponse>();
+      const [header, payload, signature] = token.split(".");
+      expect(JSON.parse(Buffer.from(header!, "base64url").toString("utf8"))).toMatchObject({ alg: "HS256" });
+      const claims = JSON.parse(Buffer.from(payload!, "base64url").toString("utf8"));
+      expect(claims).toMatchObject({ sub: "efe", exp: Math.floor(expiresAt / 1000) });
+      expect(claims.exp - claims.iat).toBe(REALTIME_TOKEN_TTL_MS / 1000);
+      expect(expiresAt).toBeGreaterThanOrEqual(before + REALTIME_TOKEN_TTL_MS);
+      expect(signature).toBe(createHmac("sha256", realtimeTokenSecret).update(`${header}.${payload}`).digest("base64url"));
+      expect((await unconfigured.inject({ method: "POST", url, headers })).statusCode).toBe(503);
+    } finally {
+      await unconfigured.close();
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
     }
   });
 

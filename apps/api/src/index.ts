@@ -23,6 +23,7 @@ if (reassignAfterMinutes !== undefined && (!Number.isSafeInteger(reassignAfterMi
 const database = authConfig ? createDb(authConfig.databaseUrl) : undefined;
 const app = buildServer({
   auth: authConfig && database ? { db: database.db, baseURL: authConfig.baseURL, secret: authConfig.secret, demo, production } : undefined,
+  realtimeTokenSecret: process.env.REALTIME_TOKEN_SECRET?.trim() || undefined,
   core: {
     redisUrl, config: process.env.LOKALE_CONFIG, reassignAfterMinutes,
     tz: process.env.LOKALE_TZ, devOverrides: !production,

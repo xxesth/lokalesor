@@ -122,6 +122,7 @@ Bağımlılıklar:
 - [x] Let the assigned local decline a pending assignment through the API.
 - [x] List the local's answers and let the author update each answer's archive status.
 - [x] Let the question owner rate its answer and return the updated local score.
+- [x] Read local profiles and list available locals by city.
 - [ ] `apps/api/routes/*` (⚠️ önce `progress.md` → "Backend'in birebir uyması gereken davranışlar" bölümünü oku): `contracts.md`'deki tüm REST uç noktaları + `POST /api/realtime/token`
 - [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
 - [x] `apps/web/src/data/http/http-auth.ts`: HTTP authentication adapter and browser session preview.

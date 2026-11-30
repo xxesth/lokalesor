@@ -8,7 +8,7 @@ export { rateAnswer, submitAnswer } from "./answers";
 export { listMyArchive, setArchived } from "./archive";
 export { getInbox } from "./inbox";
 export { listNotifications, markNotificationsRead } from "./notifications";
-export { updateSettings } from "./profiles";
+export { getLocalProfile, listAvailableLocals, updateSettings } from "./profiles";
 export { answerFromPool, listOpenPool } from "./pool";
 export { blockUser, listBlocked, unblockUser } from "./blocks";
 export { report } from "./reports";

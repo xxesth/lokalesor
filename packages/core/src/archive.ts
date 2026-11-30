@@ -1,5 +1,5 @@
-import { RepoError, channel, type ArchivedAnswer, type Id } from "@lokale/contracts";
-import { answers, questions, users } from "@lokale/db";
+import { RepoError, channel, type ArchivedAnswer, type Id, type LocalSummary } from "@lokale/contracts";
+import { answers, questions, users, type Db } from "@lokale/db";
 import { DAY } from "@lokale/domain";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
@@ -7,30 +7,38 @@ import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summa
 import { toAnswer, toUser } from "./mappers";
 import { withTx } from "./tx";
 
-export async function listMyArchive(ctx: CoreContext, actorId: Id): Promise<ArchivedAnswer[]> {
-  const { now, cfg } = await ctx.runtime.load();
-  const since = new Date(now - cfg.statsWindowDays * DAY);
-  const rows = await ctx.db.select({
+export async function readLocalAnswers(db: Pick<Db, "select">, local: LocalSummary, recentArchivedOnly = false): Promise<ArchivedAnswer[]> {
+  const query = db.select({
     questionId: questions.id,
     questionText: questions.text,
     topic: questions.topic,
     budget: questions.budget,
     district: questions.district,
     answer: answers,
-    local: users,
-    median: medianForUserSince(since),
     usefulCount: sql<number>`(select count(*)::int from ratings r where r.answer_id = answers.id and r.useful is true)`,
   }).from(answers)
     .innerJoin(questions, eq(questions.id, answers.questionId))
-    .innerJoin(users, eq(users.id, answers.localId))
-    .where(and(eq(answers.localId, actorId), ne(answers.text, "(geçmiş cevap)")))
+    .where(and(eq(answers.localId, local.id),
+      recentArchivedOnly ? eq(answers.archived, true) : ne(answers.text, "(geçmiş cevap)"),
+    ))
     .orderBy(desc(answers.createdAt), desc(answers.id));
 
-  return rows.map(({ answer, local, median, ...archive }) => ({
+  const rows = await (recentArchivedOnly ? query.limit(3) : query);
+  return rows.map(({ answer, ...archive }) => ({
     ...archive,
     answer: toAnswer(answer),
-    local: toLocalSummary(toUser(local), roundedMedian(median)),
+    local,
   }));
+}
+
+export function listMyArchive(ctx: CoreContext, actorId: Id): Promise<ArchivedAnswer[]> {
+  return withTx(ctx, async (tx) => {
+    const since = new Date(tx.now - tx.cfg.statsWindowDays * DAY);
+    const [row] = await tx.db.select({ user: users, median: medianForUserSince(since) })
+      .from(users).where(eq(users.id, actorId));
+    if (!row) return [];
+    return readLocalAnswers(tx.db, toLocalSummary(toUser(row.user), roundedMedian(row.median)));
+  }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 
 export function setArchived(ctx: CoreContext, actorId: Id, answerId: Id, archived: boolean): Promise<void> {

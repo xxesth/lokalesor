@@ -218,6 +218,12 @@ After a local answers your question, sign in as the tourist who asked it. In `GE
 
 Expect `200` with the saved rating and the updated `localScore`. Use `null` for any criterion you want to skip. A repeat submission returns `409 ALREADY_RATED`. The local receives an `answer_rated` notification when you mark the answer useful.
 
+### Check local profiles and availability in Swagger
+
+Sign in as Efe and run `GET /api/locals/{id}` with `mert` as the ID. The profile shows response time, response rate, Local Score, and up to three recent archived answers. A stat is `null` until there is enough data to calculate it.
+
+Run `GET /api/locals/available` with `city=istanbul`. The list shows up to five locals with a recorded median response time and remaining capacity for today, fastest first. If you only seeded the demo profiles, answer an assigned question to create response history. A local appears once they have both a recorded response time and a free assignment slot.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

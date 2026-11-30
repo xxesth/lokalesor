@@ -92,7 +92,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
 | `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
 | `inbox.ts` | `getInbox` |
-| `profiles.ts` | Saves account settings and refreshes the user's inbox after a change |
+| `profiles.ts` | Reads local profiles and availability and saves account settings |
+| `local-stats.ts` | Reads rating counts and response rates used by profiles and the rating API |
 | `sessions.ts` | Session preference updates and demo profile queries and seeding |
 | `notifications.ts` | Lists a user's notifications newest first and marks selected or all notifications as read |
 | `infra/redis.ts` | Redis bağlantısı |
@@ -223,7 +224,8 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/session.ts` | Session reads and updates, demo account routes, and sign-out |
 | `routes/questions.ts` | Authenticated question creation, listing, and detail |
 | `routes/inbox.ts` | The signed-in local's inbox |
-| `routes/answers.ts` | Submits answers for an assigned local and changes an answer's archive status |
+| `routes/locals.ts` | Local profiles and city availability |
+| `routes/answers.ts` | Submits answers, saves ratings, and changes answer archive status |
 | `routes/archive.ts` | Lists answers written by the signed-in local |
 | `routes/assignments.ts` | Lets the assigned local decline a pending assignment |
 | `routes/pool.ts` | Lists and answers eligible open-pool questions |
@@ -233,6 +235,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/settings.ts` | Saves the signed-in user's daily limit, district, and interests |
 | `schemas/questions.ts` | OpenAPI response schemas for questions, inbox, answers, and the open pool |
 | `schemas/users.ts` | Shared user and local summary response schemas |
+| `schemas/archive.ts` | Shared archived-answer response schema |
 | `session.test.ts` | Session integration tests using a separate PostgreSQL test database |
 | `seed-demo-users.ts` | Seeds demo profiles when local demo authentication is enabled |
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |

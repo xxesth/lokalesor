@@ -16,6 +16,7 @@ import { registerArchiveRoutes } from "@/routes/archive";
 import { registerAssignmentRoutes } from "@/routes/assignments";
 import { registerBlockRoutes } from "@/routes/blocks";
 import { registerInboxRoutes } from "@/routes/inbox";
+import { registerLocalRoutes } from "@/routes/locals";
 import { registerNotificationRoutes } from "@/routes/notifications";
 import { registerPoolRoutes } from "@/routes/pool";
 import { registerQuestionRoutes } from "@/routes/questions";
@@ -48,6 +49,7 @@ export function buildServer({ logger = true, auth, core }: { logger?: boolean; a
       instance.addHook("onClose", attached.close);
       registerQuestionRoutes(instance, attached.ctx, sessionReader);
       registerInboxRoutes(instance, attached.ctx, sessionReader);
+      registerLocalRoutes(instance, attached.ctx, sessionReader);
       registerNotificationRoutes(instance, attached.ctx, sessionReader);
       registerSettingsRoutes(instance, attached.ctx, sessionReader);
       registerAnswerRoutes(instance, attached.ctx, sessionReader);

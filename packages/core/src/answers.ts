@@ -1,9 +1,10 @@
 import { RepoError, channel, type Answer, type Id, type Question, type RateAnswerInput, type Rating, type SubmitAnswerInput, type User } from "@lokale/contracts";
 import { answers, assignments, questions, ratings, users } from "@lokale/db";
 import { localScoreFromRatings, messages } from "@lokale/domain";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
+import { readLocalRatingCounts } from "./local-stats";
 import { toAnswer, toRating } from "./mappers";
 import { withTx, type Tx } from "./tx";
 import { addSystemMessage, notify } from "./writes";
@@ -75,11 +76,7 @@ export function rateAnswer(ctx: CoreContext, actor: Pick<User, "id" | "name">, i
       });
     }
 
-    const [counts] = await tx.db.select({
-      useful: sql<number>`count(*) filter (where ${ratings.useful} is true)::int`,
-      rated: sql<number>`count(${ratings.useful})::int`,
-    }).from(answers).innerJoin(ratings, eq(ratings.answerId, answers.id)).where(eq(answers.localId, answer.localId));
-
-    return { rating: toRating(rating), localScore: localScoreFromRatings(counts!.useful, counts!.rated) };
+    const { useful, rated } = await readLocalRatingCounts(tx.db, answer.localId);
+    return { rating: toRating(rating), localScore: localScoreFromRatings(useful, rated) };
   });
 }

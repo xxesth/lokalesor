@@ -1,6 +1,6 @@
-import type { Answer, ArchivedAnswer, InboxView, Notification, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
+import type { Answer, ArchivedAnswer, InboxView, LocalProfile, LocalSummary, Notification, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
-import { answers, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
+import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "@/server";
@@ -281,6 +281,9 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect(duplicate?.statusCode).toBe(409);
       expect(duplicate?.json()).toMatchObject({ code: "ALREADY_RATED" });
 
+      const profile = await app.inject({ url: "/api/locals/nevin", headers: owner });
+      expect(profile.statusCode).toBe(200);
+      expect(profile.json<LocalProfile>().stats).toMatchObject({ localScore: 50, answeredCount: 3, ratedCount: 2 });
       const read = (headers: typeof owner) => app.inject({ url: `/api/questions/${questionIds[2]}`, headers });
       expect((await read(owner)).json<QuestionThread>().myRating).toEqual(success?.json().rating);
       expect((await read(local)).json<QuestionThread>().myRating).toBeNull();
@@ -348,6 +351,10 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
         expect(updated.statusCode).toBe(204);
         expect(updated.body).toBe("");
         expect((await list(author))[1]?.answer).toMatchObject({ id: older.id, archived });
+        const profile = await app.inject({ url: "/api/locals/mert", headers: tourist });
+        expect(profile.statusCode).toBe(200);
+        const recent = profile.json<LocalProfile>().recentAnswers.filter(({ questionId }) => testIds.includes(questionId));
+        expect(recent.map(({ answer }) => answer.id)).toEqual(archived ? [older.id] : []);
       }
       const openapi = (await app.inject("/api/docs/json")).json();
       expect(openapi.paths[listPath].get.responses).toHaveProperty("200");
@@ -355,6 +362,72 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     } finally {
       await db.delete(questions).where(inArray(questions.id, testIds));
       for (const headers of [author, tourist]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    }
+  });
+
+  it("ranks available locals by median response time and checks capacity and blocks in both directions", async () => {
+    const city = newId();
+    const availablePath = `/api/locals/available?city=${city}`;
+    const candidates = Array.from({ length: 10 }, () => ({
+      id: newId(), questionId: newId(),
+    }));
+    const userIds = candidates.map(({ id }) => id);
+    const extraQuestions = [newId(), newId(), newId()] as const;
+    const questionIds = [...candidates.map(({ questionId }) => questionId), ...extraQuestions];
+    const [blockedByTourist, blockedTourist, full, noHistory, firstAvailable] = candidates;
+    const headers = await signin("efe");
+    try {
+      expect((await app.inject(availablePath)).statusCode).toBe(401);
+      await db.insert(users).values(candidates.map(({ id }): typeof users.$inferInsert => ({
+        id, name: "Local", email: `${id}@test.invalid`, color: "kobalt", homeCity: city, dailyLimit: 1, interests: ["route"],
+      })));
+      await db.insert(questions).values(questionIds.map((id): typeof questions.$inferInsert => ({
+        id, touristId: "efe", city, text: "Where can I find dinner tonight?", topic: "local_food", budget: "low",
+      })));
+      const previousDay = Date.now() - 2 * 86_400_000;
+      const history = candidates.flatMap(({ id, questionId }, index): (typeof assignments.$inferInsert)[] =>
+        id === noHistory!.id ? [] : [{
+          id: newId(), localId: id, questionId, attempt: 1, status: "answered",
+          assignedAt: new Date(previousDay), deadline: new Date(previousDay + 30 * 60_000),
+          resolvedAt: new Date(previousDay + (10 + index) * 60_000),
+        }],
+      );
+      await db.insert(assignments).values([
+        ...history,
+        { id: newId(), localId: full!.id, questionId: extraQuestions[0], attempt: 1, assignedAt: new Date(), deadline: new Date(Date.now() + 60_000) },
+        { id: newId(), localId: firstAvailable!.id, questionId: extraQuestions[1], attempt: 1, status: "expired",
+          assignedAt: new Date(previousDay), deadline: new Date(previousDay + 60_000), resolvedAt: new Date(previousDay + 60_000) },
+        { id: newId(), localId: firstAvailable!.id, questionId: extraQuestions[2], attempt: 1, status: "expired",
+          assignedAt: new Date(previousDay - 60 * 86_400_000), deadline: new Date(previousDay - 59 * 86_400_000) },
+      ]);
+      await db.insert(blocks).values([
+        { blockerId: "efe", blockedId: blockedByTourist!.id },
+        { blockerId: blockedTourist!.id, blockedId: "efe" },
+      ]);
+
+      const available = await app.inject({ url: availablePath, headers });
+      expect(available.statusCode).toBe(200);
+      const locals = available.json<LocalSummary[]>();
+      expect(locals.map(({ id, medianResponseMinutes }) => [id, medianResponseMinutes]))
+        .toEqual(candidates.slice(4, 9).map(({ id }, index) => [id, 14 + index]));
+      expect(locals[0]).not.toHaveProperty("email");
+      expect((await app.inject({ url: "/api/locals/available?city=missing", headers })).json()).toEqual([]);
+      expect((await app.inject({ url: "/api/locals/available", headers })).statusCode).toBe(400);
+
+      const profilePath = `/api/locals/${firstAvailable!.id}`;
+      expect((await app.inject(profilePath)).statusCode).toBe(401);
+      const profile = await app.inject({ url: profilePath, headers });
+      expect(profile.statusCode).toBe(200);
+      expect(profile.json<LocalProfile>()).toMatchObject({
+        topics: ["route"], medianResponseMinutes: 14, recentAnswers: [],
+        stats: { medianResponseMinutes: 14, responseRate: 0.5, localScore: null, answeredCount: 0, ratedCount: 0 },
+      });
+      expect(profile.json()).not.toHaveProperty("email");
+      expect((await app.inject({ url: "/api/locals/missing", headers })).statusCode).toBe(404);
+    } finally {
+      await db.delete(questions).where(inArray(questions.id, questionIds));
+      await db.delete(users).where(inArray(users.id, userIds));
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
     }
   });
 

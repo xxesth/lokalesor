@@ -84,6 +84,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `questions.test.ts` | PostgreSQL tests for questions, inbox, and concurrent answer submission |
 | `local-day.ts` | Local day boundary and today's assignment count for matching and inbox capacity |
 | `pool.ts` | Home-city pool visibility and first-come, first-served answers |
+| `archive.ts` | Local answer history and author-only archive status updates |
 | `pool.test.ts` | PostgreSQL tests for pool permissions, ordering, and concurrent answers |
 | `blocks.ts` | Lists and manages a user's blocks and invalidates affected city pools |
 | `reports.ts` | Validates report targets and records reports with duplicate protection |
@@ -222,7 +223,8 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/session.ts` | Session reads and updates, demo account routes, and sign-out |
 | `routes/questions.ts` | Authenticated question creation, listing, and detail |
 | `routes/inbox.ts` | The signed-in local's inbox |
-| `routes/answers.ts` | Submits answers for an assigned local |
+| `routes/answers.ts` | Submits answers for an assigned local and changes an answer's archive status |
+| `routes/archive.ts` | Lists answers written by the signed-in local |
 | `routes/assignments.ts` | Lets the assigned local decline a pending assignment |
 | `routes/pool.ts` | Lists and answers eligible open-pool questions |
 | `routes/blocks.ts` | Lists, creates, and removes blocks for the current user |

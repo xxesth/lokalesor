@@ -1,7 +1,7 @@
-import type { Answer, InboxView, Notification, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
+import type { Answer, ArchivedAnswer, InboxView, Notification, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
-import { createDb, notifications, questions, reports, runMigrations, users } from "@lokale/db";
-import { eq } from "drizzle-orm";
+import { answers, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "@/server";
 
@@ -234,6 +234,68 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: other });
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: outsider });
       if (assigned) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: assigned });
+    }
+  });
+
+  it("lists both archive states privately and lets only the answer author change the archive flag", async () => {
+    const listPath = "/api/me/archive";
+    const older = { id: newId(), questionId: newId(), text: "Try the market near the pier.", archived: true };
+    const newer = { id: newId(), questionId: newId(), text: "Try the cafe near the ferry.", archived: false };
+    const synthetic = { id: newId(), questionId: newId(), text: "(geçmiş cevap)", archived: false };
+    const testIds = [older.questionId, newer.questionId, synthetic.questionId];
+    const editPath = `/api/answers/${older.id}`;
+    const author = await signin("mert");
+    const tourist = await signin("efe");
+    const list = async (headers: typeof author) => {
+      const response = await app.inject({ url: listPath, headers });
+      expect(response.statusCode).toBe(200);
+      return response.json<ArchivedAnswer[]>().filter(({ questionId }) => testIds.includes(questionId));
+    };
+    try {
+      expect((await app.inject(listPath)).statusCode).toBe(401);
+      expect((await app.inject({ method: "PATCH", url: editPath, payload: { archived: false } })).statusCode).toBe(401);
+      await db.insert(questions).values(testIds.map((id): typeof questions.$inferInsert => ({
+        id, touristId: "efe", city: "istanbul", district: "kadikoy", text: "Where can I find dinner tonight?",
+        topic: "local_food", budget: "low", status: "answered",
+      })));
+      const first = new Date("2026-11-30T09:00:00Z");
+      const last = new Date("2026-11-30T09:01:00Z");
+      await db.insert(answers).values([
+        { ...older, localId: "mert", createdAt: first },
+        { ...newer, localId: "mert", createdAt: last },
+        { ...synthetic, localId: "mert", createdAt: last },
+      ]);
+      await db.insert(ratings).values([
+        { id: newId(), answerId: older.id, touristId: "efe", useful: true },
+        { id: newId(), answerId: newer.id, touristId: "efe", useful: false },
+      ]);
+
+      const items = await list(author);
+      expect(items.map(({ answer }) => answer.id)).toEqual([newer.id, older.id]);
+      expect(items[0]).toMatchObject({ usefulCount: 0, answer: { archived: false, createdAt: last.getTime() } });
+      expect(items[1]).toMatchObject({
+        questionId: older.questionId, questionText: "Where can I find dinner tonight?", topic: "local_food",
+        budget: "low", district: "kadikoy", usefulCount: 1, answer: { archived: true },
+        local: { id: "mert" },
+      });
+      expect(items[1]?.local).not.toHaveProperty("email");
+      expect(await list(tourist)).toEqual([]);
+      expect((await app.inject({ method: "PATCH", url: editPath, headers: tourist, payload: { archived: false } })).statusCode).toBe(403);
+      expect((await app.inject({ method: "PATCH", url: "/api/answers/missing", headers: author, payload: { archived: true } })).statusCode).toBe(404);
+      expect((await app.inject({ method: "PATCH", url: editPath, headers: author, payload: { archived: "false" } })).statusCode).toBe(400);
+
+      for (const archived of [false, false, true]) {
+        const updated = await app.inject({ method: "PATCH", url: editPath, headers: author, payload: { archived } });
+        expect(updated.statusCode).toBe(204);
+        expect(updated.body).toBe("");
+        expect((await list(author))[1]?.answer).toMatchObject({ id: older.id, archived });
+      }
+      const openapi = (await app.inject("/api/docs/json")).json();
+      expect(openapi.paths[listPath].get.responses).toHaveProperty("200");
+      expect(openapi.paths["/api/answers/{id}"].patch.responses["204"]).not.toHaveProperty("content");
+    } finally {
+      await db.delete(questions).where(inArray(questions.id, testIds));
+      for (const headers of [author, tourist]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
     }
   });
 

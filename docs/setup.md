@@ -206,6 +206,12 @@ Sign in as Mert and run `GET /api/me/session` to see your current preferences. I
 
 Send only the fields you want to change. Use `"homeDistrict": null` to clear the district and `"interests": []` to clear interests. Use the preferences from the first request to restore the demo account when you finish.
 
+### Manage your answer archive in Swagger
+
+Answer a question as a local, then run `GET /api/me/archive` while signed in as that local. Find your answer and copy its `answer.id`. The list includes both archived and unarchived answers.
+
+Run `PATCH /api/answers/{id}` with the answer ID and `{"archived":true}`. Expect `204`, then refresh the list and check that `answer.archived` is `true`. Send `{"archived":false}` to remove the answer from the archive. Your answer stays in your list so you can add it back.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

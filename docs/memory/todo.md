@@ -120,6 +120,7 @@ Bağımlılıklar:
 - [x] List the signed-in user's notifications and mark selected or all notifications as read.
 - [x] Update the signed-in user's daily assignment limit, home district, and interests.
 - [x] Let the assigned local decline a pending assignment through the API.
+- [x] List the local's answers and let the author update each answer's archive status.
 - [ ] `apps/api/routes/*` (⚠️ önce `progress.md` → "Backend'in birebir uyması gereken davranışlar" bölümünü oku): `contracts.md`'deki tüm REST uç noktaları + `POST /api/realtime/token`
 - [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
 - [x] `apps/web/src/data/http/http-auth.ts`: HTTP authentication adapter and browser session preview.

@@ -5,6 +5,7 @@ export { newId } from "./ids";
 export { toAssignment, toQuestion, toUser } from "./mappers";
 export { askQuestion, getQuestionThread, listMyQuestions } from "./questions";
 export { submitAnswer } from "./answers";
+export { listMyArchive, setArchived } from "./archive";
 export { getInbox } from "./inbox";
 export { listNotifications, markNotificationsRead } from "./notifications";
 export { updateSettings } from "./profiles";

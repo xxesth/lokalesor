@@ -9,6 +9,7 @@ import { baseConfig, redisRuntime } from "./runtime";
 export interface CoreOptions {
   redisUrl?: string;
   config?: string;
+  reassignAfterMinutes?: number;
   tz?: string;
   /** Enables the development clock and deadline overrides. */
   devOverrides?: boolean;
@@ -39,7 +40,8 @@ function connectRedis(db: Db, log: Logger, url: string, options: CoreOptions): C
     db,
     effects,
     runtime: redisRuntime(redis, {
-      cfg: baseConfig(options.config), tz: options.tz ?? "Europe/Istanbul", devOverrides: options.devOverrides ?? false,
+      cfg: baseConfig(options.config, options.reassignAfterMinutes),
+      tz: options.tz ?? "Europe/Istanbul", devOverrides: options.devOverrides ?? false,
     }),
     log,
   };
@@ -60,7 +62,7 @@ export function attachCore(db: Db, log: Logger, options: CoreOptions = {}): Pick
   if (options.redisUrl) return connectRedis(db, log, options.redisUrl, options);
 
   // PostgreSQL-only development mode keeps assignment writes but skips external delivery.
-  const cfg = baseConfig(options.config);
+  const cfg = baseConfig(options.config, options.reassignAfterMinutes);
   const tz = options.tz ?? "Europe/Istanbul";
   return {
     ctx: {

@@ -3,7 +3,9 @@ export type { CoreContext, DeadlineJob, EffectSink, Logger, Runtime, RuntimeSour
 export { withTx, type Tx } from "./tx";
 export { newId } from "./ids";
 export { toAssignment, toQuestion, toUser } from "./mappers";
-export { askQuestion, listMyQuestions } from "./questions";
+export { askQuestion, getQuestionThread, listMyQuestions } from "./questions";
+export { submitAnswer } from "./answers";
+export { getInbox } from "./inbox";
 export {
   DEMO_START_CITY, findDemoUser, findSessionUser, listDemoUsers, seedDemoUsers, updateSessionPreferences,
 } from "./sessions";

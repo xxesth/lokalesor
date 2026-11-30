@@ -17,7 +17,11 @@ export interface Tx {
   scheduleDeadline(job: DeadlineJob): void;
 }
 
-export async function withTx<T>(ctx: CoreContext, fn: (tx: Tx) => Promise<T>): Promise<T> {
+export async function withTx<T>(
+  ctx: CoreContext,
+  fn: (tx: Tx) => Promise<T>,
+  options?: Parameters<CoreContext["db"]["transaction"]>[1],
+): Promise<T> {
   const rt = await ctx.runtime.load();
   const channels = new Set<Channel>();
   const jobs: DeadlineJob[] = [];
@@ -30,7 +34,7 @@ export async function withTx<T>(ctx: CoreContext, fn: (tx: Tx) => Promise<T>): P
       tz: rt.tz,
       publish: (c) => channels.add(c),
       scheduleDeadline: (j) => jobs.push(j),
-    }),
+    }), options,
   );
 
   // --- commit edildi ---

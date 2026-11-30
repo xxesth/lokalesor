@@ -18,9 +18,10 @@ import {
   filterEligible,
   type Candidate,
 } from "@lokale/domain";
-import { and, asc, eq, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, lte, ne, notInArray, or } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
+import { assignedTodayForUser } from "./local-day";
 import { medianForUserSince, roundedMedian } from "./local-summary";
 import { toAssignment, toQuestion, toUser } from "./mappers";
 import { withTx, type Tx } from "./tx";
@@ -28,19 +29,6 @@ import { addSystemMessage, notify } from "./writes";
 
 export type AssignResult = { action: "assigned"; assignment: Assignment } | { action: "open_pool" };
 export type CloseReason = "expired" | "declined";
-
-/** "Bugün"ün başlangıcı (cfg saat dilimine göre), SQL ifadesi. */
-const dayStart = (tx: Tx) =>
-  sql`(date_trunc('day', ${new Date(tx.now)}::timestamptz AT TIME ZONE ${tx.tz}) AT TIME ZONE ${tx.tz})`;
-
-/**
- * Dış sorgudaki `users` satırı için bugünkü atama sayısı.
- * Dikkat: drizzle `${users.id}`'yi alt sorguda tablo adı olmadan ("id") yazar ve bu `a.id`'ye çözülür;
- * bu yüzden dış kolon açıkça `users.id` diye yazılır.
- */
-const assignedTodaySql = (tx: Tx) =>
-  sql<number>`(select count(*)::int from assignments a
-    where a.local_id = users.id and a.assigned_at >= ${dayStart(tx)} and a.assigned_at <= ${new Date(tx.now)})`;
 
 /** Engel iki yönlü: turistin engellediği ve turisti engelleyen kişiler. */
 export async function blockedWith(tx: Tx, userId: Id): Promise<Id[]> {
@@ -60,7 +48,7 @@ async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Cand
   const rows = await tx.db
     .select({
       user: users,
-      assignedToday: assignedTodaySql(tx),
+      assignedToday: assignedTodayForUser(tx.now, tx.tz),
       median: medianForUserSince(since),
     })
     .from(users)
@@ -84,7 +72,7 @@ async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Cand
 async function lockFirstAvailable(tx: Tx, ranked: Candidate[]): Promise<Candidate | null> {
   for (const c of ranked) {
     const [row] = await tx.db
-      .select({ id: users.id, dailyLimit: users.dailyLimit, assignedToday: assignedTodaySql(tx) })
+      .select({ id: users.id, dailyLimit: users.dailyLimit, assignedToday: assignedTodayForUser(tx.now, tx.tz) })
       .from(users)
       .where(eq(users.id, c.user.id))
       .for("update", { skipLocked: true });

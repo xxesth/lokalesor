@@ -1,9 +1,11 @@
 import type { AskQuestionInput } from "@lokale/contracts";
-import { assignments, questions } from "@lokale/db";
+import { answers, assignments, notifications, questions } from "@lokale/db";
 import { MINUTE } from "@lokale/domain";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { askQuestion, listMyQuestions } from "./questions";
+import { submitAnswer } from "./answers";
+import { getInbox } from "./inbox";
+import { askQuestion, getQuestionThread, listMyQuestions } from "./questions";
 import { T0, createTestCore, dbAvailable, insertUser, resetDb, truncateAll, type TestCore } from "./test/harness";
 
 const available = await dbAvailable();
@@ -66,5 +68,55 @@ describe.skipIf(!available)("questions with PostgreSQL", () => {
     expect(results[0]?.currentAssignment?.local.medianResponseMinutes).toBe(12);
     expect(results[1]?.currentAssignment).toBeNull();
     expect(await listMyQuestions(t.ctx, "visitor")).toEqual([other]);
+  });
+
+  it("moves a completed assignment to answered today and shows the answer in the thread", async () => {
+    const { question, currentAssignment } = await askQuestion(t.ctx, "efe", input);
+    const pending = await getInbox(t.ctx, "mert");
+    expect(pending.capacity).toEqual({ used: 1, limit: 2 });
+    expect(pending.pending[0]).toMatchObject({ assignment: { id: currentAssignment!.id }, touristName: "Efe" });
+    expect((await getInbox(t.ctx, "visitor")).pending).toEqual([]);
+    await expect(getQuestionThread(t.ctx, "visitor", question.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(getQuestionThread(t.ctx, "efe", "missing")).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    const data = { assignmentId: currentAssignment!.id, text: "Try the market near the pier.", templateId: null, archive: true };
+    await expect(submitAnswer(t.ctx, "visitor", data)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    t.clock.set({ now: T0 + MINUTE });
+    const answer = await submitAnswer(t.ctx, "mert", data);
+    expect(answer).toMatchObject({ localId: "mert", archived: true, createdAt: T0 + MINUTE });
+
+    const thread = await getQuestionThread(t.ctx, "efe", question.id);
+    expect(thread.question.status).toBe("answered");
+    expect(thread.currentAssignment).toBeNull();
+    expect(thread.assignments[0]?.status).toBe("answered");
+    expect(thread.items.at(-1)).toMatchObject({ type: "answer", answer, local: { id: "mert" } });
+    expect(await getQuestionThread(t.ctx, "mert", question.id)).toEqual(thread);
+    const inbox = await getInbox(t.ctx, "mert");
+    expect(inbox.pending).toEqual([]);
+    expect(inbox.answeredToday[0]).toMatchObject({ answer, responseMinutes: 1 });
+    expect(inbox.capacity).toEqual(pending.capacity);
+    expect(t.published.at(-1)).toContain("notifications:efe");
+  });
+
+  it("rejects an answer at the deadline and keeps expired assignments out of the inbox", async () => {
+    const { currentAssignment } = await askQuestion(t.ctx, "efe", input);
+    t.clock.set({ now: currentAssignment!.deadline });
+    expect(await getInbox(t.ctx, "mert")).toMatchObject({ pending: [], capacity: { used: 1 } });
+    await expect(submitAnswer(t.ctx, "mert", {
+      assignmentId: currentAssignment!.id, text: "Too late to answer.", templateId: null, archive: false,
+    })).rejects.toMatchObject({ code: "ASSIGNMENT_EXPIRED" });
+    expect(await t.handle.db.select().from(answers)).toEqual([]);
+  });
+
+  it("stores one answer and one tourist notification for simultaneous submissions", async () => {
+    const { currentAssignment } = await askQuestion(t.ctx, "efe", input);
+    const submit = () => submitAnswer(t.ctx, "mert", {
+      assignmentId: currentAssignment!.id, text: "Try the market near the pier.", templateId: null, archive: false,
+    });
+    const results = await Promise.allSettled([submit(), submit()]);
+    expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+    expect(results.find(({ status }) => status === "rejected")).toMatchObject({ reason: { code: "ASSIGNMENT_CLOSED" } });
+    expect(await t.handle.db.select().from(answers)).toHaveLength(1);
+    expect(await t.handle.db.select().from(notifications).where(eq(notifications.kind, "answer_received"))).toHaveLength(1);
   });
 });

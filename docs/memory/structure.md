@@ -79,9 +79,10 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ## `packages/core/src/`: sadece sunucu, web import edemez
 | Dosya | İçerik |
 |---|---|
-| `questions.ts` | `askQuestion`, `getThread`, `listMine`, `findSimilar` (full-text) |
+| `questions.ts` | Question creation, owner-only listing, and participant-only thread |
 | `local-summary.ts` | Public local profile summary and the median response time used by matching and question lists |
-| `questions.test.ts` | PostgreSQL tests for creation, open-pool placement, and owner-only listing |
+| `questions.test.ts` | PostgreSQL tests for questions, inbox, and concurrent answer submission |
+| `local-day.ts` | Local day boundary and today's assignment count for matching and inbox capacity |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
 | `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
 | `inbox.ts` | `getInbox` |
@@ -214,7 +215,10 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `auth.ts` | Better Auth configuration and demo sign-in |
 | `plugins/session.ts` | Resolves the signed-in user from the session cookie |
 | `routes/session.ts` | Session reads and updates, demo account routes, and sign-out |
-| `routes/questions.ts` | Authenticated creation and listing of the current user's questions |
+| `routes/questions.ts` | Authenticated question creation, listing, and detail |
+| `routes/inbox.ts` | The signed-in local's inbox |
+| `routes/answers.ts` | Submits answers for an assigned local |
+| `schemas/questions.ts` | OpenAPI response schemas for questions, inbox, and answers |
 | `session.test.ts` | Session integration tests using a separate PostgreSQL test database |
 | `seed-demo-users.ts` | Seeds demo profiles when local demo authentication is enabled |
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |
@@ -249,6 +253,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `TEST_DATABASE_URL` | core testleri | `postgres://lokale:lokale@localhost:5432/lokale_test` |
 | `REDIS_URL` | api, worker, realtime | `redis://localhost:6379` |
 | `LOKALE_CONFIG` | api, worker | `demo` (T = 3 dk) / `default` (T = 30 dk) |
+| `LOKALE_REASSIGN_AFTER_MINUTES` | API development | Optional deadline override in minutes for new assignments |
 | `LOKALE_TZ` | api, worker | `Europe/Istanbul` ("bugün" sınırı) |
 | `BETTER_AUTH_SECRET` | api | — |
 | `REALTIME_TOKEN_SECRET` | api, realtime | — |

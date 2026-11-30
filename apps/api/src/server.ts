@@ -11,6 +11,8 @@ import Fastify, { LogController } from "fastify";
 import { z } from "zod";
 import type { AuthOptions } from "@/auth";
 import { registerErrorHandlers } from "@/plugins/errors";
+import { registerAnswerRoutes } from "@/routes/answers";
+import { registerInboxRoutes } from "@/routes/inbox";
 import { registerQuestionRoutes } from "@/routes/questions";
 import { registerSessionRoutes } from "@/routes/session";
 
@@ -38,6 +40,8 @@ export function buildServer({ logger = true, auth, core }: { logger?: boolean; a
       const attached = attachCore(auth.db, instance.log, core);
       instance.addHook("onClose", attached.close);
       registerQuestionRoutes(instance, attached.ctx, sessionReader);
+      registerInboxRoutes(instance, attached.ctx, sessionReader);
+      registerAnswerRoutes(instance, attached.ctx, sessionReader);
     });
   }
 

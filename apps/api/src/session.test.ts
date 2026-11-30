@@ -1,4 +1,4 @@
-import type { QuestionSummary } from "@lokale/contracts";
+import type { Answer, InboxView, QuestionSummary, QuestionThread } from "@lokale/contracts";
 import { seedDemoUsers } from "@lokale/core";
 import { createDb, questions, runMigrations } from "@lokale/db";
 import { eq } from "drizzle-orm";
@@ -11,7 +11,11 @@ const secret = "test-only-3b987e63241fa753c1486d22ff2c2940";
 
 describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
   const { db, pool } = createDb(testUrl!);
-  const app = buildServer({ logger: false, auth: { db, baseURL, secret, demo: true, production: false } });
+  const app = buildServer({
+    logger: false,
+    auth: { db, baseURL, secret, demo: true, production: false },
+    core: { reassignAfterMinutes: 10 },
+  });
 
   beforeAll(async () => {
     await runMigrations(testUrl!);
@@ -104,7 +108,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     }
   });
 
-  it("creates and lists questions for the identity in the signed session", async () => {
+  it("creates, assigns, answers and reads a question using signed sessions", async () => {
     const payload = {
       city: "istanbul", district: "kadikoy", text: "Where can I find an affordable dinner?",
       topic: "local_food", budget: "low", touristId: "nevin",
@@ -122,7 +126,9 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     };
     const owner = await signin("efe");
     const other = await signin("nevin");
+    const outsider = await signin("fatih");
     let createdId: string | undefined;
+    let assigned: Awaited<ReturnType<typeof signin>> | undefined;
     try {
       const invalid = await app.inject({
         method: "POST", url: "/api/questions", headers: owner, payload: { ...payload, text: "short" },
@@ -145,11 +151,40 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect(theirs.json<QuestionSummary[]>().some(({ question }) => question.id === createdId)).toBe(false);
 
       const openapi = await app.inject("/api/docs/json");
+      expect(openapi.statusCode).toBe(200);
       expect(openapi.json().paths["/api/questions"].post.responses).toHaveProperty("201");
+      expect(openapi.json().paths["/api/answers"].post.responses).toHaveProperty("201");
+      const current = result.currentAssignment!;
+      expect(current.deadline - current.assignedAt).toBe(10 * 60_000);
+      assigned = await signin(current.localId);
+      const path = `/api/questions/${createdId}`;
+      const inbox = await app.inject({ url: "/api/inbox", headers: assigned });
+      expect(inbox.statusCode).toBe(200);
+      expect(inbox.json<InboxView>().pending.some(({ assignment }) => assignment.id === current.id)).toBe(true);
+      expect((await app.inject({ url: path, headers: owner })).statusCode).toBe(200);
+      expect((await app.inject({ url: "/api/questions/missing", headers: owner })).statusCode).toBe(404);
+      expect((await app.inject({ url: path, headers: outsider })).statusCode).toBe(403);
+
+      const answerBody = { assignmentId: current.id, text: "Try the market near the pier.", templateId: null, archive: false };
+      const forbidden = await app.inject({ method: "POST", url: "/api/answers", headers: owner, payload: answerBody });
+      expect(forbidden.statusCode).toBe(403);
+      const responseAnswer = await app.inject({ method: "POST", url: "/api/answers", headers: assigned, payload: answerBody });
+      expect(responseAnswer.statusCode).toBe(201);
+      const answer = responseAnswer.json<Answer>();
+      expect(answer.localId).toBe(current.localId);
+
+      const read = await app.inject({ url: path, headers: owner });
+      expect(read.statusCode).toBe(200);
+      const thread = read.json<QuestionThread>();
+      expect(thread.question.status).toBe("answered");
+      expect(thread.items).toContainEqual(expect.objectContaining({ type: "answer", answer }));
+      expect(thread.currentAssignment).toBeNull();
     } finally {
       if (createdId) await db.delete(questions).where(eq(questions.id, createdId));
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: other });
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: outsider });
+      if (assigned) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: assigned });
     }
   });
 });

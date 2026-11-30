@@ -144,6 +144,26 @@ Expect `201` and a question with status `assigned` and the local's assignment. I
 
 With `REDIS_URL=` left blank, the local API saves questions, assignments, and notifications in PostgreSQL. Set `REDIS_URL=redis://localhost:6379` when running Redis for realtime messages and queued deadlines. Automatic reassignment also requires the worker.
 
+### Answer an assigned question in Swagger
+
+The demo gives locals three minutes by default. For a longer local test, add `LOKALE_REASSIGN_AFTER_MINUTES=10` to the root `.env` and restart the API. The setting applies to new assignments.
+
+After submitting a question as Efe, copy `question.id` and `currentAssignment.localId` from the response. If the question went into the open pool, submit an Istanbul question when a local has capacity.
+
+1. Execute `POST /api/auth/sign-out`, then sign in again through `POST /api/auth/demo/sign-in` using the assigned local's ID as `userId`.
+2. Execute `GET /api/inbox`. Find Efe's question under `pending` and copy its `assignment.id`.
+3. Execute `POST /api/answers` with the body below before the assignment deadline. Expect `201`. The inbox should move the question from `pending` to `answeredToday`.
+4. Sign out and sign back in as Efe. Execute `GET /api/questions/{id}` with the question ID copied from the create response. Expect `question.status: "answered"` and an item with `type: "answer"`.
+
+```json
+{
+  "assignmentId": "<assignment.id from the inbox>",
+  "text": "Try the market near the pier.",
+  "templateId": null,
+  "archive": false
+}
+```
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

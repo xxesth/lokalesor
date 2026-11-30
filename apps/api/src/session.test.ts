@@ -1,6 +1,6 @@
-import type { Answer, InboxView, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
+import type { Answer, InboxView, Notification, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
-import { createDb, questions, reports, runMigrations } from "@lokale/db";
+import { createDb, notifications, questions, reports, runMigrations } from "@lokale/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "@/server";
@@ -180,12 +180,70 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect(thread.question.status).toBe("answered");
       expect(thread.items).toContainEqual(expect.objectContaining({ type: "answer", answer }));
       expect(thread.currentAssignment).toBeNull();
+      const notes = await app.inject({ url: "/api/notifications", headers: owner });
+      expect(notes.json<Notification[]>()).toContainEqual(expect.objectContaining({
+        questionId: createdId, kind: "answer_received", actor: expect.objectContaining({ id: current.localId }), read: false,
+      }));
     } finally {
       if (createdId) await db.delete(questions).where(eq(questions.id, createdId));
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: other });
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: outsider });
       if (assigned) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: assigned });
+    }
+  });
+
+  it("lists private notifications and marks only the signed-in user's selected or all notifications read", async () => {
+    const questionId = newId();
+    const listPath = "/api/notifications";
+    const readPath = "/api/notifications/read";
+    expect((await app.inject(listPath)).statusCode).toBe(401);
+    expect((await app.inject({ method: "POST", url: readPath, payload: {} })).statusCode).toBe(401);
+
+    const owner = await signin("efe");
+    const other = await signin("mert");
+    const ownerIds = Array.from({ length: 31 }, () => newId());
+    const otherId = newId();
+    const now = Date.now();
+    const mark = (payload: object) => app.inject({ method: "POST", url: readPath, headers: owner, payload });
+    try {
+      await db.insert(questions).values({
+        id: questionId, touristId: "efe", city: "istanbul", text: "Where can I find dinner tonight?",
+        topic: "local_food", budget: "low",
+      });
+      const note = { questionId, kind: "assignment_expired" as const, text: "The assignment expired." };
+      await db.insert(notifications).values([
+        ...ownerIds.map((id, index) => ({ ...note, id, userId: "efe", createdAt: new Date(now + index) })),
+        { ...note, id: otherId, userId: "mert", createdAt: new Date(now) },
+      ]);
+
+      const list = await app.inject({ url: listPath, headers: owner });
+      expect(list.statusCode).toBe(200);
+      expect(list.headers["cache-control"]).toBe("no-store");
+      const items = list.json<Notification[]>();
+      expect(items.map(({ id }) => id)).toEqual(ownerIds.toReversed());
+      expect(items[0]).toMatchObject({ actor: null, read: false, createdAt: now + 30 });
+      expect((await mark({ ids: "invalid" })).statusCode).toBe(400);
+      expect((await mark({ ids: [] })).statusCode).toBe(204);
+      const selected = await mark({ ids: [items[0]!.id, otherId, "unknown"] });
+      expect(selected.statusCode).toBe(204);
+      expect(selected.body).toBe("");
+      expect((await mark({ ids: [items[0]!.id] })).statusCode).toBe(204);
+      const updated = (await app.inject({ url: listPath, headers: owner })).json<Notification[]>();
+      expect(updated.filter(({ read }) => read).map(({ id }) => id)).toEqual([items[0]!.id]);
+
+      expect((await mark({})).statusCode).toBe(204);
+      const stored = await db.select().from(notifications).where(eq(notifications.questionId, questionId));
+      expect(stored.filter(({ read }) => read).map(({ id }) => id).sort()).toEqual(ownerIds.toSorted());
+      const theirs = (await app.inject({ url: listPath, headers: other })).json<Notification[]>();
+      expect(theirs).toContainEqual(expect.objectContaining({ id: otherId, read: false }));
+
+      const openapi = (await app.inject("/api/docs/json")).json();
+      expect(openapi.paths[readPath].post.responses["204"]).not.toHaveProperty("content");
+    } finally {
+      await db.delete(questions).where(eq(questions.id, questionId));
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: other });
     }
   });
 

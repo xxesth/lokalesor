@@ -117,6 +117,7 @@ Bağımlılıklar:
 - [x] Question detail, the local inbox, and assigned answer submission in core and the REST API.
 - [x] Open-pool listing and first-come, first-served answer submission in core and the REST API.
 - [x] Idempotent reporting, blocking, unblocking, and listing blocked users.
+- [x] List the signed-in user's notifications and mark selected or all notifications as read.
 - [ ] `apps/api/routes/*` (⚠️ önce `progress.md` → "Backend'in birebir uyması gereken davranışlar" bölümünü oku): `contracts.md`'deki tüm REST uç noktaları + `POST /api/realtime/token`
 - [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
 - [x] `apps/web/src/data/http/http-auth.ts`: HTTP authentication adapter and browser session preview.

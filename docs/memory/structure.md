@@ -93,7 +93,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `inbox.ts` | `getInbox` |
 | `profiles.ts` | `getLocalProfile`, `listAvailableLocals`, `refreshStats` |
 | `sessions.ts` | Session preference updates and demo profile queries and seeding |
-| `notifications.ts` | Bildirim oluşturma, listeleme, okundu işaretleme |
+| `notifications.ts` | Lists a user's notifications newest first and marks selected or all notifications as read |
 | `infra/redis.ts` | Redis bağlantısı |
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
 | `infra/queue.ts` | `QUEUES`, `createDeadlineQueue`, `scheduleDeadlines` (jobId = assignmentId) |
@@ -226,6 +226,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/pool.ts` | Lists and answers eligible open-pool questions |
 | `routes/blocks.ts` | Lists, creates, and removes blocks for the current user |
 | `routes/reports.ts` | Records user and answer reports |
+| `routes/notifications.ts` | Lists and updates the signed-in user's notifications |
 | `schemas/questions.ts` | OpenAPI response schemas for questions, inbox, answers, and the open pool |
 | `session.test.ts` | Session integration tests using a separate PostgreSQL test database |
 | `seed-demo-users.ts` | Seeds demo profiles when local demo authentication is enabled |

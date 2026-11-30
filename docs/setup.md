@@ -188,6 +188,12 @@ Sign in as Efe. Execute `POST /api/reports` with the body below. Expect `204`. S
 
 Execute `POST /api/me/blocks` with `{"userId":"mert"}`, then check `GET /api/me/blocks` for Mert. Future matches and open-pool visibility respect the block in both directions. Execute `DELETE /api/me/blocks/{userId}` with `mert` to unblock him. Reporting and blocking are separate requests, so a failed block leaves the report recorded.
 
+### Check notifications in Swagger
+
+Submit a question as Efe and answer it as the assigned local using the steps above. Sign back in as Efe and execute `GET /api/notifications`. Find the `answer_received` entry for your question and confirm that `read` is `false`.
+
+Copy the notification's `id` into `POST /api/notifications/read` as `{"ids":["<notification-id>"]}`. Expect `204`. Run the list again and check that the entry now has `read: true`. Send `{}` to mark all of your notifications as read.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

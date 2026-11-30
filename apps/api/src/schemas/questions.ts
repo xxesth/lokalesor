@@ -29,7 +29,7 @@ const assignment = z.object({
   resolvedAt: z.number().int().nullable(),
 });
 
-const local = z.object({
+export const localSummary = z.object({
   id: z.string(),
   name: z.string(),
   color: z.enum(PERSON_COLORS),
@@ -39,7 +39,7 @@ const local = z.object({
   verified: z.boolean(),
   medianResponseMinutes: z.number().int().nullable(),
 });
-const assignmentWithLocal = assignment.extend({ local });
+const assignmentWithLocal = assignment.extend({ local: localSummary });
 
 export const answerResponse = z.object({
   id: z.string(),
@@ -79,7 +79,7 @@ export const questionThread = questionSummary.extend({
   assignments: z.array(assignmentWithLocal),
   items: z.array(z.discriminatedUnion("type", [
     z.object({ type: z.literal("system"), message: systemMessage }),
-    z.object({ type: z.literal("answer"), answer: answerResponse, local }),
+    z.object({ type: z.literal("answer"), answer: answerResponse, local: localSummary }),
   ])),
   myRating: rating.nullable(),
 }) satisfies z.ZodType<QuestionThread>;

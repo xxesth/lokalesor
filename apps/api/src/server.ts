@@ -14,6 +14,7 @@ import { registerErrorHandlers } from "@/plugins/errors";
 import { registerAnswerRoutes } from "@/routes/answers";
 import { registerBlockRoutes } from "@/routes/blocks";
 import { registerInboxRoutes } from "@/routes/inbox";
+import { registerNotificationRoutes } from "@/routes/notifications";
 import { registerPoolRoutes } from "@/routes/pool";
 import { registerQuestionRoutes } from "@/routes/questions";
 import { registerReportRoutes } from "@/routes/reports";
@@ -44,6 +45,7 @@ export function buildServer({ logger = true, auth, core }: { logger?: boolean; a
       instance.addHook("onClose", attached.close);
       registerQuestionRoutes(instance, attached.ctx, sessionReader);
       registerInboxRoutes(instance, attached.ctx, sessionReader);
+      registerNotificationRoutes(instance, attached.ctx, sessionReader);
       registerAnswerRoutes(instance, attached.ctx, sessionReader);
       registerPoolRoutes(instance, attached.ctx, sessionReader);
       registerBlockRoutes(instance, attached.ctx, sessionReader);

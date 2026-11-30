@@ -9,5 +9,8 @@ export async function publish(redis: Redis, channels: Channel[], at: number): Pr
     const e: ChannelEvent = { channel, type: "changed", at };
     p.publish(redisChannel(channel), JSON.stringify(e));
   }
-  await p.exec();
+  // Pipeline hata fırlatmaz, her komutun hatasını sonuçta döner: ilk hatayı fırlat ki devre kesici görsün.
+  const results = await p.exec();
+  const failed = results?.find(([err]) => err);
+  if (failed) throw failed[0];
 }

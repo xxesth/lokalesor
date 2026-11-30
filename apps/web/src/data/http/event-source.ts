@@ -1,5 +1,7 @@
 // Realtime istemcisi (Faz 2): bütün kanal abonelikleri tek bir EventSource bağlantısından geçer.
 // Akış: token al (POST /api/realtime/token) → GET /events?token&channels → koparsa yeni token ile yeniden bağlan.
+// Bağlantı yokken (realtime ya da Redis düştü) her `pollMs`'de kanallara "değişti" denir: ekranlar tazelemeyle
+// güncel kalır, bağlantı gelince durur (ADR-037).
 // http-repository `subscribe` fonksiyonunu buna bağlar; bileşenler useChannel ile kullanır.
 import { isRepoError, type Channel, type ChannelEvent, type RealtimeTokenResponse } from "@lokale/contracts";
 import type { Unsubscribe } from "../repository";
@@ -16,6 +18,8 @@ export interface RealtimeClientOptions {
   backoffMs?: readonly number[];
   /** aynı anda gelen abonelikleri tek bağlantıda toplamak için bekleme (ms) */
   batchMs?: number;
+  /** bağlantı yokken tazeleme aralığı (ms) */
+  pollMs?: number;
 }
 
 export interface RealtimeClient {
@@ -31,6 +35,7 @@ export function createRealtimeClient(opts: RealtimeClientOptions): RealtimeClien
   const ES = opts.EventSourceImpl ?? EventSource;
   const backoff = opts.backoffMs ?? DEFAULT_BACKOFF;
   const batchMs = opts.batchMs ?? 50;
+  const pollMs = opts.pollMs ?? 15_000;
 
   const listeners = new Map<Channel, Set<Listener>>();
   let es: EventSource | null = null;
@@ -42,11 +47,26 @@ export function createRealtimeClient(opts: RealtimeClientOptions): RealtimeClien
   let generation = 0;
   /** koptuktan sonra açılınca arada kaçan olaylar için herkese "değişti" denir */
   let resyncOnOpen = false;
+  let poll: ReturnType<typeof setInterval> | null = null;
 
   const channelKey = () => [...listeners.keys()].sort().join(",");
 
   function emit(e: ChannelEvent) {
     for (const cb of [...(listeners.get(e.channel) ?? [])]) cb(e);
+  }
+
+  function emitAll() {
+    const at = Date.now();
+    for (const ch of [...listeners.keys()]) emit({ channel: ch, type: "changed", at });
+  }
+
+  function startPolling() {
+    poll ??= setInterval(emitAll, pollMs);
+  }
+
+  function stopPolling() {
+    if (poll) clearInterval(poll);
+    poll = null;
   }
 
   function disconnect() {
@@ -66,6 +86,7 @@ export function createRealtimeClient(opts: RealtimeClientOptions): RealtimeClien
 
   function retry() {
     resyncOnOpen = true;
+    startPolling();
     schedule(backoff[Math.min(failures, backoff.length - 1)]!);
     failures++;
   }
@@ -74,7 +95,10 @@ export function createRealtimeClient(opts: RealtimeClientOptions): RealtimeClien
     const key = channelKey();
     if (key === connectedKey && es) return;
     disconnect();
-    if (!key) return;
+    if (!key) {
+      stopPolling();
+      return;
+    }
     const gen = generation;
 
     let token: RealtimeTokenResponse;
@@ -83,7 +107,10 @@ export function createRealtimeClient(opts: RealtimeClientOptions): RealtimeClien
     } catch (err) {
       if (gen !== generation) return;
       // Oturum yoksa denemenin anlamı yok; yeni abonelik (ör. girişten sonra) tekrar dener.
-      if (isRepoError(err) && err.code === "UNAUTHENTICATED") return;
+      if (isRepoError(err) && err.code === "UNAUTHENTICATED") {
+        stopPolling();
+        return;
+      }
       retry();
       return;
     }
@@ -102,10 +129,10 @@ export function createRealtimeClient(opts: RealtimeClientOptions): RealtimeClien
     });
     source.onopen = () => {
       failures = 0;
+      stopPolling();
       if (!resyncOnOpen) return;
       resyncOnOpen = false;
-      const at = Date.now();
-      for (const ch of [...listeners.keys()]) emit({ channel: ch, type: "changed", at });
+      emitAll();
     };
     source.onerror = () => {
       if (gen !== generation) return;
@@ -135,6 +162,7 @@ export function createRealtimeClient(opts: RealtimeClientOptions): RealtimeClien
       listeners.clear();
       failures = 0;
       resyncOnOpen = false;
+      stopPolling();
       disconnect();
     },
   };

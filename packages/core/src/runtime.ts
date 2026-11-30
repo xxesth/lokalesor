@@ -20,7 +20,8 @@ export function redisRuntime(redis: Redis, opts: { cfg: Config; tz: string; devO
   return {
     async load(): Promise<Runtime> {
       if (!opts.devOverrides) return { now: Date.now(), cfg: opts.cfg, tz: opts.tz };
-      const o = await readDevOverrides(redis);
+      // Sadece geliştirme: Redis yoksa /dev ayarları yok sayılır, istek yine çalışır.
+      const o = await readDevOverrides(redis).catch((): DevOverrides => ({ offsetMs: 0, reassignAfterMinutes: null }));
       const cfg = o.reassignAfterMinutes ? { ...opts.cfg, reassignAfterMinutes: o.reassignAfterMinutes } : opts.cfg;
       return { now: Date.now() + o.offsetMs, cfg, tz: opts.tz };
     },

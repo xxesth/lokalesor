@@ -90,7 +90,7 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 |---|---|
 | Kritik yazmalar | Tek transaction ile atomik. Aktör her zaman oturumdan alınır. |
 | Kapasite yarışı | `SELECT … FOR UPDATE SKIP LOCKED` |
-| Süre takibi | BullMQ ile tam zamanında. Yedek tarama kısmi index kullanır: `assignments(deadline) WHERE status='pending'` |
+| Süre takibi | BullMQ ile tam zamanında. Yedek tarama worker'ın kendi döngüsünde (15 sn), kısmi index kullanır: `assignments(deadline) WHERE status='pending'` |
 | Eşleştirme | Index'ler: `users(home_city)`, `interests` üzerinde GIN; günlük sayaç ayrı kolonda |
 | İstatistik | `local_stats` materialized view; `worker` 5 dk'da bir yeniler. Local Score değerlendirme anında artımlı güncellenir. |
 | Benzer cevap arama | Postgres full-text search (`tsvector` + GIN, Türkçe sözlük) |
@@ -99,6 +99,20 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 | Ön yüz | Route bazlı code splitting. Sayfalar server component, `"use client"` sadece yaprak bileşenlerde. |
 | Gözlemlenebilirlik | pino JSON log + her istekte `requestId` |
 | Test edilebilirlik | Zaman (`now`) enjekte edilir. Mock'ta "zamanı ileri sar" özelliği var. |
+
+## Kesintide davranış (ADR-037)
+| Düşen | Ne olur | Telafi |
+|---|---|---|
+| Redis | Anlık güncelleme ve tam zamanında süre işi durur. İstekler beklemez (1,5 sn zaman aşımı + 5 sn devre kesici). | worker yedek taraması (≤ 15 sn), istemci tazelemesi (15 sn) |
+| realtime | Anlık güncelleme durur | istemci 15 sn'de bir tazeler, realtime gelince yeniden bağlanır |
+| worker | Yeniden atama durur | başka bir worker kopyası; api `/dev` taraması (geliştirme) |
+| Bir api / realtime kopyası | Caddy o kopyayı atlar (sağlık kontrolü) | diğer kopyalar |
+| Postgres | Sistem durur | yayın önerisi: yedekli Postgres |
+
+## Yayın önerisi (raporda, proje kapsamında kurulmaz)
+- **Yedekli Postgres:** yönetilen bir Postgres (otomatik failover) ya da Patroni ile birincil + en az bir eş zamanlı replika. Okuma replikası okumaları da taşır.
+- **Yedekli Redis:** yönetilen Redis ya da Redis Sentinel ile birincil + replika ve otomatik failover. ioredis ve BullMQ Sentinel'i destekler. Redis düşse de sistem doğru çalıştığı için (ADR-037) burada amaç sadece anlıklığı korumak.
+- **Servisler:** api, realtime ve worker en az ikişer kopya; Caddy önünde iki örnek ya da yük dengeleyici.
 
 **İleride (raporda anlatılacak):** okuma replikası, şehre göre sharding (sorular şehir dışına çıkmadığı için doğal bölme anahtarı şehir), realtime servisini Rust'a taşıma seçeneği.
 

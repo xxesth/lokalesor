@@ -1,28 +1,33 @@
-// Ortam değişkenleri (kökteki .env). Eksik ya da hatalı değerde açılışta durur.
+// Ortam değişkenleri (kökteki .env). Hatalı değerde açılışta durur.
 export interface WorkerEnv {
   databaseUrl: string;
-  redisUrl: string;
+  /** boşsa sadece yedek tarama çalışır (ADR-037) */
+  redisUrl: string | undefined;
   config: string | undefined;
   tz: string | undefined;
   production: boolean;
   /** aynı anda işlenen süre işi sayısı */
   concurrency: number;
+  /** yedek tarama aralığı: Redis yokken yeniden atamadaki en büyük gecikme */
+  sweepIntervalMs: number;
+}
+
+function positiveInt(raw: string | undefined, fallback: number, name: string): number {
+  const n = Number(raw ?? fallback);
+  if (!Number.isSafeInteger(n) || n < 1) throw new Error(`${name} pozitif bir tam sayı olmalı.`);
+  return n;
 }
 
 export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
   const databaseUrl = env.DATABASE_URL?.trim();
-  // Worker'ın varlık sebebi BullMQ: Redis'siz çalışamaz (ADR-035 sadece api için).
-  const redisUrl = env.REDIS_URL?.trim();
   if (!databaseUrl) throw new Error("DATABASE_URL gerekli.");
-  if (!redisUrl) throw new Error("REDIS_URL gerekli: worker BullMQ kuyruklarını Redis'ten okur.");
-  const concurrency = Number(env.WORKER_CONCURRENCY ?? 10);
-  if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw new Error("WORKER_CONCURRENCY pozitif bir tam sayı olmalı.");
   return {
     databaseUrl,
-    redisUrl,
+    redisUrl: env.REDIS_URL?.trim() || undefined,
     config: env.LOKALE_CONFIG,
     tz: env.LOKALE_TZ,
     production: env.NODE_ENV === "production",
-    concurrency,
+    concurrency: positiveInt(env.WORKER_CONCURRENCY, 10, "WORKER_CONCURRENCY"),
+    sweepIntervalMs: positiveInt(env.SWEEP_INTERVAL_MS, 15_000, "SWEEP_INTERVAL_MS"),
   };
 }

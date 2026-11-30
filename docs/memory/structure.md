@@ -85,12 +85,12 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `inbox.ts` | `getInbox` |
 | `profiles.ts` | `getLocalProfile`, `listAvailableLocals`, `refreshStats` |
 | `notifications.ts` | Bildirim oluşturma, listeleme, okundu işaretleme |
-| `infra/redis.ts` | Redis bağlantısı |
+| `infra/redis.ts` | `createRedis(url, "producer" \| "blocking")`: producer bekletmez (ADR-037), blocking BullMQ worker'ı için |
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
 | `infra/queue.ts` | `QUEUES`, `createDeadlineQueue`, `scheduleDeadlines` (jobId = assignmentId) |
 | `tx.ts` | `withTx(ctx, fn)`: transaction + commit sonrası yayın ve kuyruk (ADR-029) |
 | `context.ts` | `CoreContext`, `EffectSink`, `RuntimeSource`, `Logger` arayüzleri |
-| `create-core.ts` | `createCore(env)`: servis başlangıcında bağlamı kurar, `close()` |
+| `create-core.ts` | `createCore(env)`: servis başlangıcında bağlamı kurar, `close()`. `redisUrl` isteğe bağlı; yan etkiler zaman aşımı + devre kesiciyle (ADR-037) |
 | `runtime.ts` | "şimdi" + config; dev ofseti ve `T` (Redis `lokale:runtime`); `fixedRuntime` (test) |
 | `writes.ts` | `addSystemMessage`, `notify`: mesaj/bildirim yazar, kanalı yayına ekler |
 | `mappers.ts` | Satır → sözleşme tipi (Date → epoch ms, e-posta dışarı çıkmaz) |
@@ -225,11 +225,11 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 ## `apps/worker/src/` — BullMQ
 | Dosya | İçerik |
 |---|---|
-| `index.ts` | Worker'ları ve tekrarlayan zamanlayıcıyı (`upsertJobScheduler`) başlatır, düzgün kapanış (10 sn) |
-| `env.ts` | `readEnv()`: `DATABASE_URL`, `REDIS_URL` zorunlu, `WORKER_CONCURRENCY` |
+| `index.ts` | Yedek tarama döngüsü + (Redis varsa) BullMQ süre işi worker'ı, düzgün kapanış (10 sn) |
+| `env.ts` | `readEnv()`: `DATABASE_URL` zorunlu; `REDIS_URL`, `WORKER_CONCURRENCY`, `SWEEP_INTERVAL_MS` isteğe bağlı |
+| `sweep-loop.ts` | Yedek tarama döngüsü (BullMQ'dan bağımsız, turlar üst üste binmez) |
 | `jobs/assignment-deadline.ts` | `core.closeAndReassign(id, "expired")` |
-| `jobs/sweep-expired.ts` | Dakikada bir: `core.sweepExpired()` |
-| `jobs/maintenance.ts` | Bakım kuyruğu: iş adına göre yönlendirir. `refresh-stats` (`local_stats`) Fatih'in görünümü gelince eklenecek |
+| `jobs/sweep-expired.ts` | `core.sweepExpired()` (döngüden çağrılır) |
 
 ---
 
@@ -248,5 +248,6 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `API_PORT` / `REALTIME_PORT` | api / realtime | `4000` / `4001` |
 | `REALTIME_HOST` | realtime | `127.0.0.1` (konteynerde `0.0.0.0`) |
 | `WORKER_CONCURRENCY` | worker | `10` |
+| `SWEEP_INTERVAL_MS` | worker | `15000` (Redis yokken yeniden atamadaki en büyük gecikme) |
 | `LOKALE_API_ORIGIN` / `LOKALE_REALTIME_ORIGIN` | web (geliştirme rewrite'ları) | `http://127.0.0.1:4000` / `http://127.0.0.1:4001` |
 | `S3_*`, `AVATAR_PUBLIC_BASE_URL` | api | avatar deposu (ADR-034), bkz. `.env.example` |

@@ -1,17 +1,20 @@
-// Worker servisi (ADR-020): BullMQ işlerini çalıştırır. İş mantığı core'da; burası sadece giriş noktası.
-// Birden fazla kopya çalışabilir: core satırları SKIP LOCKED ile kilitler, tekrarlayan iş tek kez planlanır.
-import { QUEUES, createCore, createRedis } from "@lokale/core";
-import { Queue, Worker } from "bullmq";
+// Worker servisi: süresi dolan atamaları sıradaki lokale geçirir. İş mantığı core'da; burası sadece giriş noktası.
+// İki yol (ADR-037):
+// - BullMQ süre işi (Redis varsa): atama tam süresi dolduğunda işlenir.
+// - Yedek tarama (her zaman): Redis yoksa ya da düştüyse en geç SWEEP_INTERVAL_MS sonra işlenir.
+// Birden fazla kopya çalışabilir: core satırları SKIP LOCKED ile kilitler.
+import { QUEUES, createCore, createRedis, sweepExpired } from "@lokale/core";
+import { Worker } from "bullmq";
 import { pino } from "pino";
 import { readEnv } from "./env";
 import { assignmentDeadline } from "./jobs/assignment-deadline";
-import { MAINTENANCE_JOBS, maintenance } from "./jobs/maintenance";
+import { startSweepLoop } from "./sweep-loop";
 
 const log = pino({ name: "worker" });
 
-// `pnpm dev` bütün servisleri açar. Mock modunda (Redis yok) worker'a iş düşmez: uyar ve çık, web çalışmaya devam etsin.
-if (!process.env.REDIS_URL?.trim() && process.env.NODE_ENV !== "production") {
-  log.warn({}, "REDIS_URL yok, worker başlatılmadı (mock modu). Faz 2 için: docker compose up -d ve .env");
+// `pnpm dev` bütün servisleri açar. Mock modunda (veritabanı yok) worker'a iş düşmez: uyar ve çık, web çalışmaya devam etsin.
+if (!process.env.DATABASE_URL?.trim() && process.env.NODE_ENV !== "production") {
+  log.warn({}, "DATABASE_URL yok, worker başlatılmadı (mock modu). Faz 2 için: docker compose up -d ve .env");
   process.exit(0);
 }
 const env = readEnv();
@@ -26,30 +29,26 @@ const core = createCore({
   dbPoolMax: env.concurrency + 2,
 });
 
-// BullMQ worker'ı bloklayan komut kullanır: her worker kendi bağlantısını alır.
-const deadlineWorker = new Worker(QUEUES.assignmentDeadline, assignmentDeadline(core.ctx), {
-  connection: createRedis(env.redisUrl),
-  concurrency: env.concurrency,
-});
-const maintenanceWorker = new Worker(QUEUES.maintenance, maintenance(core.ctx), {
-  connection: createRedis(env.redisUrl),
-  concurrency: 1,
-});
+const sweep = startSweepLoop(() => sweepExpired(core.ctx), { intervalMs: env.sweepIntervalMs, log });
 
-const maintenanceQueue = new Queue(QUEUES.maintenance, { connection: core.redis });
-// upsert: kaç kopya açılırsa açılsın tek zamanlayıcı olur.
-await maintenanceQueue.upsertJobScheduler(
-  MAINTENANCE_JOBS.sweepExpired.name,
-  { every: MAINTENANCE_JOBS.sweepExpired.everyMs },
-  { name: MAINTENANCE_JOBS.sweepExpired.name, opts: { removeOnComplete: true, removeOnFail: 100 } },
-);
-
-for (const w of [deadlineWorker, maintenanceWorker]) {
-  w.on("completed", (job, result) => log.info({ queue: w.name, job: job.name, id: job.id, result }, "iş bitti"));
-  w.on("failed", (job, err) => log.error({ queue: w.name, job: job?.name, id: job?.id, err }, "iş başarısız"));
-  w.on("error", (err) => log.error({ queue: w.name, err }, "worker hatası"));
+// BullMQ worker'ı bloklayan komut kullanır: kendi bağlantısını alır. Redis düşerse kendisi yeniden bağlanır.
+const deadlineWorker = env.redisUrl
+  ? new Worker(QUEUES.assignmentDeadline, assignmentDeadline(core.ctx), {
+      connection: createRedis(env.redisUrl, "blocking"),
+      concurrency: env.concurrency,
+    })
+  : null;
+if (deadlineWorker) {
+  deadlineWorker.on("completed", (job, result) => log.info({ id: job.id, result }, "süre işi bitti"));
+  deadlineWorker.on("failed", (job, err) => log.error({ id: job?.id, err }, "süre işi başarısız"));
+  let down = false;
+  deadlineWorker.on("error", (err) => {
+    if (!down) log.error({ err }, "süre kuyruğuna ulaşılamıyor; yedek tarama devrede");
+    down = true;
+  });
+  deadlineWorker.on("ready", () => (down = false));
 }
-log.info({ concurrency: env.concurrency }, "worker hazır");
+log.info({ concurrency: env.concurrency, sweepIntervalMs: env.sweepIntervalMs, redis: !!env.redisUrl }, "worker hazır");
 
 let closing = false;
 async function shutdown(signal: string) {
@@ -63,8 +62,7 @@ async function shutdown(signal: string) {
   }, 10_000);
   force.unref();
   try {
-    await Promise.all([deadlineWorker.close(), maintenanceWorker.close()]);
-    await maintenanceQueue.close();
+    await Promise.all([sweep.stop(), deadlineWorker?.close()]);
     await core.close();
     process.exit(0);
   } catch (err) {

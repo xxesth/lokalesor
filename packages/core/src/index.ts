@@ -25,7 +25,7 @@ export {
   setDevReassignAfterMinutes,
   type DevOverrides,
 } from "./runtime";
-export { createRedis, type Redis } from "./infra/redis";
+export { createRedis, type Redis, type RedisRole } from "./infra/redis";
 export { publish } from "./infra/publish";
 export { QUEUES, createDeadlineQueue, scheduleDeadlines, type AssignmentDeadlineData } from "./infra/queue";
-export { createCore, type Core, type CoreEnv } from "./create-core";
+export { EFFECT_COOLDOWN_MS, EFFECT_TIMEOUT_MS, createCore, withTimeout, type Core, type CoreEnv } from "./create-core";

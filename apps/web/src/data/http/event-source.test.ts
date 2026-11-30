@@ -43,6 +43,7 @@ function client(extra: Partial<Parameters<typeof createRealtimeClient>[0]> = {})
     fetchToken,
     EventSourceImpl: FakeES as unknown as new (url: string) => EventSource,
     backoffMs: [1_000, 5_000],
+    pollMs: 15_000,
     ...extra,
   });
 }
@@ -172,5 +173,35 @@ describe("createRealtimeClient", () => {
     expect(live()).toHaveLength(1);
     expect(live()[0]!.token).not.toBe("eski");
     expect(live()[0]!.channels).toBe("question:q1,question:q2");
+  });
+
+  it("bağlantı yokken kanalları düzenli tazeler, bağlantı gelince durur", async () => {
+    // realtime hiç açılmıyor: her deneme hata veriyor
+    const c = client({ backoffMs: [60_000] });
+    const cb = vi.fn();
+    c.subscribe("question:q1", cb);
+    await vi.advanceTimersByTimeAsync(60);
+    live()[0]!.fail();
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(cb).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(cb).toHaveBeenCalledTimes(3);
+
+    await vi.advanceTimersByTimeAsync(15_000); // 60 sn: yeniden bağlandı
+    live()[0]!.open(); // açılınca bir kez tazeler, tazeleme durur
+    expect(cb).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(cb).toHaveBeenCalledTimes(5);
+  });
+
+  it("bağlantı sağlamken tazeleme yapmaz", async () => {
+    const c = client();
+    const cb = vi.fn();
+    c.subscribe("question:q1", cb);
+    await vi.advanceTimersByTimeAsync(60);
+    live()[0]!.open();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(cb).not.toHaveBeenCalled();
+    c.close();
   });
 });

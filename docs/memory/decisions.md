@@ -189,7 +189,7 @@ Kabul · 2026-11-30
 Gerekçe: api durumsuz kalır ve yatay ölçeklenir. Yerel diske yazmak birden fazla api örneğinde çalışmazdı. Görseller veritabanına ve api'ye yük bindirmeden doğrudan depodan (ya da önündeki CDN'den) sunulur.
 
 ## ADR-035 — Redis'siz çalışma sadece geliştirmede
-Kabul · 2026-11-30
+Değişti → ADR-037 · 2026-12-01
 `REDIS_URL` boşsa core yayını ve süre işini atlar (`attachCore`, `feat/backend`). Böylece api sadece Postgres ile denenebilir.
 - Bu modda gerçek zamanlı güncelleme yoktur, süresi dolan atama da kendiliğinden yeniden atanmaz (sadece `/dev` → "scheduler'ı çalıştır" ya da worker'ın yedek taraması). Atama, kapasite, havuz ve engel kuralları aynen çalışır.
 - Production'da (`NODE_ENV=production`) `REDIS_URL` zorunludur; boşsa servis açılışta hata verip durur. Sessizce Redis'siz çalışmak yeniden atamayı bozardı.
@@ -201,6 +201,16 @@ Kabul · 2026-12-01
 - **Olay kaybı kabul edilir, veri kaybı edilmez.** Olay sadece "değişti" sinyalidir (ADR-019). Kaçan olayın telafisi: istemci yeniden bağlanınca kanallarını tazeler; realtime Redis'e yeniden bağlanınca bütün kanallara sinyal yollar; yavaş istemci kapatılır ve yeniden bağlanınca tazeler. Böylece realtime'da kuyruk ya da kalıcı durum tutulmaz.
 - **Tek bağlantı:** tarayıcı bütün kanalları tek `EventSource` ile dinler (HTTP/1.1'de tarayıcı başına 6 bağlantı sınırı). Token sadece bağlanırken gerekir; bağlantı açıkken süresi dolsa da kesilmez, koparsa yeni token alınır.
 - **realtime sadece `contracts`'a bağlıdır:** veritabanına, core'a, domain'e dokunmaz (ESLint ile zorlanır). Her kopya `evt:*` desenine abone olur, kendi bağlantılarına filtreler.
-- **worker:** süre işi `jobId = assignmentId` ile tekildir; erken ya da tekrar gelen iş zararsızdır (core sadece hâlâ bekleyen ve süresi geçmiş atamayı kapatır). Yedek tarama BullMQ `upsertJobScheduler` ile kurulur: kaç kopya açılırsa açılsın tek zamanlayıcı olur.
-- **Geliştirmede Redis yoksa** worker ve realtime uyarıp çıkar, `pnpm dev` web ile devam eder (mock modu). Production'da Redis yoksa açılmazlar (ADR-035).
+- **worker:** süre işi `jobId = assignmentId` ile tekildir; erken ya da tekrar gelen iş zararsızdır (core sadece hâlâ bekleyen ve süresi geçmiş atamayı kapatır). Yedek tarama worker'ın kendi döngüsüdür (ADR-037).
+- **Geliştirmede veritabanı/Redis yoksa** (mock modu) worker ve realtime uyarıp çıkar, `pnpm dev` web ile devam eder.
 Gerekçe: Doğruluk Postgres'te (`SKIP LOCKED`, benzersiz index'ler), anlıklık Redis + SSE'de. İkincisi bozulursa sistem sadece biraz gecikir, yanlış veri göstermez. Ölçek: realtime ve worker durumsuz kopyalar olarak çoğaltılır (Caddy `least_conn`).
+
+## ADR-037 — Redis tek hata noktası değil: kesintide sistem doğru çalışır, sadece gecikir
+Kabul · 2026-12-01 · ADR-035'in yerine
+Redis hızlandırıcıdır (anlık yayın, tam zamanında süre işi). Doğruluk Postgres'tedir. Redis yoksa ya da düşerse:
+- **api:** commit edilmiş istek Redis'i beklemez. Yayın ve kuyruk bağlantısı komutları sıraya almaz (`enableOfflineQueue: false`), her yan etki en çok 1,5 sn beklenir. Bir hata olunca devre kesici 5 sn Redis'i hiç denemez, kesinti boyunca istekler gecikmesiz biter. Hata loglanır.
+- **worker:** yedek tarama BullMQ'da değil, worker'ın kendi döngüsünde (`SWEEP_INTERVAL_MS`, varsayılan 15 sn). Redis yokken yeniden atama en çok bu kadar gecikir. Birden fazla worker aynı anda tarasa da `SKIP LOCKED` sayesinde atama bir kez işlenir.
+- **realtime:** Redis'e yeniden bağlanınca bütün kanallara "değişti" yollar. realtime hiç yoksa istemci 15 sn'de bir tazeler (`event-source.ts`), bağlantı gelince tazeleme durur.
+- `REDIS_URL` production'da da isteğe bağlıdır; yoksa servisler uyarıp yukarıdaki yavaş yolla çalışır. realtime Redis'siz anlamsızdır, o kurulumda çalıştırılmaz.
+- Denendi (2026-12-01, gerçek Postgres + Redis): Redis kapalıyken ve donmuşken soru kaydedildi, istek beklemedi (devre kesiciden sonra 5-11 ms), worker 5 sn aralıkla soruyu sıradaki lokale geçirdi, Redis gelince yeniden bağlandı.
+Gerekçe: Hocanın ölçek ve dayanıklılık beklentisi. Postgres de tek hata noktasıdır; ikisinin yedekli kurulumu yayın önerisi olarak rapora yazılır (`architecture.md` → Yayın önerisi), proje kapsamında kurulmaz.

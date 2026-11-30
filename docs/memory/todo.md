@@ -93,7 +93,8 @@ Bağımlılıklar:
 - [x] `packages/core/assignments.ts`: `assignNext` (`SKIP LOCKED`), `closeAndReassign`, `declineAssignment`, `sweepExpired` + gerçek Postgres testleri (yarışlar dahil)
 - [x] Sözleşme: açık havuz (ADR-027) ve engelleme (ADR-028) + mock uygulaması ve testleri
 - [x] `apps/worker`: `assignment-deadline`, `sweep-expired`, düzgün kapanış (2026-12-01)
-- [ ] worker: `refresh-stats` job'ı (Fatih'in `local_stats` görünümü gelince, `jobs/maintenance.ts`'e)
+- [x] Redis tek hata noktası olmaktan çıkarıldı (ADR-037, 2026-12-01)
+- [ ] worker: `refresh-stats` (Fatih'in `local_stats` görünümü gelince; yedek tarama gibi kendi döngüsünde, `pg_try_advisory_lock` ile tek kopyada)
 - [x] `apps/realtime`: `GET /events`, JWT doğrulama (`jose`), kanal yetkisi, hub, Redis aboneliği, heartbeat (2026-12-01)
 - [x] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan (2026-12-01)
 - [ ] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile uçtan uca senaryo
@@ -103,9 +104,8 @@ Bağımlılıklar:
 - [ ] Code review: Fatih'in `feat/backend` dalı
 - [x] `docker-compose.yml`'a S3 uyumlu depo (SeaweedFS) + `lokale-avatars` kovası, `.env.example`'a `S3_*` ve `AVATAR_PUBLIC_BASE_URL` (2026-11-30)
 - [x] Redis'siz mod kararı (ADR-035)
-- [ ] ADR-035'i kodda zorla: production'da `REDIS_URL` boşsa açılışta hata (`feat/backend` merge edildikten sonra, `attachCore` orada)
 - [ ] Şema: `answers.edited_at` migration'ı (`feat/backend` merge edildikten sonra, `0001` numarası çakışmasın diye)
-- [ ] Rapor: SDD mimari bölümü
+- [ ] Rapor: SDD mimari bölümü (kesintide davranış tablosu ve yayın önerisi: yedekli Postgres + yedekli Redis, `architecture.md`)
 
 ### Fatih — veritabanı, api, auth
 - [ ] `packages/db`: `seed.ts` (mock seed'in aynısı), `auth-schema.ts` (Better Auth tabloları; `user` modeli `users` tablosuna eşlenir), `local-stats.ts` (materialized view). Şema Mali'de, değişiklik için `generate` ile yeni migration.
@@ -120,6 +120,7 @@ Bağımlılıklar:
 - [ ] Postgres full-text search ile `findSimilar` (Türkçe sözlük)
 - [ ] ADR-033/034: `updateAnswer` (`PATCH /api/answers/:id`, `editedAt`), `updateSettings` ad/renk, `POST`/`DELETE /api/me/avatar` (sharp ile webp'ye yeniden kodla, S3'e yaz, eski nesneyi commit sonrası sil)
 - [ ] `http-repository.ts` → `subscribe`: `createRealtimeClient({ fetchToken: () => POST ROUTES.realtimeToken })` (`event-source.ts` hazır); oturum kapanınca `close()`
+- [ ] ADR-037: `apps/api/src/index.ts` → production'da `REDIS_URL` zorunluluğunu kaldır; `attachCore`'u `main`'deki `createCore`'un Redis'siz yoluyla birleştir (`redisUrl` artık isteğe bağlı, rebase'de `create-core.ts` çakışacak)
 - [ ] api: `listen` adresi ortamdan gelsin (`API_HOST`, konteynerde `0.0.0.0`; Caddy başka konteynerden bağlanır)
 - [ ] api `dev` script'i: `node --watch` + `--env-file-if-exists` `.env` yoksa çöküyor; worker/realtime gibi `tsx watch --clear-screen=false --env-file-if-exists=../../.env src/index.ts`
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)

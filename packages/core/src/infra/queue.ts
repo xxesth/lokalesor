@@ -6,9 +6,8 @@ import type { DeadlineJob } from "../context";
 export const QUEUES = {
   /** iş verisi: AssignmentDeadlineData; jobId = assignmentId (aynı atama için ikinci iş eklenmez) */
   assignmentDeadline: "assignment-deadline",
-  /** tekrarlayan: sweep-expired (dakikada bir), refresh-stats (5 dk'da bir) */
-  maintenance: "maintenance",
 } as const;
+// Yedek tarama BullMQ'da değil: worker'ın kendi döngüsü, Redis düşse de çalışır (ADR-037).
 
 export interface AssignmentDeadlineData {
   assignmentId: string;

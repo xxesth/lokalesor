@@ -173,6 +173,21 @@ With the default demo profiles, Efe is the only local registered in Ankara and c
 3. Execute `POST /api/pool/{questionId}/answer` with the copied ID and `{"text":"Try the stalls near the market.","templateId":null,"archive":false}`. Expect `201`. The question leaves the pool and appears under `answeredToday` in the inbox. `capacity.used` stays the same.
 4. Repeat the answer request to the same question. Expect `409 QUESTION_CLOSED`.
 
+### Report and block a user in Swagger
+
+Sign in as Efe. Execute `POST /api/reports` with the body below. Expect `204`. Sending the same report again gives `204` and keeps one report.
+
+```json
+{
+  "targetType": "user",
+  "targetId": "mert",
+  "reason": "spam",
+  "description": "Demo report."
+}
+```
+
+Execute `POST /api/me/blocks` with `{"userId":"mert"}`, then check `GET /api/me/blocks` for Mert. Future matches and open-pool visibility respect the block in both directions. Execute `DELETE /api/me/blocks/{userId}` with `mert` to unblock him. Reporting and blocking are separate requests, so a failed block leaves the report recorded.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

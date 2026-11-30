@@ -12,9 +12,11 @@ import { z } from "zod";
 import type { AuthOptions } from "@/auth";
 import { registerErrorHandlers } from "@/plugins/errors";
 import { registerAnswerRoutes } from "@/routes/answers";
+import { registerBlockRoutes } from "@/routes/blocks";
 import { registerInboxRoutes } from "@/routes/inbox";
 import { registerPoolRoutes } from "@/routes/pool";
 import { registerQuestionRoutes } from "@/routes/questions";
+import { registerReportRoutes } from "@/routes/reports";
 import { registerSessionRoutes } from "@/routes/session";
 
 export function buildServer({ logger = true, auth, core }: { logger?: boolean; auth?: AuthOptions; core?: CoreOptions } = {}) {
@@ -44,6 +46,8 @@ export function buildServer({ logger = true, auth, core }: { logger?: boolean; a
       registerInboxRoutes(instance, attached.ctx, sessionReader);
       registerAnswerRoutes(instance, attached.ctx, sessionReader);
       registerPoolRoutes(instance, attached.ctx, sessionReader);
+      registerBlockRoutes(instance, attached.ctx, sessionReader);
+      registerReportRoutes(instance, attached.ctx, sessionReader);
     });
   }
 

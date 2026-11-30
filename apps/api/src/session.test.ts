@@ -1,6 +1,6 @@
 import type { Answer, InboxView, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
-import { createDb, questions, runMigrations } from "@lokale/db";
+import { createDb, questions, reports, runMigrations } from "@lokale/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "@/server";
@@ -225,6 +225,43 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       for (const headers of [first, other, owner]) {
         await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
       }
+    }
+  });
+
+  it("keeps reporting and block retries safe through the authenticated API", async () => {
+    const owner = await signin("efe");
+    const description = `Report integration test ${newId()}`;
+    const payload = { targetType: "user", targetId: "mert", reason: "spam", description };
+    try {
+      expect((await app.inject({ method: "POST", url: "/api/reports", payload })).statusCode).toBe(401);
+      for (let i = 0; i < 2; i++) {
+        const response = await app.inject({ method: "POST", url: "/api/reports", headers: owner, payload });
+        expect(response.statusCode).toBe(204);
+        expect(response.body).toBe("");
+      }
+      const invalidBlock = await app.inject({ method: "POST", url: "/api/me/blocks", headers: owner, payload: { userId: "missing" } });
+      expect(invalidBlock.statusCode).toBe(404);
+      expect(await db.select().from(reports).where(eq(reports.description, description))).toHaveLength(1);
+
+      for (let i = 0; i < 2; i++) {
+        const blocked = await app.inject({ method: "POST", url: "/api/me/blocks", headers: owner, payload: { userId: "mert" } });
+        expect(blocked.statusCode).toBe(204);
+      }
+      const list = await app.inject({ url: "/api/me/blocks", headers: owner });
+      expect(list.statusCode).toBe(200);
+      expect(list.json().filter(({ user }: { user: { id: string } }) => user.id === "mert")).toHaveLength(1);
+      for (let i = 0; i < 2; i++) {
+        expect((await app.inject({ method: "DELETE", url: "/api/me/blocks/mert", headers: owner })).statusCode).toBe(204);
+      }
+      expect((await app.inject({ url: "/api/me/blocks", headers: owner })).json()).toEqual([]);
+
+      const spec = await app.inject("/api/docs/json");
+      expect(spec.statusCode).toBe(200);
+      expect(spec.json().paths["/api/reports"].post.responses["204"]).not.toHaveProperty("content");
+    } finally {
+      await db.delete(reports).where(eq(reports.description, description));
+      await app.inject({ method: "DELETE", url: "/api/me/blocks/mert", headers: owner });
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
     }
   });
 });

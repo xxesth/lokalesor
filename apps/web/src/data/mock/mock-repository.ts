@@ -2,7 +2,10 @@
 // @lokale/domain fonksiyonlarıyla yapar. Mock hile yapmaz: async, ID/zaman burada üretilir,
 // hatalar RepoError olarak fırlatılır (ADR-003).
 import {
+  AVATAR_MAX_BYTES,
+  AVATAR_MIME_TYPES,
   RepoError,
+  answerPatch,
   askQuestionInput,
   blockUserInput,
   channel,
@@ -418,6 +421,7 @@ export const mockRepository: Repository = {
         templateId: data.templateId,
         archived: data.archive,
         createdAt: now,
+        editedAt: null,
       };
       s.answers.push(answer);
       a.status = "answered";
@@ -463,14 +467,20 @@ export const mockRepository: Repository = {
       });
   },
 
-  async setArchived(answerId, archived) {
+  async updateAnswer(answerId, patch) {
     const me = currentUser();
-    await store().transact((s, _now, touch) => {
+    const data = parse(answerPatch, patch);
+    return store().transact((s, now, touch) => {
       const a = s.answers.find((x) => x.id === answerId);
       if (!a) throw new RepoError("NOT_FOUND");
       if (a.localId !== me.id) throw new RepoError("FORBIDDEN");
-      a.archived = archived;
+      if (data.archived !== undefined) a.archived = data.archived;
+      if (data.text !== undefined && data.text !== a.text) {
+        a.text = data.text;
+        a.editedAt = now;
+      }
       touch(channel.question(a.questionId));
+      return { ...a };
     });
   },
 
@@ -508,6 +518,7 @@ export const mockRepository: Repository = {
         templateId: data.templateId,
         archived: data.archive,
         createdAt: now,
+        editedAt: null,
       };
       s.answers.push(answer);
       q.status = "answered";
@@ -560,8 +571,33 @@ export const mockRepository: Repository = {
       if (data.dailyLimit !== undefined) u.dailyLimit = data.dailyLimit;
       if (data.homeDistrict !== undefined) u.homeDistrict = data.homeDistrict;
       if (data.interests !== undefined) u.interests = data.interests;
+      if (data.name !== undefined) u.name = data.name;
+      if (data.color !== undefined) u.color = data.color;
       touch(channel.inbox(me.id));
       return { ...u };
+    });
+  },
+
+  async uploadAvatar(file) {
+    const me = currentUser();
+    if (!(AVATAR_MIME_TYPES as readonly string[]).includes(file.type)) {
+      throw new RepoError("VALIDATION", "Sadece JPEG, PNG ya da WebP yükleyebilirsin.");
+    }
+    if (file.size > AVATAR_MAX_BYTES) throw new RepoError("VALIDATION", "Fotoğraf en çok 1 MB olabilir.");
+    // Mock'ta data URL yeter; sunucu EXIF'i siler ve nesne deposuna yazar (ADR-034).
+    const avatarUrl = await readAsDataUrl(file);
+    await store().transact((s, _now, touch) => {
+      userById(s, me.id).avatarUrl = avatarUrl;
+      touch(channel.inbox(me.id));
+    });
+    return { avatarUrl };
+  },
+
+  async removeAvatar() {
+    const me = currentUser();
+    await store().transact((s, _now, touch) => {
+      userById(s, me.id).avatarUrl = null;
+      touch(channel.inbox(me.id));
     });
   },
 
@@ -663,4 +699,13 @@ export async function runExpireDue(): Promise<void> {
   const now = store().now();
   if (!s.assignments.some((a) => isExpired(a, now))) return;
   await store().transact((st, n, touch) => expireDue(st, n, touch));
+}
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(new RepoError("VALIDATION", "Dosya okunamadı."));
+    r.readAsDataURL(file);
+  });
 }

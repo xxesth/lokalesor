@@ -172,3 +172,17 @@ Kabul · 2026-11-29 · Ökkeş
 - Testler sadece kullanıcıya görünen şeyle konuşur (rol, etiket, metin); `/dev` paneline dayanmaz, böylece yayındaki adreste de çalışabilir. Tek istisna: "cevap yazarken süre dolar" testi zamanı `/dev` ile ileri sarar; `E2E_BASE_URL` verilince atlanır (`E2E_DEV_PANEL=1` ile zorlanır).
 - `.local-e2e/` yerel ekran görüntüsü ve sunum betikleri olarak kalır; kalıcı kontroller `e2e/`'ye taşınır.
 Gerekçe: Playwright çoklu sekme/bağlam, otomatik bekleme ve hata izini (trace) hazır veriyor; Puppeteer'a göre test yazmak daha kısa. CI'a eklemek Mali'nin CI işinde (`todo.md`).
+
+## ADR-033 — Profil ve cevap düzenleme
+Kabul · 2026-11-30
+- `PATCH /api/me/settings` ad (2-60) ve kişi rengini de alır. Geçmiş otomatik mesaj ve bildirim metinleri eski adla kalır: metinler yazıldığı anın kaydıdır, geriye dönük güncellenmez.
+- `setArchived` yerine `updateAnswer(answerId, { archived?, text? })`, aynı `PATCH /api/answers/:id`. Sadece cevabı yazan lokal düzenler. Metin değişirse `answers.edited_at` dolar, arayüz "düzenlendi" gösterir. Turist cevabın sonradan değiştiğini böylece görür.
+- Gerçek bir değişiklik yoksa (`text` aynıysa) `editedAt` değişmez.
+
+## ADR-034 — Avatar: S3 uyumlu nesne deposu (geliştirmede MinIO)
+Kabul · 2026-11-30
+- `POST /api/me/avatar` (multipart, en çok 1 MB, jpeg/png/webp) ve `DELETE /api/me/avatar`. Fotoğraf isteğe bağlı, yoksa baş harfli avatar.
+- api dosyayı sunucuda yeniden kodlar (sharp: 256×256 webp). Bu adım EXIF ve konum verisini de siler (Rule #12). Ham dosya hiçbir yere yazılmaz.
+- Nesne anahtarı tahmin edilemez: `avatars/{userId}/{uuid}.webp`. `users.image` tam URL'i tutar (`AVATAR_PUBLIC_BASE_URL` + anahtar). Eski nesne commit'ten sonra silinir; silme hatası loglanır, yükleme başarısız sayılmaz.
+- Geliştirmede docker-compose'da MinIO, yayında herhangi bir S3 uyumlu servis. Kova herkese okunur, yazma sadece api'nin anahtarıyla.
+Gerekçe: api durumsuz kalır ve yatay ölçeklenir. Yerel diske yazmak birden fazla api örneğinde çalışmazdı. Görseller veritabanına ve api'ye yük bindirmeden doğrudan depodan (ya da önündeki CDN'den) sunulur.

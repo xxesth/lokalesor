@@ -184,10 +184,10 @@ export async function closeAndReassign(ctx: CoreContext, assignmentId: Id, reaso
 export async function declineAssignment(ctx: CoreContext, actorId: Id, assignmentId: Id): Promise<void> {
   await withTx(ctx, async (tx) => {
     const [row] = await tx.db.select().from(assignments).where(eq(assignments.id, assignmentId)).for("update");
-    if (!row) throw new RepoError("NOT_FOUND", "Atama bulunamadı.");
+    if (!row) throw new RepoError("NOT_FOUND", "Assignment not found.");
     const a = toAssignment(row);
-    if (a.localId !== actorId) throw new RepoError("FORBIDDEN", "Bu soru sana atanmamış.");
-    if (a.status !== "pending") throw new RepoError("ASSIGNMENT_CLOSED", "Bu soru artık sende değil.");
+    if (a.localId !== actorId) throw new RepoError("FORBIDDEN", "This question is assigned to another local.");
+    if (a.status !== "pending") throw new RepoError("ASSIGNMENT_CLOSED", "This assignment is closed.");
     await closeLocked(tx, a, "declined");
   });
 }

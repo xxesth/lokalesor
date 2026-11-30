@@ -237,6 +237,58 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     }
   });
 
+  it("reassigns a declined question or sends it to the pool when no other local qualifies", async () => {
+    const path = (id: string) => `/api/assignments/${id}/decline`;
+    const owner = await signin("fatih");
+    const locals: Awaited<ReturnType<typeof signin>>[] = [];
+    const createdIds: string[] = [];
+    try {
+      expect((await app.inject({ method: "POST", url: path("missing") })).statusCode).toBe(401);
+      expect((await app.inject({ method: "POST", url: path("missing"), headers: owner })).statusCode).toBe(404);
+
+      for (const city of ["istanbul", "ankara"]) {
+        const created = await app.inject({
+          method: "POST", url: "/api/questions", headers: owner,
+          payload: { city, district: null, topic: "local_food", budget: "low", text: "Where can I get an affordable dinner?" },
+        });
+        expect(created.statusCode).toBe(201);
+        const { question, currentAssignment } = created.json<QuestionSummary>();
+        createdIds.push(question.id);
+        if (!currentAssignment) throw new Error(`Expected an assignment in ${city}.`);
+        const local = await signin(currentAssignment.localId);
+        locals.push(local);
+        const url = path(currentAssignment.id);
+        expect((await app.inject({ method: "POST", url, headers: owner })).statusCode).toBe(403);
+
+        const results = await Promise.all([1, 2].map(() => app.inject({ method: "POST", url, headers: local })));
+        expect(results.map(({ statusCode }) => statusCode).sort()).toEqual([204, 409]);
+        expect(results.find(({ statusCode }) => statusCode === 204)?.body).toBe("");
+        expect(results.find(({ statusCode }) => statusCode === 409)?.json()).toMatchObject({ code: "ASSIGNMENT_CLOSED" });
+
+        const inbox = await app.inject({ url: "/api/inbox", headers: local });
+        expect(inbox.json<InboxView>().pending.some(({ assignment }) => assignment.id === currentAssignment.id)).toBe(false);
+        const thread = (await app.inject({ url: `/api/questions/${question.id}`, headers: owner })).json<QuestionThread>();
+        expect(thread.assignments[0]).toMatchObject({ id: currentAssignment.id, status: "declined" });
+        if (city === "istanbul") {
+          expect(thread.question.status).toBe("assigned");
+          expect(thread.assignments).toHaveLength(2);
+          expect(thread.currentAssignment).toMatchObject({ attempt: 2, status: "pending" });
+          expect(thread.currentAssignment?.localId).not.toBe(currentAssignment.localId);
+        } else {
+          expect(thread.question.status).toBe("open_pool");
+          expect(thread.assignments).toHaveLength(1);
+          expect(thread.currentAssignment).toBeNull();
+        }
+      }
+
+      const openapi = (await app.inject("/api/docs/json")).json();
+      expect(openapi.paths[path("{id}")].post.responses["204"]).not.toHaveProperty("content");
+    } finally {
+      for (const id of createdIds) await db.delete(questions).where(eq(questions.id, id));
+      for (const headers of [owner, ...locals]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    }
+  });
+
   it("lists private notifications and marks only the signed-in user's selected or all notifications read", async () => {
     const questionId = newId();
     const listPath = "/api/notifications";

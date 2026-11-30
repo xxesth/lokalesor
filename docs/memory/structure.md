@@ -223,6 +223,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/questions.ts` | Authenticated question creation, listing, and detail |
 | `routes/inbox.ts` | The signed-in local's inbox |
 | `routes/answers.ts` | Submits answers for an assigned local |
+| `routes/assignments.ts` | Lets the assigned local decline a pending assignment |
 | `routes/pool.ts` | Lists and answers eligible open-pool questions |
 | `routes/blocks.ts` | Lists, creates, and removes blocks for the current user |
 | `routes/reports.ts` | Records user and answer reports |

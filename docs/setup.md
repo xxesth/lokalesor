@@ -164,6 +164,12 @@ After submitting a question as Efe, copy `question.id` and `currentAssignment.lo
 }
 ```
 
+### Decline an assigned question in Swagger
+
+Submit a new question and sign in as the assigned local. In `POST /api/assignments/{id}/decline`, use the `assignment.id` from `GET /api/inbox`. Expect `204` and check that the assignment is gone from your pending inbox.
+
+Sign in again as the tourist who asked the question and run `GET /api/questions/{id}` with the question ID. The first assignment should show `declined`. Expect a new assignment if another local is eligible and the attempt limit allows it, or `open_pool` otherwise.
+
 ### Answer from the open pool in Swagger
 
 With the default demo profiles, Efe is the only local registered in Ankara and can receive two assignments per day.

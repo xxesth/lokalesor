@@ -1,6 +1,6 @@
 import {
   ASSIGNMENT_STATUSES, BUDGETS, PERSON_COLORS, QUESTION_STATUSES, SYSTEM_MESSAGE_KINDS, TOPICS,
-  type Answer, type InboxView, type QuestionSummary, type QuestionThread,
+  type Answer, type InboxView, type PoolItem, type QuestionSummary, type QuestionThread,
 } from "@lokale/contracts";
 import { z } from "zod";
 
@@ -89,3 +89,10 @@ export const inboxResponse = z.object({
   answeredToday: z.array(z.object({ answer: answerResponse, question, touristName: z.string(), responseMinutes: z.number().int() })),
   capacity: z.object({ used: z.number().int(), limit: z.number().int() }),
 }) satisfies z.ZodType<InboxView>;
+
+export const poolItemResponse = z.object({
+  question,
+  touristName: z.string(),
+  touristColor: z.enum(PERSON_COLORS),
+  pooledAt: z.number().int(),
+}) satisfies z.ZodType<PoolItem>;

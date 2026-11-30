@@ -164,6 +164,15 @@ After submitting a question as Efe, copy `question.id` and `currentAssignment.lo
 }
 ```
 
+### Answer from the open pool in Swagger
+
+With the default demo profiles, Efe is the only local registered in Ankara and can receive two assignments per day.
+
+1. Sign in as Mert (`{"userId":"mert"}`). Use `POST /api/questions` with `"city":"ankara"` and `"district":null`. Repeat until the response shows `question.status: "open_pool"`. Copy that question's ID.
+2. Sign out, then sign in as Efe (`{"userId":"efe"}`). Execute `GET /api/pool` to find the question and `GET /api/inbox` to check `capacity.used`.
+3. Execute `POST /api/pool/{questionId}/answer` with the copied ID and `{"text":"Try the stalls near the market.","templateId":null,"archive":false}`. Expect `201`. The question leaves the pool and appears under `answeredToday` in the inbox. `capacity.used` stays the same.
+4. Repeat the answer request to the same question. Expect `409 QUESTION_CLOSED`.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

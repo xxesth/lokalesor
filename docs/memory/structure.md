@@ -83,6 +83,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `local-summary.ts` | Public local profile summary and the median response time used by matching and question lists |
 | `questions.test.ts` | PostgreSQL tests for questions, inbox, and concurrent answer submission |
 | `local-day.ts` | Local day boundary and today's assignment count for matching and inbox capacity |
+| `pool.ts` | Home-city pool visibility and first-come, first-served answers |
+| `pool.test.ts` | PostgreSQL tests for pool permissions, ordering, and concurrent answers |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
 | `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
 | `inbox.ts` | `getInbox` |
@@ -218,7 +220,8 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/questions.ts` | Authenticated question creation, listing, and detail |
 | `routes/inbox.ts` | The signed-in local's inbox |
 | `routes/answers.ts` | Submits answers for an assigned local |
-| `schemas/questions.ts` | OpenAPI response schemas for questions, inbox, and answers |
+| `routes/pool.ts` | Lists and answers eligible open-pool questions |
+| `schemas/questions.ts` | OpenAPI response schemas for questions, inbox, answers, and the open pool |
 | `session.test.ts` | Session integration tests using a separate PostgreSQL test database |
 | `seed-demo-users.ts` | Seeds demo profiles when local demo authentication is enabled |
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |

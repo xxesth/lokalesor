@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** worker, realtime, event-source, turbo dev + rewrite'lar, CI.
 
 ## Günlük
+- 2026-11-30 · Fatih (with Codex) · Added open-pool listing and first-come, first-served answers, including city and block checks. · Remaining: block management and the other business endpoints.
 - 2026-11-30 · Fatih (with Codex) · Added an optional local API deadline override for new assignments.
 - 2026-11-30 · Fatih (with Codex) · Added the local inbox, assigned answer submission, and the participant-only question thread. · Remaining: open-pool answers and the other business endpoints.
 - 2026-11-30 · Fatih (with Codex) · Added authenticated question creation, first assignment or open-pool placement, and owner-only question listing. · Remaining: question threads, answers, and the other business endpoints.

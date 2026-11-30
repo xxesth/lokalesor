@@ -1,5 +1,5 @@
-import type { Answer, InboxView, QuestionSummary, QuestionThread } from "@lokale/contracts";
-import { seedDemoUsers } from "@lokale/core";
+import type { Answer, InboxView, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
+import { newId, seedDemoUsers } from "@lokale/core";
 import { createDb, questions, runMigrations } from "@lokale/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -16,6 +16,14 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     auth: { db, baseURL, secret, demo: true, production: false },
     core: { reassignAfterMinutes: 10 },
   });
+
+  async function signin(userId: string) {
+    const response = await app.inject({ method: "POST", url: "/api/auth/demo/sign-in", payload: { userId } });
+    expect(response.statusCode).toBe(200);
+    const token = response.cookies.find(({ name }) => name.endsWith(".session_token"));
+    if (!token) throw new Error("Expected a session cookie.");
+    return { cookie: `${token.name}=${encodeURIComponent(token.value)}`, origin: baseURL };
+  }
 
   beforeAll(async () => {
     await runMigrations(testUrl!);
@@ -117,13 +125,6 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     expect(anonymous.statusCode).toBe(401);
     expect((await app.inject("/api/questions/mine")).statusCode).toBe(401);
 
-    const signin = async (userId: string) => {
-      const response = await app.inject({ method: "POST", url: "/api/auth/demo/sign-in", payload: { userId } });
-      expect(response.statusCode).toBe(200);
-      const token = response.cookies.find(({ name }) => name.endsWith(".session_token"));
-      if (!token) throw new Error("Expected a session cookie.");
-      return { cookie: `${token.name}=${encodeURIComponent(token.value)}`, origin: baseURL };
-    };
     const owner = await signin("efe");
     const other = await signin("nevin");
     const outsider = await signin("fatih");
@@ -185,6 +186,45 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: other });
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: outsider });
       if (assigned) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: assigned });
+    }
+  });
+
+  it("lists an eligible pool question and returns 409 to the next local after an answer", async () => {
+    const questionId = newId();
+    const payload = { text: "Try the market near the pier.", templateId: null, archive: false };
+    const path = `/api/pool/${questionId}/answer`;
+    expect((await app.inject("/api/pool")).statusCode).toBe(401);
+    expect((await app.inject({ method: "POST", url: path, payload })).statusCode).toBe(401);
+
+    const first = await signin("mert");
+    const other = await signin("nevin");
+    const owner = await signin("efe");
+    try {
+      await db.insert(questions).values({
+        id: questionId, touristId: "efe", city: "istanbul", text: "Where can I find dinner tonight?",
+        topic: "local_food", budget: "low", status: "open_pool", pooledAt: new Date(),
+      });
+      const list = await app.inject({ url: "/api/pool", headers: first });
+      expect(list.statusCode).toBe(200);
+      expect(list.json<PoolItem[]>()).toContainEqual(expect.objectContaining({
+        question: expect.objectContaining({ id: questionId, status: "open_pool" }),
+      }));
+      const created = await app.inject({ method: "POST", url: path, headers: first, payload: { ...payload, questionId: "ignored" } });
+      expect(created.statusCode).toBe(201);
+      expect(created.json<Answer>()).toMatchObject({ questionId, localId: "mert" });
+
+      const late = await app.inject({ method: "POST", url: path, headers: other, payload });
+      expect(late.statusCode).toBe(409);
+      expect(late.json()).toMatchObject({ code: "QUESTION_CLOSED" });
+      const updated = await app.inject({ url: "/api/pool", headers: other });
+      expect(updated.json<PoolItem[]>().some(({ question }) => question.id === questionId)).toBe(false);
+      const thread = await app.inject({ url: `/api/questions/${questionId}`, headers: owner });
+      expect(thread.json<QuestionThread>()).toMatchObject({ question: { status: "answered" }, assignments: [] });
+    } finally {
+      await db.delete(questions).where(eq(questions.id, questionId));
+      for (const headers of [first, other, owner]) {
+        await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+      }
     }
   });
 });

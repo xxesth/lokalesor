@@ -6,6 +6,7 @@ export { toAssignment, toQuestion, toUser } from "./mappers";
 export { askQuestion, getQuestionThread, listMyQuestions } from "./questions";
 export { submitAnswer } from "./answers";
 export { getInbox } from "./inbox";
+export { answerFromPool, listOpenPool } from "./pool";
 export {
   DEMO_START_CITY, findDemoUser, findSessionUser, listDemoUsers, seedDemoUsers, updateSessionPreferences,
 } from "./sessions";

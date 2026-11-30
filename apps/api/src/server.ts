@@ -13,6 +13,7 @@ import type { AuthOptions } from "@/auth";
 import { registerErrorHandlers } from "@/plugins/errors";
 import { registerAnswerRoutes } from "@/routes/answers";
 import { registerInboxRoutes } from "@/routes/inbox";
+import { registerPoolRoutes } from "@/routes/pool";
 import { registerQuestionRoutes } from "@/routes/questions";
 import { registerSessionRoutes } from "@/routes/session";
 
@@ -42,6 +43,7 @@ export function buildServer({ logger = true, auth, core }: { logger?: boolean; a
       registerQuestionRoutes(instance, attached.ctx, sessionReader);
       registerInboxRoutes(instance, attached.ctx, sessionReader);
       registerAnswerRoutes(instance, attached.ctx, sessionReader);
+      registerPoolRoutes(instance, attached.ctx, sessionReader);
     });
   }
 

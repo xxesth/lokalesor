@@ -115,6 +115,7 @@ Bağımlılıklar:
 - [ ] `packages/core`: `questions.ts`, `answers.ts`, `inbox.ts`, `profiles.ts`, `notifications.ts`, `pool.ts` (`listOpenPool`, `answerFromPool`), `blocks.ts` (transaction'lar `withTx` ile; mesaj/bildirim için `writes.ts`; kurallar mock'taki karşılığıyla aynı)
 - [x] `askQuestion` and `listMyQuestions` in core and the corresponding authenticated REST endpoints.
 - [x] Question detail, the local inbox, and assigned answer submission in core and the REST API.
+- [x] Open-pool listing and first-come, first-served answer submission in core and the REST API.
 - [ ] `apps/api/routes/*` (⚠️ önce `progress.md` → "Backend'in birebir uyması gereken davranışlar" bölümünü oku): `contracts.md`'deki tüm REST uç noktaları + `POST /api/realtime/token`
 - [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
 - [x] `apps/web/src/data/http/http-auth.ts`: HTTP authentication adapter and browser session preview.

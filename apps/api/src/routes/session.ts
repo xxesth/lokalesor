@@ -16,7 +16,7 @@ export function registerSessionRoutes(instance: FastifyInstance, options: AuthOp
     reply.header("cache-control", "no-store");
     const origin = request.headers.origin;
     if (request.method !== "GET" && request.method !== "HEAD" && origin !== undefined && !trustedOrigins.includes(origin)) {
-      throw new RepoError("FORBIDDEN", "This request origin is not allowed.");
+      throw new RepoError("FORBIDDEN", "Bu adresten istek gönderemezsin.");
     }
   });
 
@@ -37,22 +37,22 @@ export function registerSessionRoutes(instance: FastifyInstance, options: AuthOp
     return reply.code(response.status).send(await response.text());
   }
 
-  app.get("/api/me/session", { schema: { description: "Gets the current session, if signed in." } },
+  app.get("/api/me/session", { schema: { description: "Giriş yaptıysan açık oturumunu getirir." } },
     async (request) => (await sessionReader.read(request))?.session ?? null);
   app.patch("/api/me/session", {
-    schema: { description: "Updates the current session's city or role.", body: sessionPatch },
+    schema: { description: "Açık oturumunun şehrini veya rolünü günceller.", body: sessionPatch },
   }, async (request) => {
     const { id, session } = await sessionReader.require(request);
     const preferences = await updateSessionPreferences(options.db, id, request.body);
     return { ...session, ...preferences };
   });
-  app.post("/api/auth/sign-out", { schema: { description: "Revokes the current session." } }, forwardAuthRequest);
+  app.post("/api/auth/sign-out", { schema: { description: "Açık oturumunu kapatır." } }, forwardAuthRequest);
 
   if (options.demo && !options.production) {
-    app.get("/api/auth/demo/users", { schema: { description: "Lists demo user profiles." } },
+    app.get("/api/auth/demo/users", { schema: { description: "Demo kullanıcı profillerini listeler." } },
       async () => listDemoUsers(options.db));
     app.post("/api/auth/demo/sign-in", {
-      schema: { description: "Signs in as a seeded demo user.", body: demoSignInBody },
+      schema: { description: "Hazır bir demo kullanıcısıyla oturum açar.", body: demoSignInBody },
     }, forwardAuthRequest);
   }
 

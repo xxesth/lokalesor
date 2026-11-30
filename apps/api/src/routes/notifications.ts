@@ -23,7 +23,7 @@ export function registerNotificationRoutes(instance: FastifyInstance, core: Core
     method: ROUTES.listNotifications.method,
     url: ROUTES.listNotifications.path,
     schema: {
-      description: "Lists the signed-in user's notifications, newest first.",
+      description: "Bildirimlerini en yeniden en eskiye listeler.",
       response: { 200: z.array(notification) },
     },
     async handler(request, reply) {
@@ -37,9 +37,9 @@ export function registerNotificationRoutes(instance: FastifyInstance, core: Core
     method: ROUTES.markNotificationsRead.method,
     url: ROUTES.markNotificationsRead.path,
     schema: {
-      description: "Marks the specified notifications as read. Send an empty object to mark all of your notifications as read.",
+      description: "Seçili bildirimleri okundu olarak işaretler. Tüm bildirimlerini işaretlemek için boş bir nesne gönder.",
       body: z.object({ ids: z.array(z.string().min(1)).optional() }),
-      response: { 204: z.null().describe("Notifications marked as read.") },
+      response: { 204: z.null().describe("Bildirimler okundu olarak işaretlendi.") },
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);

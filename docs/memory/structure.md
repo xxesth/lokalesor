@@ -56,7 +56,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `labels.ts` | `TOPIC_LABELS`, `BUDGET_LABELS`, şehir/semt adları (Türkçe görünen isimler) |
 | `countdown.ts` | `remaining()`, `isUrgent()` |
 | `role.ts` | `resolveRole(user, currentCity, override?)` |
-| `demo-people.ts` | Demo profiles shared by the mock and PostgreSQL user seed |
+| `demo-people.ts` | Mock ve PostgreSQL için ortak demo profilleri |
 | `matching.ts` | `filterEligible()`, `rankCandidates()`, `pickNextLocal()` |
 | `reassignment.ts` | `isExpired()`, `planNextStep()` → `reassign` / `open_pool` (süre dolması ve decline için ortak) |
 | `messages.ts` | Otomatik mesaj ve bildirim metinleri |
@@ -69,7 +69,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | Dosya | İçerik |
 |---|---|
 | `schema.ts` | Tablolar, enum'lar, kısmi index'ler, GIN index'leri, Türkçe `search_vector` (Mali) |
-| `auth-schema.ts` | Better Auth session, account, and verification tables |
+| `auth-schema.ts` | Better Auth oturum, hesap ve doğrulama tabloları |
 | `local-stats.ts` | (F2, Fatih) `local_stats` materialized view |
 | `client.ts` | `createDb(url)` → `{ db, pool }`; `Db`, `DbTx` tipleri |
 | `migrate.ts` | `runMigrations(url)`; `pnpm --filter @lokale/db migrate` |
@@ -79,23 +79,23 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ## `packages/core/src/`: sadece sunucu, web import edemez
 | Dosya | İçerik |
 |---|---|
-| `questions.ts` | Question creation, owner-only listing, and participant-only thread |
-| `local-summary.ts` | Public local profile summary and the median response time used by matching and question lists |
-| `questions.test.ts` | PostgreSQL tests for questions, inbox, and concurrent answer submission |
-| `local-day.ts` | Local day boundary and today's assignment count for matching and inbox capacity |
-| `pool.ts` | Home-city pool visibility and first-come, first-served answers |
-| `archive.ts` | Local answer history, archive status updates, similar answers, and paginated popularity rankings |
-| `pool.test.ts` | PostgreSQL tests for pool permissions, ordering, and concurrent answers |
-| `blocks.ts` | Lists and manages a user's blocks and invalidates affected city pools |
-| `reports.ts` | Validates report targets and records reports with duplicate protection |
-| `moderation.test.ts` | PostgreSQL tests for block visibility and concurrent report retries |
+| `questions.ts` | Soru oluşturma, kendi sorularını listeleme ve katılımcılara özel soru detayı |
+| `local-summary.ts` | Herkese açık lokal özeti ve eşleştirme ile soru listelerinde kullanılan medyan yanıt süresi |
+| `questions.test.ts` | Soru, gelen kutusu ve eşzamanlı cevap gönderimi için PostgreSQL testleri |
+| `local-day.ts` | Eşleştirme ve gelen kutusu kapasitesi için yerel gün sınırı ve bugünkü atama sayısı |
+| `pool.ts` | Yaşanılan şehrin açık havuzunu görme ve ilk cevabın kabul edilmesi |
+| `archive.ts` | Lokal cevap geçmişi, arşiv durumu, benzer cevaplar ve sayfalı popüler cevaplar |
+| `pool.test.ts` | Havuz yetkileri, sıralama ve eşzamanlı cevaplar için PostgreSQL testleri |
+| `blocks.ts` | Engellenenleri listeleme, engel yönetimi ve etkilenen şehir havuzlarını yenileme |
+| `reports.ts` | Şikâyet hedefini doğrulama ve tekrar kayıtları önleme |
+| `moderation.test.ts` | Engel görünürlüğü ve eşzamanlı şikâyet tekrarları için PostgreSQL testleri |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
-| `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
+| `answers.ts` | Cevap gönderme ve değerlendirme. Cevap düzenleme sözleşmesi `updateAnswer` (ADR-033). |
 | `inbox.ts` | `getInbox` |
-| `profiles.ts` | Reads local profiles and availability and saves account settings |
-| `local-stats.ts` | Reads rating counts and response rates used by profiles and the rating API |
-| `sessions.ts` | Session preference updates and demo profile queries and seeding |
-| `notifications.ts` | Lists a user's notifications newest first and marks selected or all notifications as read |
+| `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
+| `local-stats.ts` | Profiller ve değerlendirme API'si için oy sayıları ve yanıt oranları |
+| `sessions.ts` | Oturum tercihlerini değiştirme, demo profillerini ekleme ve sorgulama |
+| `notifications.ts` | Bildirimleri en yeniden en eskiye listeleme ve okundu işaretleme |
 | `infra/redis.ts` | Redis bağlantısı |
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
 | `infra/queue.ts` | `QUEUES`, `createDeadlineQueue`, `scheduleDeadlines` (jobId = assignmentId) |
@@ -144,7 +144,7 @@ apps/web/
 | Dosya | İçerik |
 |---|---|
 | `repository.ts` | **Sözleşme.** `Repository`, `AuthPort`, `DemoControls` arayüzleri |
-| `index.ts` | Data adapter entry points. `getAuth()` selects the mock or HTTP adapter based on `NEXT_PUBLIC_DATA_SOURCE`. |
+| `index.ts` | Veri adaptörlerine giriş. `getAuth()`, `NEXT_PUBLIC_DATA_SOURCE` değerine göre mock veya HTTP adaptörünü seçer. |
 | `source.ts` | Detects whether the web app is running in HTTP mode |
 | `query-keys.ts` | TanStack Query anahtarlarının hepsi |
 | `use-channel.ts` | `useChannel(channel, keysToInvalidate)` |
@@ -219,28 +219,28 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `index.ts` | API'yi `API_PORT` üzerinde başlatır |
 | `server.ts` | Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`) |
 | `server.test.ts` | Sağlık kontrolü, OpenAPI, doğrulama ve HTTP hata yanıtları |
-| `auth.ts` | Better Auth configuration and demo sign-in |
-| `plugins/session.ts` | Resolves the signed-in user from the session cookie |
-| `routes/session.ts` | Session reads and updates, demo account routes, and sign-out |
-| `routes/questions.ts` | Authenticated question creation, listing, and detail |
-| `routes/inbox.ts` | The signed-in local's inbox |
-| `routes/locals.ts` | Local profiles and city availability |
-| `routes/answers.ts` | Submits answers, saves ratings, and changes answer archive status |
-| `routes/archive.ts` | Lists the signed-in local's answers and serves archive discovery |
-| `routes/assignments.ts` | Lets the assigned local decline a pending assignment |
-| `routes/pool.ts` | Lists and answers eligible open-pool questions |
-| `routes/blocks.ts` | Lists, creates, and removes blocks for the current user |
-| `routes/reports.ts` | Records user and answer reports |
-| `routes/notifications.ts` | Lists and updates the signed-in user's notifications |
-| `routes/settings.ts` | Saves the signed-in user's daily limit, district, and interests |
-| `schemas/questions.ts` | OpenAPI response schemas for questions, inbox, answers, and the open pool |
-| `schemas/users.ts` | Shared user and local summary response schemas |
-| `schemas/archive.ts` | Shared archived-answer response schema |
-| `session.test.ts` | Session integration tests using a separate PostgreSQL test database |
-| `seed-demo-users.ts` | Seeds demo profiles when local demo authentication is enabled |
+| `auth.ts` | Better Auth yapılandırması ve demo girişi |
+| `plugins/session.ts` | Oturum açan kullanıcıyı oturum çerezinden bulur |
+| `routes/session.ts` | Oturum bilgisi, oturum tercihleri, demo hesapları ve çıkış |
+| `routes/questions.ts` | Oturum gerektiren soru oluşturma, listeleme ve detay uçları |
+| `routes/inbox.ts` | Oturum açan lokalin gelen kutusu |
+| `routes/locals.ts` | Lokal profilleri ve şehre göre müsait lokaller |
+| `routes/answers.ts` | Cevap gönderme, değerlendirme ve arşiv durumunu değiştirme |
+| `routes/archive.ts` | Oturum açan lokalin cevapları ve arşivde cevap keşfi |
+| `routes/assignments.ts` | Atanan lokalin bekleyen atamasını reddetmesi |
+| `routes/pool.ts` | Uygun açık havuz sorularını listeleme ve cevaplama |
+| `routes/blocks.ts` | Oturum açan kullanıcının engellerini listeleme, ekleme ve kaldırma |
+| `routes/reports.ts` | Kullanıcı ve cevap şikâyetlerini kaydetme |
+| `routes/notifications.ts` | Oturum açan kullanıcının bildirimlerini listeleme ve güncelleme |
+| `routes/settings.ts` | Oturum açan kullanıcının günlük limitini, semtini ve ilgi alanlarını kaydetme |
+| `schemas/questions.ts` | Soru, gelen kutusu, cevap ve açık havuz için OpenAPI yanıt şemaları |
+| `schemas/users.ts` | Ortak kullanıcı ve lokal özeti yanıt şemaları |
+| `schemas/archive.ts` | Ortak arşiv cevabı yanıt şeması |
+| `session.test.ts` | Ayrı PostgreSQL veritabanıyla çalışan oturum entegrasyon testleri |
+| `seed-demo-users.ts` | Yerel demo girişi açıksa demo profillerini ekler |
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |
 | `routes/questions.ts` · `answers.ts` · `inbox.ts` · `assignments.ts` · `locals.ts` · `archive.ts` · `notifications.ts` · `me.ts` · `reports.ts` | İnce handler: şema → `core` → cevap |
-| `routes/realtime-token.ts` | Issues short-lived connection tokens to signed-in users |
+| `routes/realtime-token.ts` | Oturum açan kullanıcıya kısa ömürlü anlık bağlantı belirteci verir |
 | `routes/dev.ts` | Sadece geliştirmede: sıfırla, `T` ayarı |
 
 ## `apps/realtime/src/` (F2) — SSE gateway
@@ -270,7 +270,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `TEST_DATABASE_URL` | core testleri | `postgres://lokale:lokale@localhost:5432/lokale_test` |
 | `REDIS_URL` | api, worker, realtime | `redis://localhost:6379` |
 | `LOKALE_CONFIG` | api, worker | `demo` (T = 3 dk) / `default` (T = 30 dk) |
-| `LOKALE_REASSIGN_AFTER_MINUTES` | API development | Optional deadline override in minutes for new assignments |
+| `LOKALE_REASSIGN_AFTER_MINUTES` | Yerel API | Yeni atamaların süresini dakika cinsinden değiştiren isteğe bağlı ayar |
 | `LOKALE_TZ` | api, worker | `Europe/Istanbul` ("bugün" sınırı) |
 | `BETTER_AUTH_SECRET` | api | — |
 | `REALTIME_TOKEN_SECRET` | api, realtime | — |

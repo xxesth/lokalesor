@@ -26,7 +26,7 @@ export function registerLocalRoutes(instance: FastifyInstance, core: CoreContext
     method: ROUTES.listAvailableLocals.method,
     url: ROUTES.listAvailableLocals.path,
     schema: {
-      description: "Lists up to five locals with remaining daily capacity and a known median response time in the requested city.",
+      description: "Seçtiğin şehirde medyan yanıt süresi bilinen ve günlük kapasitesi kalan en fazla beş lokali listeler.",
       querystring: z.object({ city: z.string().min(1) }),
       response: { 200: z.array(localSummary) },
     },
@@ -40,7 +40,7 @@ export function registerLocalRoutes(instance: FastifyInstance, core: CoreContext
     method: ROUTES.getLocalProfile.method,
     url: ROUTES.getLocalProfile.path,
     schema: {
-      description: "Reads a local's profile, response statistics, and recent archived answers.",
+      description: "Lokalin profilini, yanıt istatistiklerini ve son arşiv cevaplarını getirir.",
       params: z.object({ id: z.string().min(1) }),
       response: { 200: localProfile },
     },

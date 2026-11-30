@@ -17,7 +17,7 @@ export function getLocalProfile(ctx: CoreContext, localId: Id): Promise<LocalPro
     const since = new Date(tx.now - tx.cfg.statsWindowDays * DAY);
     const [row] = await tx.db.select({ user: users, median: medianForUserSince(since) })
       .from(users).where(eq(users.id, localId));
-    if (!row) throw new RepoError("NOT_FOUND", "Local not found.");
+    if (!row) throw new RepoError("NOT_FOUND", "Lokal bulunamadı.");
 
     const medianResponseMinutes = roundedMedian(row.median);
     const local = toLocalSummary(toUser(row.user), medianResponseMinutes);
@@ -57,7 +57,7 @@ export async function updateSettings(ctx: CoreContext, actorId: Id, patch: Setti
   const { dailyLimit, homeDistrict, interests } = patch;
   if (dailyLimit === undefined && homeDistrict === undefined && interests === undefined) {
     const user = await findSessionUser(ctx.db, actorId);
-    if (!user) throw new RepoError("UNAUTHENTICATED", "Sign in to continue.");
+    if (!user) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
     return user;
   }
 
@@ -65,7 +65,7 @@ export async function updateSettings(ctx: CoreContext, actorId: Id, patch: Setti
     const [updated] = await tx.db.update(users).set({
       dailyLimit, homeDistrict, interests, updatedAt: new Date(tx.now),
     }).where(eq(users.id, actorId)).returning();
-    if (!updated) throw new RepoError("UNAUTHENTICATED", "Sign in to continue.");
+    if (!updated) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
     tx.publish(channel.inbox(actorId));
     return toUser(updated);
   });

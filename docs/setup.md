@@ -32,15 +32,15 @@ pnpm --filter @lokale/db migrate      # tabloları oluşturur
 - `@lokale/core` testleri `TEST_DATABASE_URL`'deki veritabanını her çalıştırmada sıfırlar. Postgres açık değilse bu testler atlanır, yani docker'sız da `pnpm test` çalışır.
 - Şemayı değiştirdiysen: `pnpm --filter @lokale/db generate` (yeni migration) → `migrate`.
 
-### Test demo sign-in locally
+### Demo girişini yerelde dene
 
-Run these steps from the repository root on a branch that contains the auth migration. The walkthrough needs Node.js, pnpm, and PostgreSQL. Docker Compose provides the team's default PostgreSQL setup. The web app and Redis are optional for this check.
+Bu adımları kimlik doğrulama için gereken veritabanı geçişini içeren bir dalda, depo kökünden çalıştır. Node.js, pnpm ve PostgreSQL gerekir. Ekip varsayılan PostgreSQL kurulumu için Docker Compose kullanır. Bu denemede web uygulaması ve Redis isteğe bağlıdır.
 
-#### 1. Install packages and configure the API
+#### 1. Paketleri kur ve API'yi yapılandır
 
-Run `pnpm install --frozen-lockfile`. If PowerShell cannot find `pnpm` and Corepack is installed, use `corepack.cmd pnpm` in place of `pnpm` throughout this walkthrough.
+`pnpm install --frozen-lockfile` çalıştır. PowerShell `pnpm` komutunu bulamıyorsa ve Corepack kuruluysa bu rehberdeki komutlarda `pnpm` yerine `corepack.cmd pnpm` kullan.
 
-Create a root `.env` from `.env.example` if it does not already exist.
+Depo kökünde `.env` yoksa `.env.example` dosyasından oluştur.
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
@@ -50,26 +50,26 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 [ -f .env ] || cp .env.example .env
 ```
 
-Generate a local signing secret and copy the output.
+Yerel bir imzalama anahtarı üret ve çıktıyı kopyala.
 
 ```text
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Set these values in the root `.env`, replacing the secret placeholder with that output.
+Bu değerleri kökteki `.env` dosyasına yaz ve anahtar için komutun çıktısını kullan.
 
 ```dotenv
 DATABASE_URL=postgres://lokale:lokale@127.0.0.1:5432/lokale
 REDIS_URL=
 LOKALE_DEMO_AUTH=true
-BETTER_AUTH_SECRET=<generated secret>
+BETTER_AUTH_SECRET=<üretilen anahtar>
 BETTER_AUTH_URL=http://127.0.0.1:4000
 API_PORT=4000
 ```
 
-#### 2. Start PostgreSQL and the API
+#### 2. PostgreSQL'i ve API'yi başlat
 
-Start Docker, then run:
+Docker'ı başlat ve aşağıdaki komutları çalıştır.
 
 ```bash
 docker compose up -d --wait postgres
@@ -78,42 +78,42 @@ pnpm --filter @lokale/api seed:demo-users
 pnpm --filter @lokale/api dev
 ```
 
-If port `5432` is already in use, add `POSTGRES_PORT=55432` to `.env` and use `55432` in `DATABASE_URL`. Use the same port in `TEST_DATABASE_URL` if you also run the core integration suite. If you already have your own PostgreSQL instance, create a local development database and set `DATABASE_URL` to its connection string, then begin with the migration command.
+`5432` portu kullanımdaysa `.env` dosyasına `POSTGRES_PORT=55432` ekle ve `DATABASE_URL` içinde `55432` kullan. Çekirdek entegrasyon testlerini de çalıştıracaksan `TEST_DATABASE_URL` içinde aynı portu kullan. Bilgisayarında zaten bir PostgreSQL sunucusu varsa yerel geliştirme veritabanı oluştur, bağlantı adresini `DATABASE_URL` olarak ayarla ve `migrate` komutundan başla.
 
-Keep the API terminal running. When you finish, press `Ctrl+C` in that terminal and use `docker compose stop postgres` to stop the Compose database.
+API terminalini açık bırak. İşin bittiğinde bu terminalde `Ctrl+C` tuşlarına bas. Compose ile başlattığın veritabanını `docker compose stop postgres` komutuyla durdur.
 
-#### 3. Exercise the session in Swagger
+#### 3. Oturumu Swagger'da dene
 
-Open [Swagger](http://127.0.0.1:4000/api/docs). Keep the same hostname throughout the test so the browser sends the session cookie. For each row, expand the endpoint, click **Try it out**, enter the JSON body if shown, and click **Execute**.
+[Swagger'ı aç](http://127.0.0.1:4000/api/docs). Tarayıcının oturum çerezini göndermesi için deneme boyunca aynı adresi kullan. Her satır için uç noktayı aç, **Try it out** düğmesine tıkla, varsa JSON gövdesini gir ve **Execute** düğmesine tıkla.
 
-| Request | JSON body | Expected result |
+| İstek | JSON gövdesi | Beklenen sonuç |
 |---|---|---|
-| `GET /api/auth/demo/users` | — | `200` and a list of demo profiles, including Efe |
-| `GET /api/me/session` | — | `200` with `null` in a fresh browser session |
-| `POST /api/auth/demo/sign-in` | `{"userId":"efe"}` | `200` and Efe's profile. The browser stores the session cookie. |
-| `GET /api/me/session` | — | `200` and the same session |
-| `PATCH /api/me/session` | `{"roleOverride":"local"}` | `200` and `roleOverride: "local"` |
-| `PATCH /api/me/session` | `{"currentCity":"izmir"}` | `200`, `currentCity: "izmir"`, and `roleOverride: null` |
+| `GET /api/auth/demo/users` | — | `200` ve Efe'nin de yer aldığı demo profil listesi |
+| `GET /api/me/session` | — | `200` ve açık oturum yoksa `null` |
+| `POST /api/auth/demo/sign-in` | `{"userId":"efe"}` | `200` ve Efe'nin profili. Tarayıcı oturum çerezini kaydeder. |
+| `GET /api/me/session` | — | `200` ve aynı oturum |
+| `PATCH /api/me/session` | `{"roleOverride":"local"}` | `200` ve `roleOverride: "local"` |
+| `PATCH /api/me/session` | `{"currentCity":"izmir"}` | `200`, `currentCity: "izmir"` ve `roleOverride: null` |
 | `POST /api/auth/sign-out` | — | `200` |
-| `GET /api/me/session` | — | `200` with `null` again |
+| `GET /api/me/session` | — | `200` ve tekrar `null` |
 
-If Swagger has no demo endpoints, check `LOKALE_DEMO_AUTH` and `BETTER_AUTH_SECRET` in `.env`, then restart the API. Demo routes are available only outside production. Use separate browser profiles to test two accounts at once. Tabs in the same profile share the session cookie.
+Swagger'da demo uçları görünmüyorsa `.env` dosyasındaki `LOKALE_DEMO_AUTH` ve `BETTER_AUTH_SECRET` değerlerini kontrol et, ardından API'yi yeniden başlat. Demo uçları yalnızca üretim dışındaki ortamlarda açılır. İki hesabı aynı anda denemek için ayrı tarayıcı profilleri kullan. Aynı profildeki sekmeler oturum çerezini paylaşır.
 
-#### Try the web login
+#### Web üzerinden girişi dene
 
-Keep PostgreSQL and the API running. Create `apps/web/.env.local` if it does not exist, then set the value below. Git ignores this file, so each developer creates their own. Restart the web app with `pnpm --filter @lokale/web dev` from the repository root.
+PostgreSQL'i ve API'yi açık bırak. `apps/web/.env.local` dosyası yoksa oluştur ve aşağıdaki değeri ayarla. Git bu dosyayı izlemediği için her geliştirici kendi dosyasını oluşturur. Web uygulamasını depo kökünden `pnpm --filter @lokale/web dev` ile yeniden başlat.
 
 ```dotenv
 NEXT_PUBLIC_DATA_SOURCE=http
 ```
 
-Open [the demo login](http://127.0.0.1:3000/giris) and select Efe. The page shows the API session. Change the role override, then change the city to see it reset to **Automatic**. Reload to confirm that the session and city persist, then click **Sign out**.
+[Demo girişini aç](http://127.0.0.1:3000/giris) ve Efe'yi seç. Sayfada API oturumunu görürsün. Önce rolü, sonra şehri değiştir ve rol seçiminin **Otomatik** olarak sıfırlandığını kontrol et. Oturumun ve şehrin korunduğunu doğrulamak için sayfayı yenile, ardından **Çıkış yap** düğmesine tıkla.
 
-HTTP mode currently covers sign-in and session settings. Use `NEXT_PUBLIC_DATA_SOURCE=mock` for the full question-and-answer demo. The Next.js development proxy forwards auth requests to `http://127.0.0.1:4000` by default. If your API runs at another origin, set `LOKALE_API_ORIGIN` in `apps/web/.env.local`.
+HTTP modu şu anda giriş ve oturum ayarlarını kapsar. Soru-cevap demosunun tamamı için `NEXT_PUBLIC_DATA_SOURCE=mock` kullan. Next.js geliştirme sunucusu giriş isteklerini varsayılan olarak `http://127.0.0.1:4000` adresine yönlendirir. API başka bir adreste çalışıyorsa adresi `apps/web/.env.local` içinde `LOKALE_API_ORIGIN` olarak ayarla.
 
-#### Optional automated auth tests
+#### İsteğe bağlı otomatik oturum testleri
 
-Create a separate test database once with `docker compose exec -T postgres createdb -U lokale lokale_auth_test`. Run the auth suite with the test database URL in the same terminal.
+`docker compose exec -T postgres createdb -U lokale lokale_auth_test` ile bir defaya mahsus ayrı bir test veritabanı oluştur. Aynı terminalde test veritabanının bağlantı adresini kullanarak oturum testlerini çalıştır.
 
 ```powershell
 $env:AUTH_TEST_DATABASE_URL = 'postgres://lokale:lokale@127.0.0.1:5432/lokale_auth_test'
@@ -124,115 +124,115 @@ pnpm --filter @lokale/api test
 AUTH_TEST_DATABASE_URL=postgres://lokale:lokale@127.0.0.1:5432/lokale_auth_test pnpm --filter @lokale/api test
 ```
 
-Use your configured PostgreSQL port in that URL. The auth integration suite applies migrations and seeds its own profiles. The core integration suite uses the separate `TEST_DATABASE_URL` database.
+Bağlantı adresinde PostgreSQL için ayarladığın portu kullan. Oturum entegrasyon testleri veritabanı geçişlerini uygular ve kendi profillerini ekler. Çekirdek entegrasyon testleri `TEST_DATABASE_URL` ile belirtilen ayrı veritabanını kullanır.
 
-### Submit a question in Swagger
+### Swagger'da soru gönder
 
-Use the same PostgreSQL and API setup as demo sign-in. Sign in as Efe in [Swagger](http://127.0.0.1:4000/api/docs), then expand `POST /api/questions`, click **Try it out**, and submit:
+Demo girişi için kurduğun PostgreSQL ve API'yi kullan. [Swagger'da](http://127.0.0.1:4000/api/docs) Efe olarak giriş yap. `POST /api/questions` ucunu aç, **Try it out** düğmesine tıkla ve aşağıdaki gövdeyi gönder.
 
 ```json
 {
   "city": "istanbul",
   "district": "kadikoy",
-  "text": "Where can I find an affordable dinner in Kadikoy?",
+  "text": "Kadıköy'de uygun fiyatlı akşam yemeğini nerede yiyebilirim?",
   "topic": "local_food",
   "budget": "low"
 }
 ```
 
-Expect `201` and a question with status `assigned` and the local's assignment. If no local is available, expect `open_pool` and `currentAssignment: null`. Then execute `GET /api/questions/mine`. Your new question should appear first.
+`201` yanıtıyla birlikte sorunun `assigned` durumunu ve lokal atamasını görürsün. Uygun lokal yoksa soru `open_pool` durumunda döner ve `currentAssignment: null` olur. Ardından `GET /api/questions/mine` çalıştır. Yeni sorun listenin başında görünür.
 
-With `REDIS_URL=` left blank, the local API saves questions, assignments, and notifications in PostgreSQL. Set `REDIS_URL=redis://localhost:6379` when running Redis for realtime messages and queued deadlines. Automatic reassignment also requires the worker.
+`REDIS_URL=` boşken yerel API soruları, atamaları ve bildirimleri PostgreSQL'e kaydeder. Anlık mesajlar ve süre işlerini kuyruğa almak için Redis'i çalıştırırken `REDIS_URL=redis://localhost:6379` ayarını kullan. Otomatik yeniden atama için worker da çalışmalıdır.
 
-### Answer an assigned question in Swagger
+### Swagger'da atanmış bir soruyu cevapla
 
-The demo gives locals three minutes by default. For a longer local test, add `LOKALE_REASSIGN_AFTER_MINUTES=10` to the root `.env` and restart the API. The setting applies to new assignments.
+Demoda lokallerin varsayılan cevap süresi üç dakikadır. Yerelde daha uzun süreyle denemek için kökteki `.env` dosyasına `LOKALE_REASSIGN_AFTER_MINUTES=10` ekle ve API'yi yeniden başlat. Ayar yeni atamalar için geçerlidir.
 
-After submitting a question as Efe, copy `question.id` and `currentAssignment.localId` from the response. If the question went into the open pool, submit an Istanbul question when a local has capacity.
+Efe olarak soru gönderdikten sonra yanıttaki `question.id` ve `currentAssignment.localId` değerlerini kopyala. Soru açık havuza düştüyse bir lokalin kapasitesi olduğunda İstanbul için yeni bir soru gönder.
 
-1. Execute `POST /api/auth/sign-out`, then sign in again through `POST /api/auth/demo/sign-in` using the assigned local's ID as `userId`.
-2. Execute `GET /api/inbox`. Find Efe's question under `pending` and copy its `assignment.id`.
-3. Execute `POST /api/answers` with the body below before the assignment deadline. Expect `201`. The inbox should move the question from `pending` to `answeredToday`.
-4. Sign out and sign back in as Efe. Execute `GET /api/questions/{id}` with the question ID copied from the create response. Expect `question.status: "answered"` and an item with `type: "answer"`.
+1. `POST /api/auth/sign-out` ile çıkış yap. `POST /api/auth/demo/sign-in` isteğinde atanan lokalin kimliğini `userId` olarak kullanıp giriş yap.
+2. `GET /api/inbox` çalıştır. Efe'nin sorusunu `pending` altında bul ve `assignment.id` değerini kopyala.
+3. Atama süresi dolmadan `POST /api/answers` ile aşağıdaki gövdeyi gönder. `201` yanıtı gelir ve soru gelen kutusunda `pending` listesinden `answeredToday` listesine geçer.
+4. Çıkış yapıp tekrar Efe olarak giriş yap. Soru oluşturma yanıtından kopyaladığın kimlikle `GET /api/questions/{id}` çalıştır. `question.status: "answered"` ve `type: "answer"` olan bir öğe görürsün.
 
 ```json
 {
-  "assignmentId": "<assignment.id from the inbox>",
-  "text": "Try the market near the pier.",
+  "assignmentId": "<gelen kutusundaki assignment.id>",
+  "text": "İskelenin yakınındaki çarşıya bakabilirsin.",
   "templateId": null,
   "archive": false
 }
 ```
 
-### Decline an assigned question in Swagger
+### Swagger'da atanmış bir soruyu reddet
 
-Submit a new question and sign in as the assigned local. In `POST /api/assignments/{id}/decline`, use the `assignment.id` from `GET /api/inbox`. Expect `204` and check that the assignment is gone from your pending inbox.
+Yeni bir soru gönder ve atanan lokal olarak giriş yap. `GET /api/inbox` yanıtındaki `assignment.id` değerini `POST /api/assignments/{id}/decline` isteğinde kullan. `204` yanıtını ve atamanın bekleyenler listesinden kalktığını kontrol et.
 
-Sign in again as the tourist who asked the question and run `GET /api/questions/{id}` with the question ID. The first assignment should show `declined`. Expect a new assignment if another local is eligible and the attempt limit allows it, or `open_pool` otherwise.
+Soruyu soran turist olarak yeniden giriş yap ve soru kimliğiyle `GET /api/questions/{id}` çalıştır. İlk atama `declined` durumunda görünür. Başka bir uygun lokal varsa ve deneme sınırı dolmadıysa yeni atamayı görürsün. Aksi durumda soru `open_pool` durumuna geçer.
 
-### Answer from the open pool in Swagger
+### Swagger'da açık havuzdan cevap ver
 
-With the default demo profiles, Efe is the only local registered in Ankara and can receive two assignments per day.
+Varsayılan demo profillerinde Efe Ankara'da kayıtlı tek lokaldir ve günde iki atama alabilir.
 
-1. Sign in as Mert (`{"userId":"mert"}`). Use `POST /api/questions` with `"city":"ankara"` and `"district":null`. Repeat until the response shows `question.status: "open_pool"`. Copy that question's ID.
-2. Sign out, then sign in as Efe (`{"userId":"efe"}`). Execute `GET /api/pool` to find the question and `GET /api/inbox` to check `capacity.used`.
-3. Execute `POST /api/pool/{questionId}/answer` with the copied ID and `{"text":"Try the stalls near the market.","templateId":null,"archive":false}`. Expect `201`. The question leaves the pool and appears under `answeredToday` in the inbox. `capacity.used` stays the same.
-4. Repeat the answer request to the same question. Expect `409 QUESTION_CLOSED`.
+1. Mert olarak giriş yap (`{"userId":"mert"}`). `POST /api/questions` isteğinde `"city":"ankara"` ve `"district":null` kullan. Yanıtta `question.status: "open_pool"` görene kadar tekrarla ve o sorunun kimliğini kopyala.
+2. Çıkış yapıp Efe olarak giriş yap (`{"userId":"efe"}`). Soruyu bulmak için `GET /api/pool`, `capacity.used` değerini kontrol etmek için `GET /api/inbox` çalıştır.
+3. Kopyaladığın kimlikle `POST /api/pool/{questionId}/answer` isteğini gönder. Gövde olarak `{"text":"Pazarın yanındaki tezgâhlara bakabilirsin.","templateId":null,"archive":false}` kullan. `201` yanıtı gelir. Soru havuzdan çıkar ve gelen kutusunda `answeredToday` altında görünür. `capacity.used` aynı kalır.
+4. Aynı soruyu tekrar cevaplamayı dene. `409 QUESTION_CLOSED` yanıtı gelir.
 
-### Report and block a user in Swagger
+### Swagger'da bir kullanıcıyı şikâyet et ve engelle
 
-Sign in as Efe. Execute `POST /api/reports` with the body below. Expect `204`. Sending the same report again gives `204` and keeps one report.
+Efe olarak giriş yap. Aşağıdaki gövdeyle `POST /api/reports` isteğini gönder. `204` yanıtı gelir. Aynı şikâyeti tekrar gönderdiğinde yine `204` alırsın ve tek şikâyet kaydı kalır.
 
 ```json
 {
   "targetType": "user",
   "targetId": "mert",
   "reason": "spam",
-  "description": "Demo report."
+  "description": "Demo şikâyeti."
 }
 ```
 
-Execute `POST /api/me/blocks` with `{"userId":"mert"}`, then check `GET /api/me/blocks` for Mert. Future matches and open-pool visibility respect the block in both directions. Execute `DELETE /api/me/blocks/{userId}` with `mert` to unblock him. Reporting and blocking are separate requests, so a failed block leaves the report recorded.
+`POST /api/me/blocks` isteğini `{"userId":"mert"}` ile gönder ve `GET /api/me/blocks` listesinde Mert'i gör. Engel gelecekteki eşleşmeleri ve açık havuz görünürlüğünü iki yönde etkiler. Engeli kaldırmak için `DELETE /api/me/blocks/{userId}` isteğinde `mert` kullan. Şikâyet ve engelleme ayrı isteklerdir. Engelleme başarısız olursa şikâyet kaydı korunur.
 
-### Check notifications in Swagger
+### Swagger'da bildirimleri kontrol et
 
-Submit a question as Efe and answer it as the assigned local using the steps above. Sign back in as Efe and execute `GET /api/notifications`. Find the `answer_received` entry for your question and confirm that `read` is `false`.
+Yukarıdaki adımlarla Efe olarak soru gönder ve atanan lokal olarak cevapla. Tekrar Efe olarak giriş yap ve `GET /api/notifications` çalıştır. Soruna ait `answer_received` bildirimini bul ve `read` değerinin `false` olduğunu kontrol et.
 
-Copy the notification's `id` into `POST /api/notifications/read` as `{"ids":["<notification-id>"]}`. Expect `204`. Run the list again and check that the entry now has `read: true`. Send `{}` to mark all of your notifications as read.
+Bildirimdeki `id` değerini `{"ids":["<bildirim kimliği>"]}` biçiminde `POST /api/notifications/read` isteğine ekle. `204` yanıtından sonra listeyi yeniden getir ve bildirimin `read: true` olduğunu kontrol et. Tüm bildirimlerini okundu olarak işaretlemek için `{}` gönder.
 
-### Update your settings in Swagger
+### Swagger'da ayarlarını güncelle
 
-Sign in as Mert and run `GET /api/me/session` to see your current preferences. In `PATCH /api/me/settings`, send `{"dailyLimit":1,"homeDistrict":"moda","interests":["local_food"]}`. Expect `200` with the updated user. Run `GET /api/inbox` to verify that `capacity.limit` is now `1`.
+Mert olarak giriş yap ve mevcut tercihlerini görmek için `GET /api/me/session` çalıştır. `PATCH /api/me/settings` isteğinde `{"dailyLimit":1,"homeDistrict":"moda","interests":["local_food"]}` gönder. `200` yanıtında güncel kullanıcıyı görürsün. `GET /api/inbox` ile `capacity.limit` değerinin `1` olduğunu doğrula.
 
-Send only the fields you want to change. Use `"homeDistrict": null` to clear the district and `"interests": []` to clear interests. Use the preferences from the first request to restore the demo account when you finish.
+Yalnızca değiştirmek istediğin alanları gönder. Semti temizlemek için `"homeDistrict": null`, ilgi alanlarını temizlemek için `"interests": []` kullan. Deneme bitince ilk istekte gördüğün tercihleri tekrar göndererek demo hesabını eski ayarlarına döndür.
 
-### Manage your answer archive in Swagger
+### Swagger'da cevap arşivini yönet
 
-Answer a question as a local, then run `GET /api/me/archive` while signed in as that local. Find your answer and copy its `answer.id`. The list includes both archived and unarchived answers.
+Lokal olarak bir soruyu cevapla, ardından aynı oturumla `GET /api/me/archive` çalıştır. Cevabını bul ve `answer.id` değerini kopyala. Listede hem arşivdeki hem de arşiv dışındaki cevapların yer alır.
 
-Run `PATCH /api/answers/{id}` with the answer ID and `{"archived":true}`. Expect `204`, then refresh the list and check that `answer.archived` is `true`. Send `{"archived":false}` to remove the answer from the archive. Your answer stays in your list so you can add it back.
+Cevap kimliğiyle `PATCH /api/answers/{id}` çalıştır ve `{"archived":true}` gönder. `204` yanıtından sonra listeyi yenile ve `answer.archived` değerinin `true` olduğunu kontrol et. Cevabı arşivden çıkarmak için `{"archived":false}` gönder. Cevabın listende kalır ve istediğinde yeniden arşive ekleyebilirsin.
 
-### Rate an answer in Swagger
+### Swagger'da bir cevabı değerlendir
 
-After a local answers your question, sign in as the tourist who asked it. In `GET /api/questions/{id}`, find the answer and copy its `answer.id`. Run `POST /api/answers/{id}/rating` with the answer ID and `{"useful":true,"upToDate":null,"trustworthy":null}`.
+Bir lokal soruyu cevapladıktan sonra soruyu soran turist olarak giriş yap. `GET /api/questions/{id}` yanıtında cevabı bul ve `answer.id` değerini kopyala. Cevap kimliğiyle `POST /api/answers/{id}/rating` çalıştır ve `{"useful":true,"upToDate":null,"trustworthy":null}` gönder.
 
-Expect `200` with the saved rating and the updated `localScore`. Use `null` for any criterion you want to skip. A repeat submission returns `409 ALREADY_RATED`. The local receives an `answer_rated` notification when you mark the answer useful.
+`200` yanıtında kaydedilen değerlendirmeyi ve güncel `localScore` değerini görürsün. Boş bırakmak istediğin ölçüt için `null` kullan. Aynı cevabı tekrar değerlendirmeye çalışırsan `409 ALREADY_RATED` yanıtı gelir. Cevabı faydalı olarak işaretlediğinde lokal `answer_rated` bildirimi alır.
 
-### Check local profiles and availability in Swagger
+### Swagger'da lokal profilini ve müsait lokalleri gör
 
-Sign in as Efe and run `GET /api/locals/{id}` with `mert` as the ID. The profile shows response time, response rate, Local Score, and up to three recent archived answers. A stat is `null` until there is enough data to calculate it.
+Efe olarak giriş yap ve `mert` kimliğiyle `GET /api/locals/{id}` çalıştır. Profilde yanıt süresi, yanıt oranı, Lokal Skor ve arşivdeki son üç cevaba kadar sonuç görürsün. Hesaplanamayan istatistikler `null` döner.
 
-Run `GET /api/locals/available` with `city=istanbul`. The list shows up to five locals with a recorded median response time and remaining capacity for today, fastest first. If you only seeded the demo profiles, answer an assigned question to create response history. A local appears once they have both a recorded response time and a free assignment slot.
+`city=istanbul` ile `GET /api/locals/available` çalıştır. Liste, medyan yanıt süresi hesaplanabilen ve günlük kapasitesi kalan en fazla beş lokali en hızlıdan başlayarak gösterir. Veritabanında yalnızca demo profilleri varsa yanıt geçmişi oluşturmak için atanmış bir soruyu cevapla.
 
-### Discover archived answers in Swagger
+### Swagger'da arşivdeki cevapları keşfet
 
-Sign in and run `GET /api/questions/similar` with `city=istanbul` and Turkish question text. The API returns up to three matches from the archive. You can also filter by `topic`. If the database only has demo profiles, answer a matching question with `archive: true` first.
+Giriş yap ve `city=istanbul` ile Türkçe bir soru metni kullanarak `GET /api/questions/similar` çalıştır. API arşivden en fazla üç eşleşme getirir. `topic` ile konuya göre de filtreleyebilirsin. Veritabanında yalnızca demo profilleri varsa önce aramana uygun bir soruyu `archive: true` ile cevapla.
 
-Run `GET /api/archive/popular` with `city=istanbul` and optional `topic` and `budget`. Each page contains up to eight answers ranked by useful votes. To get the next page, use the returned `nextCursor` as `cursor` with the same filters.
+`city=istanbul` ile `GET /api/archive/popular` çalıştır. İstersen `topic` ve `budget` ile filtrele. Her sayfada faydalı oy sayısına göre sıralanmış en fazla sekiz cevap gelir. Sonraki sayfayı almak için aynı filtrelerle yanıtın `nextCursor` değerini `cursor` olarak gönder.
 
-### Request a realtime token in Swagger
+### Swagger'da anlık bağlantı belirteci al
 
-Set `REALTIME_TOKEN_SECRET` in the root `.env` to a signing key of at least 32 characters and restart the API. Sign in and execute `POST /api/realtime/token`. Expect `200` with `token` and `expiresAt` five minutes after issuance. The realtime service must use the same signing key. When no key is configured, the endpoint returns `503 REALTIME_UNAVAILABLE`.
+Kökteki `.env` dosyasında `REALTIME_TOKEN_SECRET` için en az 32 karakterlik bir imzalama anahtarı ayarla ve API'yi yeniden başlat. Giriş yap ve `POST /api/realtime/token` çalıştır. `200` yanıtında `token` ile birlikte belirtecin beş dakika sonra sona ereceği zamanı `expiresAt` alanında görürsün. Anlık güncelleme servisi de aynı anahtarı kullanmalıdır. Anahtar ayarlanmamışsa `503 REALTIME_UNAVAILABLE` yanıtı gelir.
 
 ## Komutlar
 | Komut | Ne yapar |

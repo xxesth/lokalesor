@@ -12,7 +12,7 @@ export function registerArchiveRoutes(instance: FastifyInstance, core: CoreConte
     method: ROUTES.listMyArchive.method,
     url: ROUTES.listMyArchive.path,
     schema: {
-      description: "Lists the signed-in user's answers, including their archive status, newest first.",
+      description: "Cevaplarını arşiv durumlarıyla birlikte en yeniden en eskiye listeler.",
       response: { 200: z.array(archivedAnswer) },
     },
     async handler(request) {
@@ -24,7 +24,7 @@ export function registerArchiveRoutes(instance: FastifyInstance, core: CoreConte
     method: ROUTES.findSimilarAnswers.method,
     url: ROUTES.findSimilarAnswers.path,
     schema: {
-      description: "Finds up to three archived answers with similar question text in the requested city.",
+      description: "Seçtiğin şehirde benzer sorulara verilmiş en fazla üç arşiv cevabı getirir.",
       querystring: similarQuery,
       response: { 200: z.array(archivedAnswer) },
     },
@@ -37,7 +37,7 @@ export function registerArchiveRoutes(instance: FastifyInstance, core: CoreConte
     method: ROUTES.listPopular.method,
     url: ROUTES.listPopular.path,
     schema: {
-      description: "Lists archived answers ranked by useful votes. Pass nextCursor to fetch the next page.",
+      description: "Arşivdeki cevapları faydalı oy sayısına göre sıralar. Sonraki sayfa için nextCursor değerini gönder.",
       querystring: popularQuery,
       response: { 200: z.object({ items: z.array(archivedAnswer), nextCursor: z.string().nullable() }) },
     },

@@ -34,7 +34,7 @@ describe("API server", () => {
   it("returns NOT_FOUND for an unknown route", async () => {
     const response = await app.inject("/api/missing");
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toMatchObject({ code: "NOT_FOUND", message: expect.any(String) });
+    expect(response.json()).toEqual({ code: "NOT_FOUND", message: "İstenen API adresi bulunamadı." });
   });
 
   it("preserves the RepoError code and message", async () => {
@@ -58,7 +58,7 @@ describe("API server", () => {
 
     const invalid = await app.inject({ method: "POST", url: "/test/echo", payload: { text: 42 } });
     expect(invalid.statusCode).toBe(400);
-    expect(invalid.json()).toMatchObject({ code: "VALIDATION", message: expect.any(String) });
+    expect(invalid.json()).toEqual({ code: "VALIDATION", message: "Gönderdiğin bilgiler geçersiz." });
   });
 
   it("returns HTTP 415 for an unsupported content type", async () => {
@@ -71,7 +71,7 @@ describe("API server", () => {
       payload: "<input />",
     });
     expect(response.statusCode).toBe(415);
-    expect(response.json()).toMatchObject({ code: "INVALID_REQUEST", message: expect.any(String) });
+    expect(response.json()).toEqual({ code: "INVALID_REQUEST", message: "İsteğin işlenemedi." });
   });
 
   it("omits internal error details from the response", async () => {
@@ -83,7 +83,7 @@ describe("API server", () => {
     expect(response.statusCode).toBe(500);
     expect(response.json()).toEqual({
       code: "INTERNAL_SERVER_ERROR",
-      message: "An unexpected error occurred.",
+      message: "Beklenmedik bir hata oluştu.",
     });
   });
 });

@@ -13,7 +13,7 @@ export function getInbox(ctx: CoreContext, actorId: Id): Promise<InboxView> {
     const [capacity] = await tx.db
       .select({ used: assignedTodayForUser(tx.now, tx.tz), limit: users.dailyLimit })
       .from(users).where(eq(users.id, actorId));
-    if (!capacity) throw new RepoError("UNAUTHENTICATED", "Sign in to continue.");
+    if (!capacity) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
 
     const pendingRows = await tx.db.select({
       assignment: assignments, question: questions, touristName: users.name, touristColor: users.color,

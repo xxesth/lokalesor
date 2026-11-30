@@ -74,8 +74,8 @@ export function getQuestionThread(ctx: CoreContext, actorId: Id, questionId: Id)
     const [row] = await tx.db.select({
       question: questions, name: users.name, color: users.color, canView: sql<boolean>`${participated}`,
     }).from(questions).innerJoin(users, eq(users.id, questions.touristId)).where(eq(questions.id, questionId));
-    if (!row) throw new RepoError("NOT_FOUND", "Question not found.");
-    if (!row.canView) throw new RepoError("FORBIDDEN", "You cannot view this question.");
+    if (!row) throw new RepoError("NOT_FOUND", "Soru bulunamadı.");
+    if (!row.canView) throw new RepoError("FORBIDDEN", "Bu soruyu göremezsin.");
 
     const since = new Date(tx.now - tx.cfg.statsWindowDays * DAY);
     const history = await tx.db.select({ assignment: assignments, local: users, median: medianForUserSince(since) })

@@ -11,7 +11,7 @@ export function registerInboxRoutes(instance: FastifyInstance, core: CoreContext
     method: ROUTES.getInbox.method,
     url: ROUTES.getInbox.path,
     schema: {
-      description: "Lists the signed-in user's pending assignments, answers today, and daily capacity.",
+      description: "Bekleyen atamalarını, bugün verdiğin cevapları ve günlük kapasiteni listeler.",
       response: { 200: inboxResponse },
     },
     async handler(request) {

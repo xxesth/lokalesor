@@ -19,7 +19,7 @@ export async function report(ctx: CoreContext, actorId: Id, input: ReportInput):
     const [target] = input.targetType === "user"
       ? await tx.db.select({ id: users.id }).from(users).where(eq(users.id, input.targetId))
       : await tx.db.select({ id: answers.id }).from(answers).where(eq(answers.id, input.targetId));
-    if (!target) throw new RepoError("NOT_FOUND", "Report target not found.");
+    if (!target) throw new RepoError("NOT_FOUND", "Şikâyet etmek istediğin kullanıcı veya cevap bulunamadı.");
 
     await tx.db.insert(reports).values({ id: newId(), reporterId: actorId, ...input, createdAt: new Date(tx.now) });
   });

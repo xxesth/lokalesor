@@ -19,11 +19,11 @@ function blockParticipants(tx: Tx, actorId: Id, userId: Id) {
 }
 
 export async function blockUser(ctx: CoreContext, actorId: Id, userId: Id): Promise<void> {
-  if (actorId === userId) throw new RepoError("VALIDATION", "You cannot block yourself.");
+  if (actorId === userId) throw new RepoError("VALIDATION", "Kendini engelleyemezsin.");
 
   await withTx(ctx, async (tx) => {
     const participants = await blockParticipants(tx, actorId, userId);
-    if (!participants.some(({ id }) => id === userId)) throw new RepoError("NOT_FOUND", "User not found.");
+    if (!participants.some(({ id }) => id === userId)) throw new RepoError("NOT_FOUND", "Kullanıcı bulunamadı.");
     const [created] = await tx.db.insert(blocks).values({
       blockerId: actorId, blockedId: userId, createdAt: new Date(tx.now),
     }).onConflictDoNothing({ target: [blocks.blockerId, blocks.blockedId] }).returning({ id: blocks.blockedId });

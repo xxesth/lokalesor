@@ -36,7 +36,7 @@ export function createSessionReader(auth: Auth, db: Db) {
     read,
     async require(request: FastifyRequest) {
       const session = await read(request);
-      if (!session) throw new RepoError("UNAUTHENTICATED", "Sign in to continue.");
+      if (!session) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
       return session;
     },
   };

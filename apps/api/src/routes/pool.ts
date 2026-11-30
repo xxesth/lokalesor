@@ -12,7 +12,7 @@ export function registerPoolRoutes(instance: FastifyInstance, core: CoreContext,
     method: ROUTES.listOpenPool.method,
     url: ROUTES.listOpenPool.path,
     schema: {
-      description: "Lists eligible open questions in the signed-in user's home city, oldest first.",
+      description: "Yaşadığın şehirde cevaplayabileceğin açık havuz sorularını en eskiden en yeniye listeler.",
       response: { 200: z.array(poolItemResponse) },
     },
     async handler(request) {
@@ -24,7 +24,7 @@ export function registerPoolRoutes(instance: FastifyInstance, core: CoreContext,
     method: ROUTES.answerFromPool.method,
     url: ROUTES.answerFromPool.path,
     schema: {
-      description: "Answers an eligible open-pool question. The first answer wins.",
+      description: "Açık havuzdaki bir soruyu cevaplar. İlk gönderilen cevap kabul edilir.",
       params: poolAnswerInput.pick({ questionId: true }),
       body: poolAnswerInput.omit({ questionId: true }),
       response: { 201: answerResponse },

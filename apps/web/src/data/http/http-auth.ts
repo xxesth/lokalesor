@@ -12,18 +12,18 @@ async function request(path: string, method = "GET", body?: object): Promise<Res
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-  }).catch(() => { throw new Error("Could not reach the session API. Try again."); });
+  }).catch(() => { throw new Error("Oturum sunucusuna ulaşılamadı. Tekrar dene."); });
 
   if (response.ok) return response;
 
   const error = errorBody.safeParse(await response.json().catch(() => null));
   if (error.success) throw new RepoError(error.data.code, error.data.message);
-  throw new Error(`The session API returned HTTP ${response.status}.`);
+  throw new Error(`Oturum isteği başarısız oldu (HTTP ${response.status}).`);
 }
 
 async function json<T>(path: string, method?: string, body?: object): Promise<T> {
   const response = await request(path, method, body);
-  return response.json().catch(() => { throw new Error("The session API returned an invalid response."); });
+  return response.json().catch(() => { throw new Error("Oturum sunucusundan geçersiz bir yanıt geldi."); });
 }
 
 export const httpAuth: AuthPort = {

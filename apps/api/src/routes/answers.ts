@@ -12,7 +12,7 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
     method: ROUTES.submitAnswer.method,
     url: ROUTES.submitAnswer.path,
     schema: {
-      description: "Submits an answer to a current assignment owned by the signed-in local.",
+      description: "Sana atanmış bir soruya cevap gönderir.",
       body: submitAnswerInput,
       response: { 201: answerResponse },
     },
@@ -26,7 +26,7 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
     method: ROUTES.rateAnswer.method,
     url: ROUTES.rateAnswer.path,
     schema: {
-      description: "Rates an answer as the question owner and returns the updated local score.",
+      description: "Sorduğun sorunun cevabını değerlendirir ve güncel Lokal Skoru döndürür.",
       params: z.object({ id: rateAnswerInput.shape.answerId }),
       body: rateAnswerInput.omit({ answerId: true }),
       response: { 200: z.object({ rating: ratingResponse, localScore: z.number().int().min(0).max(100).nullable() }) },
@@ -41,10 +41,10 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
     method: ROUTES.setArchived.method,
     url: ROUTES.setArchived.path,
     schema: {
-      description: "Changes the archive status of an answer written by the signed-in user.",
+      description: "Yazdığın bir cevabın arşiv durumunu değiştirir.",
       params: z.object({ id: z.string().min(1) }),
       body: z.object({ archived: z.boolean() }),
-      response: { 204: z.null().describe("Archive status saved.") },
+      response: { 204: z.null().describe("Arşiv durumu kaydedildi.") },
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);

@@ -33,20 +33,20 @@ export function submitAnswer(ctx: CoreContext, actorId: Id, input: SubmitAnswerI
   return withTx(ctx, async (tx) => {
     // Take locks in the same order as reassignment: assignment first, then question.
     const [assignment] = await tx.db.select().from(assignments).where(eq(assignments.id, input.assignmentId)).for("update");
-    if (!assignment) throw new RepoError("NOT_FOUND", "Assignment not found.");
-    if (assignment.localId !== actorId) throw new RepoError("FORBIDDEN", "This question is assigned to another local.");
-    if (assignment.status !== "pending") throw new RepoError("ASSIGNMENT_CLOSED", "This assignment is closed.");
-    if (assignment.deadline.getTime() <= tx.now) throw new RepoError("ASSIGNMENT_EXPIRED", "The answer deadline has passed.");
+    if (!assignment) throw new RepoError("NOT_FOUND", "Atama bulunamadı.");
+    if (assignment.localId !== actorId) throw new RepoError("FORBIDDEN", "Bu soru sana atanmamış.");
+    if (assignment.status !== "pending") throw new RepoError("ASSIGNMENT_CLOSED", "Bu soru artık sende değil.");
+    if (assignment.deadline.getTime() <= tx.now) throw new RepoError("ASSIGNMENT_EXPIRED", "Cevaplama süresi doldu.");
 
     const [question] = await tx.db.select().from(questions).where(eq(questions.id, assignment.questionId)).for("update");
     if (!question || question.status !== "assigned" || question.currentAssignmentId !== assignment.id) {
-      throw new RepoError("ASSIGNMENT_CLOSED", "This assignment is no longer active.");
+      throw new RepoError("ASSIGNMENT_CLOSED", "Bu soru artık sende değil.");
     }
     const [local] = await tx.db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, actorId));
     if (!local) throw new Error("The assigned local could not be read.");
 
     const answer = await insertAnswer(tx, question.id, actorId, input);
-    if (!answer) throw new RepoError("ASSIGNMENT_CLOSED", "This question already has an answer.");
+    if (!answer) throw new RepoError("ASSIGNMENT_CLOSED", "Bu soruyu başka bir lokal cevapladı.");
 
     await tx.db.update(assignments).set({ status: "answered", resolvedAt: new Date(tx.now) }).where(eq(assignments.id, assignment.id));
     await completeAnswer(tx, question, local);
@@ -59,14 +59,14 @@ export function rateAnswer(ctx: CoreContext, actor: Pick<User, "id" | "name">, i
     const [answer] = await tx.db.select({
       id: answers.id, localId: answers.localId, questionId: questions.id, touristId: questions.touristId,
     }).from(answers).innerJoin(questions, eq(questions.id, answers.questionId)).where(eq(answers.id, input.answerId));
-    if (!answer) throw new RepoError("NOT_FOUND", "Answer not found.");
-    if (answer.touristId !== actor.id) throw new RepoError("FORBIDDEN", "Only the person who asked the question can rate its answer.");
+    if (!answer) throw new RepoError("NOT_FOUND", "Cevap bulunamadı.");
+    if (answer.touristId !== actor.id) throw new RepoError("FORBIDDEN", "Sadece soruyu soran değerlendirebilir.");
 
     const [rating] = await tx.db.insert(ratings).values({
       id: newId(), answerId: answer.id, touristId: actor.id, useful: input.useful,
       upToDate: input.upToDate, trustworthy: input.trustworthy, createdAt: new Date(tx.now),
     }).onConflictDoNothing({ target: [ratings.answerId, ratings.touristId] }).returning();
-    if (!rating) throw new RepoError("ALREADY_RATED", "You have already rated this answer.");
+    if (!rating) throw new RepoError("ALREADY_RATED", "Bu cevabı zaten değerlendirdin.");
 
     tx.publish(channel.question(answer.questionId));
     if (input.useful === true) {

@@ -13,7 +13,7 @@ export function registerQuestionRoutes(instance: FastifyInstance, core: CoreCont
     method: ROUTES.askQuestion.method,
     url: ROUTES.askQuestion.path,
     schema: {
-      description: "Creates a question and assigns it to an available local or places it in the open pool.",
+      description: "Sorunu oluşturur ve müsait bir lokale atar. Uygun lokal yoksa soru açık havuza gider.",
       body: askQuestionInput,
       response: { 201: questionSummary },
     },
@@ -27,7 +27,7 @@ export function registerQuestionRoutes(instance: FastifyInstance, core: CoreCont
     method: ROUTES.listMyQuestions.method,
     url: ROUTES.listMyQuestions.path,
     schema: {
-      description: "Lists questions submitted by the signed-in user, newest first.",
+      description: "Sorduğun soruları en yeniden en eskiye listeler.",
       response: { 200: z.array(questionSummary) },
     },
     async handler(request) {
@@ -40,7 +40,7 @@ export function registerQuestionRoutes(instance: FastifyInstance, core: CoreCont
     method: ROUTES.getQuestionThread.method,
     url: ROUTES.getQuestionThread.path,
     schema: {
-      description: "Reads the question, assignment history, and answer for a participant.",
+      description: "Katıldığın soruyu, atama geçmişini ve varsa cevabını getirir.",
       params: z.object({ id: z.string().min(1) }),
       response: { 200: questionThread },
     },

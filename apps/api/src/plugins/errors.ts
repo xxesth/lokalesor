@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 
 export function registerErrorHandlers(app: FastifyInstance): void {
   app.setNotFoundHandler((_request, reply) => {
-    const body: ErrorBody = { code: "NOT_FOUND", message: "API route not found." };
+    const body: ErrorBody = { code: "NOT_FOUND", message: "İstenen API adresi bulunamadı." };
     return reply.code(HTTP_STATUS.NOT_FOUND).send(body);
   });
 
@@ -15,17 +15,17 @@ export function registerErrorHandlers(app: FastifyInstance): void {
 
     const status = error instanceof Error && "statusCode" in error ? error.statusCode : undefined;
     if (status === HTTP_STATUS.VALIDATION) {
-      const body: ErrorBody = { code: "VALIDATION", message: "The request contains invalid data." };
+      const body: ErrorBody = { code: "VALIDATION", message: "Gönderdiğin bilgiler geçersiz." };
       return reply.code(status).send(body);
     }
     if (typeof status === "number" && Number.isInteger(status) && status >= 401 && status < 500) {
-      return reply.code(status).send({ code: "INVALID_REQUEST", message: "The request could not be processed." });
+      return reply.code(status).send({ code: "INVALID_REQUEST", message: "İsteğin işlenemedi." });
     }
 
     request.log.error({ err: error }, "API request failed");
     return reply.code(500).send({
       code: "INTERNAL_SERVER_ERROR",
-      message: "An unexpected error occurred.",
+      message: "Beklenmedik bir hata oluştu.",
     });
   });
 }

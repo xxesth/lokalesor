@@ -47,11 +47,11 @@ describe("HTTP auth adapter", () => {
 
   it("maps known API errors and handles a non-JSON proxy response", async () => {
     const fetch = vi.fn()
-      .mockResolvedValueOnce(Response.json({ code: "NOT_FOUND", message: "Demo user not found." }, { status: 404 }))
+      .mockResolvedValueOnce(Response.json({ code: "NOT_FOUND", message: "Kullanıcı bulunamadı." }, { status: 404 }))
       .mockResolvedValueOnce(new Response("Bad Gateway", { status: 502 }));
     vi.stubGlobal("fetch", fetch);
 
-    await expect(httpAuth.signInAsDemoUser("missing")).rejects.toEqual(new RepoError("NOT_FOUND", "Demo user not found."));
-    await expect(httpAuth.getSession()).rejects.toThrow("The session API returned HTTP 502.");
+    await expect(httpAuth.signInAsDemoUser("missing")).rejects.toEqual(new RepoError("NOT_FOUND", "Kullanıcı bulunamadı."));
+    await expect(httpAuth.getSession()).rejects.toThrow("Oturum isteği başarısız oldu (HTTP 502).");
   });
 });

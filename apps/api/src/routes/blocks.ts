@@ -9,14 +9,14 @@ const blockedUser = z.object({
   user: z.object({ id: z.string(), name: z.string(), color: z.enum(PERSON_COLORS), avatarUrl: z.string().nullable() }),
   blockedAt: z.number().int(),
 }) satisfies z.ZodType<BlockedUser>;
-const noContent = z.null().describe("Block preference saved.");
+const noContent = z.null().describe("Engelleme tercihi kaydedildi.");
 
 export function registerBlockRoutes(instance: FastifyInstance, core: CoreContext, auth: ReturnType<typeof createSessionReader>): void {
   const app = instance.withTypeProvider<ZodTypeProvider>();
   app.route({
     method: ROUTES.listBlocked.method,
     url: ROUTES.listBlocked.path,
-    schema: { description: "Lists the users blocked by the signed-in account.", response: { 200: z.array(blockedUser) } },
+    schema: { description: "Engellediğin kullanıcıları listeler.", response: { 200: z.array(blockedUser) } },
     async handler(request) {
       const { session } = await auth.require(request);
       return listBlocked(core, session.user.id);
@@ -26,7 +26,7 @@ export function registerBlockRoutes(instance: FastifyInstance, core: CoreContext
     method: ROUTES.blockUser.method,
     url: ROUTES.blockUser.path,
     schema: {
-      description: "Blocks a user from future matching and open-pool interactions.",
+      description: "Bir kullanıcıyla gelecekteki eşleşmeleri ve açık havuz etkileşimlerini engeller.",
       body: blockUserInput,
       response: { 204: noContent },
     },
@@ -40,7 +40,7 @@ export function registerBlockRoutes(instance: FastifyInstance, core: CoreContext
     method: ROUTES.unblockUser.method,
     url: ROUTES.unblockUser.path,
     schema: {
-      description: "Removes a block created by the signed-in user.",
+      description: "Engellediğin bir kullanıcının engelini kaldırır.",
       params: blockUserInput,
       response: { 204: noContent },
     },

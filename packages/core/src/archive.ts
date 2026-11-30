@@ -69,7 +69,7 @@ function decodePopularCursor(cursor: string) {
   const count = Number(match?.[1]);
   if (!match || value.includes("\0") || Buffer.from(value).toString("base64url") !== cursor
     || !Number.isSafeInteger(count) || count > 2_147_483_647) {
-    throw new RepoError("VALIDATION", "Invalid popular answers cursor.");
+    throw new RepoError("VALIDATION", "Sayfalama bilgisi geçersiz. Listeyi baştan aç.");
   }
   return { count, id: match[2]! };
 }
@@ -109,8 +109,8 @@ export function setArchived(ctx: CoreContext, actorId: Id, answerId: Id, archive
     const [answer] = await tx.db.select({
       localId: answers.localId, questionId: answers.questionId, archived: answers.archived,
     }).from(answers).where(eq(answers.id, answerId)).for("update");
-    if (!answer) throw new RepoError("NOT_FOUND", "Answer not found.");
-    if (answer.localId !== actorId) throw new RepoError("FORBIDDEN", "Only the answer author can change its archive status.");
+    if (!answer) throw new RepoError("NOT_FOUND", "Cevap bulunamadı.");
+    if (answer.localId !== actorId) throw new RepoError("FORBIDDEN", "Bir cevabın arşiv durumunu sadece cevabı yazan kişi değiştirebilir.");
     if (answer.archived === archived) return;
 
     await tx.db.update(answers).set({ archived }).where(eq(answers.id, answerId));

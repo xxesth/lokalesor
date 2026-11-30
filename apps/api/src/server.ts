@@ -75,7 +75,7 @@ export function buildServer({ logger = true, auth, core, realtimeTokenSecret }: 
   app.after(() => {
     app.get("/api/health", {
       schema: {
-        description: "Checks whether the API can respond to HTTP requests.",
+        description: "API'nin HTTP isteklerine yanıt verip vermediğini kontrol eder.",
         response: { 200: z.object({ status: z.literal("ok") }) },
       },
     }, async () => ({ status: "ok" as const }));

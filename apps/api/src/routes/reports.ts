@@ -11,9 +11,9 @@ export function registerReportRoutes(instance: FastifyInstance, core: CoreContex
     method: ROUTES.report.method,
     url: ROUTES.report.path,
     schema: {
-      description: "Records a report about a user or answer. Repeating the same report is safe.",
+      description: "Bir kullanıcı veya cevap hakkındaki şikâyetini kaydeder. Aynı şikâyeti tekrar göndermek yeni kayıt oluşturmaz.",
       body: reportInput,
-      response: { 204: z.null().describe("Report received.") },
+      response: { 204: z.null().describe("Şikâyetin alındı.") },
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);

@@ -50,6 +50,6 @@ export async function updateSessionPreferences(db: Db, sessionId: string, patch:
     currentCity: sessions.currentCity,
     roleOverride: sessions.roleOverride,
   });
-  if (!updated) throw new RepoError("UNAUTHENTICATED", "Sign in to continue.");
+  if (!updated) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
   return updated;
 }

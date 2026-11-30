@@ -11,7 +11,7 @@ export function registerRealtimeTokenRoute(instance: FastifyInstance, auth: Retu
     method: ROUTES.realtimeToken.method,
     url: ROUTES.realtimeToken.path,
     schema: {
-      description: "Issues a five-minute realtime connection token for the signed-in user.",
+      description: "Oturumun için beş dakika geçerli bir anlık bağlantı belirteci oluşturur.",
       response: {
         200: realtimeTokenResponse,
         503: z.object({ code: z.literal("REALTIME_UNAVAILABLE"), message: z.string() }),
@@ -20,7 +20,7 @@ export function registerRealtimeTokenRoute(instance: FastifyInstance, auth: Retu
     async handler(request, reply) {
       const { session } = await auth.require(request);
       if (!secret) {
-        return reply.code(503).send({ code: "REALTIME_UNAVAILABLE", message: "Realtime token signing is not configured." });
+        return reply.code(503).send({ code: "REALTIME_UNAVAILABLE", message: "Anlık güncellemeler şu anda kullanılamıyor." });
       }
       return reply.code(200).send(await signRealtimeToken(secret, session.user.id));
     },

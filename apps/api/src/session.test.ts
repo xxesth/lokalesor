@@ -99,11 +99,12 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       method: "POST", url: "/api/auth/demo/sign-in", payload: { userId: "not-a-demo-user" },
     });
     expect(missing.statusCode).toBe(404);
+    expect(missing.json()).toMatchObject({ code: "NOT_FOUND", message: "Kullanıcı bulunamadı." });
     expect(missing.cookies).toHaveLength(0);
 
     const anonymous = await app.inject({ method: "PATCH", url: "/api/me/session", payload: { currentCity: "izmir" } });
     expect(anonymous.statusCode).toBe(401);
-    expect(anonymous.json()).toMatchObject({ code: "UNAUTHENTICATED" });
+    expect(anonymous.json()).toMatchObject({ code: "UNAUTHENTICATED", message: "Önce giriş yap." });
   });
 
   it("persists partial settings for the signed-in user and updates the inbox limit", async () => {
@@ -520,7 +521,9 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     const createdIds: string[] = [];
     try {
       expect((await app.inject({ method: "POST", url: path("missing") })).statusCode).toBe(401);
-      expect((await app.inject({ method: "POST", url: path("missing"), headers: owner })).statusCode).toBe(404);
+      const missing = await app.inject({ method: "POST", url: path("missing"), headers: owner });
+      expect(missing.statusCode).toBe(404);
+      expect(missing.json()).toMatchObject({ code: "NOT_FOUND", message: "Atama bulunamadı." });
 
       for (const city of ["istanbul", "ankara"]) {
         const created = await app.inject({

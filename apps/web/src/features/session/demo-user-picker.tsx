@@ -26,7 +26,7 @@ export function DemoUserPicker() {
   const retry = useMutation({ mutationFn: refresh });
 
   if (isHttpMode) {
-    if (loading || retry.isPending) return <main id="icerik"><Loading label="Checking your session…" /></main>;
+    if (loading || retry.isPending) return <main id="icerik"><Loading label="Oturumun kontrol ediliyor…" /></main>;
     if (loadError) {
       return (
         <main id="icerik" className="mx-auto w-full max-w-xl px-4 py-10">
@@ -55,10 +55,10 @@ function DemoUserList() {
     <main id="icerik" tabIndex={-1} className="mx-auto flex w-full max-w-[1248px] flex-col gap-8 px-4 py-10 focus:outline-none lg:flex-row lg:items-start lg:gap-14 lg:px-6 lg:py-16">
       <div className="flex flex-col gap-5 lg:w-[340px] lg:shrink-0">
         <h1 className="text-question-l leading-8.5 font-extrabold tracking-heading lg:text-display lg:leading-13.5 lg:tracking-display">
-          {isHttpMode ? "Who would you like to sign in as?" : "Kim olarak devam etmek istersin?"}
+          Kim olarak devam etmek istersin?
         </h1>
         {isHttpMode ? (
-          <p className="text-ui text-ink-2 lg:text-lead lg:leading-6.5">Choose a demo account to test sign-in and session settings.</p>
+          <p className="text-ui text-ink-2 lg:text-lead lg:leading-6.5">Girişi ve oturum ayarlarını denemek için bir demo hesabı seç.</p>
         ) : (
           <>
             <p className="text-ui text-ink-2 lg:text-lead lg:leading-6.5">Bir kişi seç, uygulamayı onun gözünden dene. Turistler soru sorar, lokaller cevaplar.</p>

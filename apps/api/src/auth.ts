@@ -34,7 +34,7 @@ export function createAuth(options: AuthOptions) {
   }, async (ctx) => {
     const user = await findDemoUser(options.db, ctx.body.userId);
     const authUser = user && await ctx.context.internalAdapter.findUserById(user.id);
-    if (!user || !authUser) throw new APIError("NOT_FOUND", { code: "NOT_FOUND", message: "Demo user not found." });
+    if (!user || !authUser) throw new APIError("NOT_FOUND", { code: "NOT_FOUND", message: "Kullanıcı bulunamadı." });
 
     const session = await ctx.context.internalAdapter.createSession(user.id);
     await setSessionCookie(ctx, { session, user: authUser });

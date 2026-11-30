@@ -107,28 +107,28 @@ Bağımlılıklar:
 - [ ] Rapor: SDD mimari bölümü
 
 ### Fatih — veritabanı, api, auth
-- [x] `packages/db/auth-schema.ts`: Better Auth tables and migration, with the user model mapped to `users`.
+- [x] `packages/db/auth-schema.ts`: Better Auth tabloları, veritabanı geçişi ve kullanıcı modelinin `users` tablosuna bağlanması.
 - [ ] `packages/db`: `seed.ts` (mock seed'in aynısı), `local-stats.ts` (materialized view). Şema Mali'de, değişiklik için `generate` ile yeni migration.
 - [ ] `local_stats` gelince `core/assignments.ts` → `loadCandidates` medyanı oradan okusun
 - [x] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i
-- [x] Better Auth, demo account sign-in and sign-out, `plugins/session.ts`, and `GET/PATCH /api/me/session`.
+- [x] Better Auth, demo hesabıyla giriş ve çıkış, `plugins/session.ts` ve `GET/PATCH /api/me/session`.
 - [ ] `packages/core`: `questions.ts`, `answers.ts`, `inbox.ts`, `profiles.ts`, `notifications.ts`, `pool.ts` (`listOpenPool`, `answerFromPool`), `blocks.ts` (transaction'lar `withTx` ile; mesaj/bildirim için `writes.ts`; kurallar mock'taki karşılığıyla aynı)
-- [x] `askQuestion` and `listMyQuestions` in core and the corresponding authenticated REST endpoints.
-- [x] Question detail, the local inbox, and assigned answer submission in core and the REST API.
-- [x] Open-pool listing and first-come, first-served answer submission in core and the REST API.
-- [x] Idempotent reporting, blocking, unblocking, and listing blocked users.
-- [x] List the signed-in user's notifications and mark selected or all notifications as read.
-- [x] Update the signed-in user's daily assignment limit, home district, and interests.
-- [x] Let the assigned local decline a pending assignment through the API.
-- [x] List the local's answers and let the author update each answer's archive status.
-- [x] Let the question owner rate its answer and return the updated local score.
-- [x] Read local profiles and list available locals by city.
-- [x] Register all 25 endpoints in the shared REST route table, including `POST /api/realtime/token`.
+- [x] Çekirdekte `askQuestion` ve `listMyQuestions` ile bunlara karşılık gelen oturum gerektiren REST uçları.
+- [x] Çekirdek ve REST API'de soru detayı, lokal gelen kutusu ve atanmış soruya cevap gönderme.
+- [x] Çekirdek ve REST API'de açık havuz listesi ve ilk cevabın kabul edilmesi.
+- [x] Şikâyet, engelleme, engel kaldırma ve engellenenleri listeleme. Tekrarlanan isteklerde kayıt çoğalmaz.
+- [x] Kullanıcının bildirimlerini listeleme, seçili bildirimleri veya tümünü okundu işaretleme.
+- [x] Oturum açan kullanıcının günlük atama limitini, semtini ve ilgi alanlarını güncelleme.
+- [x] Atanan lokalin bekleyen atamasını API üzerinden reddetmesi.
+- [x] Lokalin cevaplarını listeleme ve cevabı yazan kişinin arşiv durumunu değiştirmesi.
+- [x] Soruyu soran kişinin cevabı değerlendirmesi ve güncel Lokal Skorun dönmesi.
+- [x] Lokal profillerini getirme ve şehre göre müsait lokalleri listeleme.
+- [x] `POST /api/realtime/token` dahil ortak REST tablosundaki 25 uç noktanın kaydedilmesi.
 - [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
-- [x] `apps/web/src/data/http/http-auth.ts`: HTTP authentication adapter and browser session preview.
-- [ ] `apps/web/src/data/http/http-repository.ts`: `ROUTES`, fetch, and `RepoError` mapping for business endpoints.
+- [x] `apps/web/src/data/http/http-auth.ts`: HTTP kimlik doğrulama adaptörü ve tarayıcıda oturum önizlemesi.
+- [ ] `apps/web/src/data/http/http-repository.ts`: İş uçları için `ROUTES`, `fetch` ve `RepoError` eşlemesi.
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
-- [x] Search archived answers using PostgreSQL full-text search with the Turkish dictionary.
+- [x] PostgreSQL'in Türkçe sözlüğüyle arşivde tam metin araması.
 - [ ] ADR-033/034: `updateAnswer` (`PATCH /api/answers/:id`, `editedAt`), `updateSettings` ad/renk, `POST`/`DELETE /api/me/avatar` (sharp ile webp'ye yeniden kodla, S3'e yaz, eski nesneyi commit sonrası sil)
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)
 

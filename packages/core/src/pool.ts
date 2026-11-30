@@ -10,7 +10,7 @@ import { withTx, type Tx } from "./tx";
 async function readLocal(tx: Tx, actorId: Id) {
   const [local] = await tx.db.select({ id: users.id, name: users.name, homeCity: users.homeCity })
     .from(users).where(eq(users.id, actorId));
-  if (!local) throw new RepoError("UNAUTHENTICATED", "Sign in to continue.");
+  if (!local) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
   return local;
 }
 
@@ -35,15 +35,15 @@ export function listOpenPool(ctx: CoreContext, actorId: Id): Promise<PoolItem[]>
 export function answerFromPool(ctx: CoreContext, actorId: Id, input: PoolAnswerInput): Promise<Answer> {
   return withTx(ctx, async (tx) => {
     const [question] = await tx.db.select().from(questions).where(eq(questions.id, input.questionId)).for("update");
-    if (!question) throw new RepoError("NOT_FOUND", "Question not found.");
-    if (question.status !== "open_pool") throw new RepoError("QUESTION_CLOSED", "This question is no longer in the open pool.");
+    if (!question) throw new RepoError("NOT_FOUND", "Soru bulunamadı.");
+    if (question.status !== "open_pool") throw new RepoError("QUESTION_CLOSED", "Bu soru artık açık havuzda değil.");
 
     const local = await readLocal(tx, actorId);
     if (question.touristId === actorId || question.city !== local.homeCity || (await blockedWith(tx, actorId)).includes(question.touristId)) {
-      throw new RepoError("FORBIDDEN", "You cannot answer this question.");
+      throw new RepoError("FORBIDDEN", "Bu soruyu cevaplayamazsın.");
     }
     const answer = await insertAnswer(tx, question.id, actorId, input);
-    if (!answer) throw new RepoError("QUESTION_CLOSED", "This question already has an answer.");
+    if (!answer) throw new RepoError("QUESTION_CLOSED", "Bu soruyu başka bir lokal cevapladı.");
 
     await completeAnswer(tx, question, local);
     tx.publish(channel.pool(question.city));

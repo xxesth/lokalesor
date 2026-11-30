@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** worker, realtime, event-source, turbo dev + rewrite'lar, CI.
 
 ## Günlük
+- 2026-11-30 · Mali (Claude ile) · `feat/backend` incelendi, notlar aşağıda "Code review" bölümünde. · Kalan: Fatih düzeltip rebase edince merge.
 - 2026-11-30 · Mali (Claude ile) · `contract/profile-edit`: üç sözleşme talebi kabul edildi (ADR-033, ADR-034). `settingsPatch` → `name`, `color`; `setArchived` → `updateAnswer(id, { archived?, text? })` ve `Answer.editedAt`; `uploadAvatar` / `removeAvatar` (S3 uyumlu depo, geliştirmede MinIO). Mock uygulandı, `SEED_VERSION` = 4. · Kalan: Ökkeş ekranları, Fatih api/core, Mali MinIO + `edited_at` migration'ı (`feat/backend` merge'ünden sonra).
 - 2026-11-29 · Ökkeş (Claude ile) · Sonnet keşif testi (`.local-e2e/sonnet/bulgular.md`) bulgularının ön yüz kısmı düzeltildi: (1) açık havuzdaki soru ana sayfada "Aktif sorularım" ve Sorularım'da "Bekleyenler" altında (`isWaiting`, `@lokale/domain`, testli); (2) soru/cevap/şikâyet metninde sınır şemadan (`maxLength`), %80'de "123/500" sayacı, İngilizce hata artık çıkmıyor; (3) cevap yazarken süre dolarsa "Süren doldu" uyarısı ve yazılan metin + "Metni kopyala"; telefonda Cevapla ekranı artık adresle (`?soru=`) açılıyor, geri tuşu doğal çalışıyor; (4) limit kullanılandan düşükse "Bugün 2 soru · limitin 1"; (5) `/lokal/arsiv` rol kapısı; (6) 1024 px'te değerlendirme ve cevap formu alt alta; (7) benzer cevap başlığında tekrar eden id. Ek: tek bildirime tıklayınca okundu olur, filtresiz boş arşiv metni. Her biri için uçtan uca test (`e2e/duzeltmeler.spec.ts`), toplam 28 test iki kez üst üste geçti. Ara rapor güncelleme metni: `docs/rapor/ara-rapor-guncelleme.md`. · Kalan: Mali'ye üç talep (aşağıda).
 - 2026-11-29 · Ökkeş (Claude ile) · Uçtan uca test (ADR-032): Playwright + axe, `apps/web/e2e/`, `pnpm e2e`. Telefon ve masaüstünde 16 test: her sayfa (başlık, yatay taşma, kişisel bilgi, axe, konsol hatası), girişsiz erişim, ana senaryo iki sekmede (sor → bildirimden Cevapla → turist yenilemeden görür → değerlendirir), "Bilmiyorum" ile yeniden atama, üç geçişte açık havuz. `E2E_BASE_URL` ile yayındaki adrese karşı çalışır (setup.md). Test bulduğu hata: 404 sayfasında h1 ve `#icerik` yoktu (atlama bağlantısı boşa gidiyordu), düzeltildi. SDD arayüz bölümü sade dille yazıldı: `docs/rapor/sdd-arayuz.md`. · Kalan: CI'a eklemek (Mali'nin CI işi); Faz 2'de HTTP adapter için `e2e/helpers.ts`'te demo sıfırlama ve ayrı bağlamlar.
@@ -42,6 +43,17 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - 2026-11-14 · Mali · Mimari ayrık yapıya geçti: web + api + realtime + worker, pnpm + Turborepo monorepo (ADR-016…026). Rust değerlendirildi, TypeScript'te kalındı. Tüm memory dosyaları güncellendi. · Kalan: Faz 1'e başlamak.
 - 2026-11-14 · BM · Claude Design teslimi `docs/handoff/` klasörüne eklendi. Görsel kimlik handoff'tan alındı (ADR-013), süre modeli netleşti (ADR-015). Sözleşmeye eklenenler: kişi rengi, `declineAssignment`, `getInbox` (tek çağrı), boş bırakılabilir değerlendirme, journey verisi, yeni bildirim türleri. · Kalan: görev dağılımı.
 - 2026-11-13 · BM · Mimari kararlar alındı (ADR-001…012). Claude Design promptları hazırlandı (`claude-design-prompts.md`). Ekip hafızası oluşturuldu. · Kalan: görev dağılımı.
+
+## Code review
+### 2026-11-30 · Mali → Fatih · `feat/backend` (13 commit, merge edilmedi)
+Genel olarak iyi: route'lar ince, yazmalar `withTx` içinde, kilit sırası mock ile aynı, havuz yarışı `onConflictDoNothing` ile çözülmüş, "birebir uyulması gereken davranışlar"a uyulmuş. Merge'den önce:
+- [ ] **`main` üzerine rebase.** Çakışan dosyalar: `demo-user-picker.tsx`, `pnpm-lock.yaml` (`pnpm install` ile yeniden üret), `progress.md`, `structure.md`, `setup.md`.
+- [ ] **Hata mesajları Türkçe olmalı** (kural 13). `ErrorNote` `error.message`'ı doğrudan gösteriyor, http modunda kullanıcı "Assignment not found." görür. Mock'taki metinler örnek alınabilir.
+- [ ] **Dokümanlar Türkçe:** `progress.md` kayıtları ve `.env.example` yorumları.
+- [ ] **Yeni sözleşme (ADR-033, ADR-034):** `setArchived` → `updateAnswer` (`PATCH /api/answers/:id` `{ archived?, text? }`, `Answer` döner), `updateSettings`'e `name` ve `color`, `toAnswer`'a `editedAt` (migration Mali'de, merge sonrası), `POST`/`DELETE /api/me/avatar`.
+- [ ] **Eksik uçlar** (merge'ü bloklamaz, sonraki PR olabilir): `listPopular`, `findSimilarAnswers`, `realtimeToken`, `/dev` route'ları, `apps/web/src/data/http/http-repository.ts`.
+
+Mali'de kalanlar: Redis'siz modu (`attachCore`, `REDIS_URL` boş) sadece geliştirme için kabul edip ADR yazmak; `next.config.ts` rewrite'larını tüm `/api` ve `/events` için tamamlamak (trycloudflare satırı da kalkacak); `answers.edited_at` migration'ı.
 
 ## Geçici çözümler (kaldırılacak)
 - `apps/web/next.config.ts` → `allowedDevOrigins: ["*.trycloudflare.com"]`: demoyu Cloudflare tüneliyle paylaşmak için eklendi (2026-11-14). Faz 2'de kaldırılacak, `todo.md`'de Mali'nin listesinde.

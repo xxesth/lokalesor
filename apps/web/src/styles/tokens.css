@@ -30,21 +30,43 @@
   /* Yazı */
   --font: var(--font-schibsted), system-ui, sans-serif;
   --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700; --fw-black: 800;
-  --tracking-display: -0.04em;   /* ≥40px başlıklar */
-  --tracking-heading: -0.03em;   /* 22–36px */
+  /* Harf aralığı */
+  --ls-hero: -0.05em;      /* tanıtım hero */
+  --ls-display: -0.04em;   /* ≥40px başlıklar */
+  --ls-heading: -0.03em;   /* 22–36px */
+  --ls-title: -0.02em;     /* bölüm başlığı, ara durum başlığı */
+  --ls-snug: -0.01em;      /* kart ve soru metni */
 
-  --text-hero-d: 88px/84px;      /* tanıtım hero, masaüstü */
-  --text-hero-m: 46px/46px;      /* tanıtım hero, telefon */
-  --text-h1-d: 44px/48px;        /* sayfa başlığı, masaüstü */
-  --text-h1-m: 28px/32px;        /* sayfa başlığı, telefon */
-  --text-h2: 20px/26px;          /* bölüm başlığı (altında 1px ink çizgi) */
-  --text-body-l: 18px/26px;      /* soru metni, insan cevabı (masaüstü) */
-  --text-body: 16px/24px;        /* insan cevabı (telefon), girdiler — iOS zoom için ≥16 */
-  --text-small: 14px/20px;       /* otomatik mesaj metni, önizlemeler */
-  --text-meta: 13px/18px;        /* semt · saat, etiket */
-  --text-micro: 11px/14px;       /* sekme etiketi */
-  --num-countdown-l: 40px;       /* geri sayım, tabular-nums, 700 */
-  --num-countdown-m: 20px;
+  /* Yazı ölçeği: boyut / satır yüksekliği. Değerler handoff ekranlarından (screens/*.html).
+     design/tokens.css ilk 10 basamağı veriyordu; ekranlarda kullanılan diğer boyutlar ADR-031 ile eklendi.
+     Tailwind sınıfı: text-<ad> (globals.css @theme). */
+  --fs-micro: 11px;     --lh-micro: 14px;     /* sekme etiketi */
+  --fs-caption: 12px;   --lh-caption: 16px;   /* rozet, küçük etiket, istatistik etiketi */
+  --fs-meta: 13px;      --lh-meta: 18px;      /* semt · saat, etiket */
+  --fs-small: 14px;     --lh-small: 20px;     /* otomatik mesaj metni, önizlemeler */
+  --fs-ui: 15px;        --lh-ui: 22px;        /* liste satırı, düğme, ikincil gövde */
+  --fs-body: 16px;      --lh-body: 24px;      /* insan cevabı (telefon), girdiler — iOS zoom için ≥16 */
+  --fs-lead: 17px;      --lh-lead: 23px;      /* kart başlığı, arşiv sorusu */
+  --fs-lead-l: 19px;    --lh-lead-l: 26px;    /* giriş kartı adı, profil cevap başlığı (masaüstü) */
+  --fs-body-l: 18px;    --lh-body-l: 26px;    /* soru metni, insan cevabı (masaüstü) */
+  --fs-h2: 20px;        --lh-h2: 26px;        /* bölüm başlığı (altında 1px ink çizgi) */
+  --fs-h3: 22px;        --lh-h3: 28px;        /* büyük bölüm başlığı, cevaplanacak soru */
+  --fs-title: 24px;     --lh-title: 32px;     /* ara durum başlığı (aranıyor, boş durum) */
+  --fs-logo-m: 22px;    --lh-logo-m: 28px;    /* üst menü logosu, telefon */
+  --fs-logo-d: 24px;    --lh-logo-d: 30px;    /* üst menü logosu, masaüstü */
+  --fs-h1-m: 28px;      --lh-h1-m: 32px;      /* sayfa başlığı, telefon */
+  --fs-question-l: 30px; --lh-question-l: 36px; /* soru detayı, masaüstü */
+  --fs-num-m: 32px;     --lh-num-m: 36px;     /* profil istatistiği (telefon), tanıtım bölüm başlığı (telefon) */
+  --fs-num-s: 36px;     --lh-num-s: 36px;     /* tanıtım adım rakamları (telefon) */
+  --fs-name-m: 34px;    --lh-name-m: 38px;    /* profil adı, telefon */
+  --fs-h1-l: 36px;      --lh-h1-l: 40px;      /* gelen kutusu başlığı, masaüstü */
+  --fs-num-l: 40px;     --lh-num-l: 44px;     /* geri sayım (büyük), profil istatistiği (masaüstü) */
+  --fs-h1-d: 44px;      --lh-h1-d: 48px;      /* sayfa başlığı, masaüstü */
+  --fs-hero-m: 46px;    --lh-hero-m: 46px;    /* tanıtım hero, telefon */
+  --fs-display-s: 48px; --lh-display-s: 52px; /* tanıtım bölüm başlığı, masaüstü */
+  --fs-display: 52px;   --lh-display: 54px;   /* profil adı ve giriş başlığı, masaüstü */
+  --fs-num-xl: 56px;    --lh-num-xl: 56px;    /* tanıtımdaki dekoratif rakamlar (gray-soft) */
+  --fs-hero-d: 88px;    --lh-hero-d: 84px;    /* tanıtım hero, masaüstü */
 
   /* Boşluk (4 pt) */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-12: 48px; --s-16: 64px;

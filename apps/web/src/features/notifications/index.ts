@@ -1,3 +1,3 @@
 export { NotificationBell } from "./notification-bell";
-export { NotificationList } from "./notification-list";
+export { MarkAllReadButton, NotificationList } from "./notification-list";
 export { useNotifications } from "./use-notifications";

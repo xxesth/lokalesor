@@ -1,6 +1,6 @@
 "use client";
 import type { Budget, Topic } from "@lokale/contracts";
-import { cityName, formatEta, locativeSuffix, median } from "@lokale/domain";
+import { cityName, formatEta, isWaiting, locativeSuffix, median } from "@lokale/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -31,7 +31,7 @@ function AskBox() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-panel border-[1.5px] border-ink p-5">
-      <label htmlFor="ask-box" className="text-lg font-bold">
+      <label htmlFor="ask-box" className="text-ui font-bold lg:text-lead">
         Lokale sor
       </label>
       <div className="flex flex-col gap-3 lg:flex-row">
@@ -40,7 +40,7 @@ function AskBox() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Ne merak ediyorsun?"
-          className="h-12 min-w-0 rounded-control border border-line-strong px-4 text-base lg:flex-1 placeholder:text-gray focus:border-ink"
+          className="h-12 min-w-0 rounded-control border border-line-strong px-4 text-body lg:flex-1 placeholder:text-gray focus:border-ink"
         />
         <Button type="submit" className="w-full lg:w-auto lg:px-8">
           Lokale Sor
@@ -53,7 +53,7 @@ function AskBox() {
               <Avatar key={l.id} name={l.name} color={l.color} size={32} ring />
             ))}
           </span>
-          <span className="text-sm text-ink-2">Lokaller genelde {eta ?? "1 saat"} içinde yanıt veriyor.</span>
+          <span className="text-small text-ink-2">Lokaller genelde {eta ?? "1 saat"} içinde yanıt veriyor.</span>
         </div>
       )}
     </form>
@@ -62,13 +62,13 @@ function AskBox() {
 
 function ActiveQuestions() {
   const mine = useMyQuestions();
-  const active = mine.data?.filter((s) => s.question.status === "assigned" || s.question.status === "pending") ?? [];
+  const active = mine.data?.filter((s) => isWaiting(s.question.status)) ?? [];
   return (
     <section className="flex flex-col gap-4">
       <SectionTitle>Aktif sorularım</SectionTitle>
       {mine.isLoading && <Loading />}
       <ErrorNote error={mine.error} onRetry={() => void mine.refetch()} />
-      {mine.data && active.length === 0 && <p className="text-[15px] text-gray">Bekleyen sorun yok. Sorduğunda burada geri sayımı göreceksin.</p>}
+      {mine.data && active.length === 0 && <p className="text-ui text-gray">Bekleyen sorun yok. Sorduğunda burada geri sayımı göreceksin.</p>}
       <div className="grid gap-4 lg:grid-cols-2">
         {active.map((s) => (
           <ActiveQuestionCard key={s.question.id} s={s} />
@@ -95,7 +95,12 @@ function PopularQuestions() {
       <BudgetChips value={budget} onChange={setBudget} />
       {popular.isLoading && <Loading />}
       <ErrorNote error={popular.error} onRetry={() => void popular.refetch()} />
-      {popular.data?.items.length === 0 && <EmptyState title="Bu filtreyle henüz arşiv yok">Filtreyi gevşetmeyi dene ya da ilk soran sen ol.</EmptyState>}
+      {popular.data?.items.length === 0 &&
+        (topic || budget ? (
+          <EmptyState title="Bu filtreyle henüz arşiv yok">Filtreyi gevşetmeyi dene ya da ilk soran sen ol.</EmptyState>
+        ) : (
+          <EmptyState title={`${name} için henüz arşiv yok`}>İlk soran sen ol; cevaplar burada birikecek.</EmptyState>
+        ))}
       <div className="divide-y divide-line">
         {popular.data?.items.map((a) => (
           <ArchiveItem key={a.answer.id} item={a} />
@@ -112,7 +117,7 @@ function TouristHome() {
     <>
       <AppHeader />
       <Page>
-        <h1 className="mb-6 text-[28px] font-extrabold leading-8 tracking-[-0.03em] lg:mb-10 lg:text-[44px] lg:leading-[48px] lg:tracking-[-0.04em]">
+        <h1 className="mb-6 text-h1-m font-extrabold tracking-heading lg:mb-10 lg:text-h1-d lg:tracking-display">
           Selam {user.name.split(" ")[0]},
           <br className="lg:hidden" />{" "}
           <span className="text-gray lg:text-gray-soft">

@@ -20,6 +20,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docs/
 │  ├─ brief.md                  # ürün brief'i (EM). Görsel kimlik bölümü geçersiz → handoff
 │  ├─ memory/                   # ekip hafızası
+│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, ara-rapor-guncelleme.md
 │  └─ handoff/                  # Claude Design teslimi (salt okunur referans)
 │     ├─ README.md · design/ (tokens.css, fonts) · data/seed.json · screens/*.html · screenshots/*.png
 ├─ apps/
@@ -160,10 +161,10 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 | `home/` | (yukarıdakine ek) `LocalHome`: lokal rolünün ana sayfası (kapasite, bekleyenler, havuz özeti) |
 | `answer/` | `AnswerForm` (`assignmentId` varsa atamayı cevaplar + "Bilmiyorum, sıradakine geçsin"; yoksa açık havuzdan cevaplar), `AnswerTemplates` (5-cevapla) |
 | `pool/` | `PoolSection` (gelen kutusunun altında açık havuz, yerinde cevap formu), `useOpenPool` (`pool:{şehir}` kanalı). Tasarımı yok, stil rehberine göre |
-| `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow` (6-profil-*) |
+| `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok) |
 | `archive/` | `ArchiveItem`, `MyArchivePage` (lokalin arşivi) |
-| `notifications/` | `NotificationBell` (masaüstünde açılır kutu, telefonda `/bildirimler`), `NotificationList`, `NotificationItem`, `useNotifications` (7-bildirim-*) |
-| `settings/` | `SettingsPage`: günlük limit, semt, ilgi alanları, `BlockedList` (engellenenler), çıkış (tasarımı yok, stil rehberine göre) |
+| `notifications/` | `NotificationBell` (masaüstünde açılır kutu: ilk 4 + "Tüm bildirimleri gör", telefonda `/bildirimler`), `NotificationList` (`variant` page/popover, gün başlıkları, acil kart), `MarkAllReadButton`, `useNotifications` (7-bildirim-*) |
+| `settings/` | `SettingsPage`: günlük limit, semt, ilgi alanları, `BlockedList` (engellenenler), çıkış, `PrivacyNote` (statik gizlilik bilgisi) (tasarımı yok, stil rehberine göre) |
 | `shell/` | `AppHeader`, `TabBar`, `Logo`, `RoleGate` (ekran tek role aitse geçiş butonu), `nav.ts`: oturuma bağlı kabuk (bu yüzden `components/layout`'ta değil) |
 | `dev-panel/` | `T` ayarı, zamanı ileri sar, sıfırla, atama tablosu |
 
@@ -175,14 +176,23 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 
 Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.tsx` dosyasında toplanır.
 
+### `apps/web` test dosyaları
+| Dosya | İçerik |
+|---|---|
+| `src/**/*.test.ts` | vitest birim testleri (`pnpm test`); `data/mock/scenario.test.ts` mock senaryosu, `styles/tokens.test.ts` token kuralı |
+| `e2e/*.spec.ts` | Playwright uçtan uca testleri (`pnpm e2e`, ADR-032): `sayfalar` (her sayfa), `senaryo` (iki kullanıcılı akışlar), `duzeltmeler` (keşif testinde bulunan hataların regresyonu); `e2e/helpers.ts` giriş, soru sorma, bildirimden açma |
+| `playwright.config.ts` | Telefon + masaüstü projeleri, `E2E_BASE_URL`, sistem Chromium'u |
+
 ### `src/lib/` ve `src/styles/`
 | Dosya | İçerik |
 |---|---|
 | `lib/cn.ts` | className birleştirme |
 | `lib/format.ts` | Süre ve tarih biçimlendirme (Türkçe) |
+| `lib/use-media-query.ts` | `useMediaQuery` (SSR güvenli), `MOBILE_QUERY` (`lg` altı) |
 | `lib/person-color.ts` | `personStyle(color)` → `--person` / `--person-on` CSS değişkenleri |
-| `styles/tokens.css` | `docs/handoff/design/tokens.css` kopyası (CSS değişkenlerinin tek kaynağı) |
-| `styles/globals.css` | `@import "tailwindcss"` + `tokens.css` + `@theme inline` eşlemesi |
+| `styles/tokens.css` | `docs/handoff/design/tokens.css` kopyası + ekranlardan eklenen yazı ölçeği (ADR-031); CSS değişkenlerinin tek kaynağı |
+| `styles/tokens.test.ts` | Bileşenlerde sabit yazı boyutu, satır yüksekliği, harf aralığı ve hex renk olmadığını denetler |
+| `styles/globals.css` | `@import "tailwindcss"` + `tokens.css` + `@theme inline` eşlemesi (renk, köşe, yazı, harf aralığı; Tailwind'in varsayılan yazı ölçeği kapalı) |
 
 `@theme` eşlemesi: renkler `ink`, `ink-2`, `gray`, `gray-soft`, `line-strong`, `line`, `mist`, `paper`, `nar`, `person` (+ `person-on`); köşeler `chip`, `control`, `card`, `panel`, `panel-l`, `sheet`; gölge `pop`.
 

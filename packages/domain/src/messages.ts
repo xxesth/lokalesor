@@ -13,6 +13,16 @@ export function dative(name: string): string {
   return `${name}'${endsWithVowel ? "y" : ""}${front ? "e" : "a"}`;
 }
 
+/** Türkçe ilgi eki: "Nevin" → "Nevin'in", "Can" → "Can'ın", "Ayşe" → "Ayşe'nin", "Mert Özçelik" → "Mert Özçelik'in". */
+export function genitive(name: string): string {
+  const lower = name.toLocaleLowerCase("tr");
+  const vowels = [...lower].filter((ch) => "aeıioöuü".includes(ch));
+  const last = vowels[vowels.length - 1] ?? "a";
+  const suffix = { a: "ın", ı: "ın", e: "in", i: "in", o: "un", u: "un", ö: "ün", ü: "ün" }[last] ?? "ın";
+  const endsWithVowel = "aeıioöuü".includes(lower[lower.length - 1] ?? "");
+  return `${name}'${endsWithVowel ? "n" : ""}${suffix}`;
+}
+
 // --- Sohbet akışına düşen otomatik mesajlar (turiste) ---
 
 /** eta: formatEta() çıktısı ("~20 dk"); null ise yedek metin kullanılır. */
@@ -71,4 +81,15 @@ export function localAssignmentExpired(): string {
 
 export function answerRated(touristName: string): string {
   return `${touristName} cevabını faydalı buldu.`;
+}
+
+/**
+ * Bildirim metnini başlık ve açıklamaya ayırır: ilk cümle başlık, kalanı açıklama.
+ * "Yeni bir soru var: Yerel yemek – Kadıköy. Cevaplamak için 5 dk'n var." → iki satır.
+ * Tek cümlelik metinlerde açıklama null döner.
+ */
+export function notificationParts(text: string): { title: string; detail: string | null } {
+  const i = text.search(/[.!?]\s+\S/);
+  if (i < 0) return { title: text.trim(), detail: null };
+  return { title: text.slice(0, i + 1).trim(), detail: text.slice(i + 1).trim() };
 }

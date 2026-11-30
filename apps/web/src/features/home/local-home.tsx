@@ -21,7 +21,7 @@ export function LocalHome() {
     <>
       <AppHeader />
       <Page className="flex max-w-[760px] flex-col gap-6">
-        <h1 className="text-[28px] font-extrabold leading-8 tracking-[-0.03em] lg:text-[44px] lg:leading-[48px] lg:tracking-[-0.04em]">
+        <h1 className="text-h1-m font-extrabold tracking-heading lg:text-h1-d lg:tracking-display">
           Selam {user.name.split(" ")[0]},
           <br className="lg:hidden" />{" "}
           <span className="text-gray lg:text-gray-soft">
@@ -41,7 +41,7 @@ export function LocalHome() {
               <>
                 {data.pending.map((p) => (
                   <div key={p.assignment.id} className="flex items-center justify-between gap-3 border-b border-line pb-3">
-                    <span className="min-w-0 truncate text-base">{p.question.text}</span>
+                    <span className="min-w-0 truncate text-body">{p.question.text}</span>
                     <Countdown deadline={p.assignment.deadline} assignedAt={p.assignment.assignedAt} size="s" />
                   </div>
                 ))}
@@ -53,7 +53,7 @@ export function LocalHome() {
           </section>
         )}
         {poolCount > 0 && (
-          <p className="text-[15px] text-ink-2">
+          <p className="text-ui text-ink-2">
             Açık havuzda {poolCount} soru bekliyor.{" "}
             <Link href="/lokal/gelen-kutusu" className="font-bold underline underline-offset-4">
               Göz at
@@ -61,7 +61,7 @@ export function LocalHome() {
           </p>
         )}
         {data && data.answeredToday.length > 0 && (
-          <p className="text-[15px] text-ink-2">Bugün {data.answeredToday.length} soruyu cevapladın.</p>
+          <p className="text-ui text-ink-2">Bugün {data.answeredToday.length} soruyu cevapladın.</p>
         )}
       </Page>
     </>

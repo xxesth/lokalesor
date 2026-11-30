@@ -39,6 +39,7 @@
 
 ## Stil (kaynak: `docs/handoff/README.md`)
 - Tailwind sınıfları kullanılır. Renkler sadece token isimleriyle verilir (`bg-ink`, `text-gray`, `border-line`, `text-nar`). Hex kod yazılmaz.
+- Yazı boyutu sadece token sınıfıyla verilir: `text-micro`, `text-caption`, `text-meta`, `text-small`, `text-ui`, `text-body`, `text-lead`, `text-body-l`, `text-h2`, `text-h3`, `text-title`, `text-h1-m`, `text-h1-d`… (tam liste `tokens.css`). Harf aralığı: `tracking-display`, `-heading`, `-title`, `-snug`, `-hero`. `text-sm`, `text-[15px]`, `leading-[22px]` yazılmaz, `tokens.test.ts` yakalar (ADR-031).
 - Kişi rengi `personStyle(color)` + `bg-person` ile verilir. Bu renk mesaj zemininde ve sistem öğelerinde kullanılmaz.
 - `nar` sadece şunlarda kullanılır: son dakika sayacı, "Yeniden atandı", okunmamış noktası, bildirim sayısı, logo noktası.
 - Hap biçimi yok: buton, çip ve girdi köşeleri `rounded-control` (8 px). Tam yuvarlak sadece avatar ve noktalar için. Gölge yok, ayrım ince çizgilerle yapılır. `shadow-pop` sadece açılır katmanlarda kullanılır.

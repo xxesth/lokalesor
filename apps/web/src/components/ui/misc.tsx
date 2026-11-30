@@ -1,13 +1,13 @@
 "use client";
 import { isRepoError } from "@lokale/contracts";
-import { useEffect, useRef, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 import { CloseIcon } from "./icons";
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-end justify-between gap-3 border-b border-ink pb-2.5">
-      <h2 className="text-xl font-bold leading-[26px] tracking-[-0.02em]">{children}</h2>
+      <h2 className="text-body-l font-bold lg:text-h2">{children}</h2>
       {action}
     </div>
   );
@@ -17,28 +17,50 @@ export function EmptyState({ icon, title, children }: { icon?: ReactNode; title:
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
       {icon}
-      <p className="text-lg font-bold">{title}</p>
-      {children && <div className="max-w-sm text-sm text-gray">{children}</div>}
+      <p className="text-body-l font-bold">{title}</p>
+      {children && <div className="max-w-sm text-small text-gray">{children}</div>}
     </div>
   );
 }
 
-export function Textarea({ className, ...p }: ComponentProps<"textarea">) {
-  return (
+/**
+ * `maxLength` verilirse fazlası yazılamaz; sınırın %80'ine gelince altta "123/500" sayacı çıkar
+ * (sınırı sunucu şemasından al: `askQuestionInput.shape.text.maxLength`).
+ */
+export function Textarea({ className, maxLength, ref, ...p }: ComponentProps<"textarea">) {
+  const counterId = useId();
+  const length = typeof p.value === "string" ? p.value.length : 0;
+  const showCount = maxLength !== undefined && length >= maxLength * 0.8;
+  const area = (
     <textarea
+      {...p}
+      ref={ref}
+      maxLength={maxLength}
+      aria-describedby={showCount ? cn(p["aria-describedby"], counterId) : p["aria-describedby"]}
       className={cn(
-        "w-full resize-none rounded-control border border-line-strong bg-paper px-3.5 py-3 text-base leading-6 placeholder:text-gray focus:border-ink",
+        "w-full resize-none rounded-control border border-line-strong bg-paper px-3.5 py-3 text-body placeholder:text-gray focus:border-ink",
         className,
       )}
-      {...p}
     />
+  );
+  if (maxLength === undefined) return area;
+  return (
+    <div className="flex flex-col gap-1">
+      {area}
+      {showCount && (
+        <span id={counterId} className={cn("tabular self-end text-meta", length >= maxLength ? "font-bold text-ink" : "text-gray")}>
+          {length}/{maxLength}
+          {length >= maxLength && <span className="sr-only"> karakter, sınıra ulaştın</span>}
+        </span>
+      )}
+    </div>
   );
 }
 
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
-      className={cn("h-11 w-full rounded-control border border-line-strong bg-paper px-3 text-base focus:border-ink", className)}
+      className={cn("h-11 w-full rounded-control border border-line-strong bg-paper px-3 text-body focus:border-ink", className)}
       {...p}
     >
       {children}
@@ -46,11 +68,11 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
   );
 }
 
-export function FieldLabel({ children, htmlFor, hint }: { children: ReactNode; htmlFor?: string; hint?: string }) {
+export function FieldLabel({ children, htmlFor, hint, className }: { children: ReactNode; htmlFor?: string; hint?: string; className?: string }) {
   return (
-    <label htmlFor={htmlFor} className="flex items-baseline justify-between text-sm font-bold">
+    <label htmlFor={htmlFor} className={cn("flex items-baseline justify-between gap-3 text-ui font-bold", className)}>
       {children}
-      {hint && <span className="text-[13px] font-normal text-gray">{hint}</span>}
+      {hint && <span className="text-meta font-normal text-gray">{hint}</span>}
     </label>
   );
 }
@@ -116,7 +138,7 @@ export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => 
   // Soru/profil yoksa ya da yetki yoksa tekrar denemek işe yaramaz.
   const retryable = !(isRepoError(error) && (error.code === "NOT_FOUND" || error.code === "FORBIDDEN"));
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-ink px-3 py-2.5 text-sm">
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-ink px-3 py-2.5 text-small">
       <span>{msg}</span>
       {onRetry && retryable && (
         <button type="button" onClick={onRetry} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
@@ -127,9 +149,25 @@ export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => 
   );
 }
 
+/**
+ * Ekran okuyucu duyurusu. Canlı bölge sayfada baştan durmalı; sonradan eklenen bölgeyi
+ * okuyucuların çoğu duyurmaz. Aynı metin üst üste gelirse de okunsun diye sayaç tutulur.
+ */
+export function useAnnouncer() {
+  const [msg, setMsg] = useState({ text: "", n: 0 });
+  const announce = useCallback((text: string) => setMsg((m) => ({ text, n: m.n + 1 })), []);
+  const node = (
+    <p role="status" className="sr-only">
+      {msg.text}
+      {msg.n % 2 ? " " : ""}
+    </p>
+  );
+  return [node, announce] as const;
+}
+
 export function Loading({ label = "Yükleniyor…" }: { label?: string }) {
   return (
-    <p role="status" className="py-8 text-center text-sm text-gray">
+    <p role="status" className="py-8 text-center text-small text-gray">
       {label}
     </p>
   );

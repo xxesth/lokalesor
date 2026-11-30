@@ -53,3 +53,8 @@ Thumbs.db
 
 # turborepo
 .turbo/
+
+# uçtan uca test çıktıları (Playwright)
+test-results/
+playwright-report/
+blob-report/

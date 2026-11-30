@@ -29,6 +29,29 @@ export function timeAgo(ts: number, now: number): string {
   return formatDayMonth(ts);
 }
 
+function dayDiff(ts: number, now: number): number {
+  const a = new Date(ts);
+  const b = new Date(now);
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.round((start(b) - start(a)) / 86_400_000);
+}
+
+/** Bildirim listesindeki gün başlığı: "Bugün", "Dün", "27 Kasım". */
+export function dayHeading(ts: number, now: number): string {
+  const diff = dayDiff(ts, now);
+  if (diff <= 0) return "Bugün";
+  if (diff === 1) return "Dün";
+  return new Date(ts).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+}
+
+/** Bildirim zamanı: bugün "5 dk önce", dün "Dün 23:10", daha eski "27 Kas 18:40". */
+export function notificationTime(ts: number, now: number): string {
+  const diff = dayDiff(ts, now);
+  if (diff <= 0) return timeAgo(ts, now);
+  if (diff === 1) return `Dün ${formatClock(ts)}`;
+  return `${formatDayMonth(ts)} ${formatClock(ts)}`;
+}
+
 export function minutesBetween(a: number, b: number): number {
   return Math.max(1, Math.round((b - a) / 60_000));
 }

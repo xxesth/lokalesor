@@ -11,7 +11,7 @@ export function RoleToggle({ role, color, onChange }: { role: Role; color: Perso
       aria-pressed={role === r}
       onClick={() => role !== r && onChange(r)}
       className={cn(
-        "inline-flex h-11 items-center gap-2 rounded-[7px] px-3.5 text-sm",
+        "inline-flex h-11 items-center gap-2 rounded-[7px] px-3.5 text-small",
         role === r ? "bg-paper font-bold text-ink shadow-[0_0_0_1px_var(--line-strong)]" : "font-semibold text-gray",
       )}
     >

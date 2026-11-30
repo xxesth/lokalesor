@@ -66,7 +66,7 @@ Sıra kritik yola göre belirlendi: vakit yetmezse sondaki 🟡 maddeler atlanı
 ### 1.8 Prova
 - Otomatik prova: `apps/web/src/data/mock/scenario.test.ts` (senaryo 1-8) + headless tarayıcıda iki sekmeyle uçtan uca çalıştırıldı.
 - [x] Senaryonun 1-7 adımları iki normal pencerede, `T` = 3 dk ile
-- [~] Her ekranı 390 px ve 1440 px'te handoff görüntüleriyle karşılaştır (ana ekranlar kontrol edildi; ince piksel ayarı Ökkeş'in Faz 2 işinde)
+- [x] Her ekranı 390 px ve 1440 px'te handoff görüntüleriyle karşılaştır (2026-11-29: yazı + yapısal farklar kapatıldı, aşağıdaki Faz 2 maddesine bakın)
 - [x] Rapor ve sunum için ekran görüntüleri al
 
 ### 1.9 🟡 Vakit kalırsa
@@ -86,7 +86,7 @@ Bağımlılıklar:
 - [ ] ⚠️ `apps/web/next.config.ts` → `allowedDevOrigins: ["*.trycloudflare.com"]` satırını kaldır. Sadece demoyu tünelle paylaşmak için geçici olarak eklendi; herhangi bir trycloudflare adresinin dev sunucusuna erişmesine izin veriyor.
 - [x] `docker-compose.yml` (Postgres + Redis + `lokale_test`), `.env.example` güncellemesi
 - [ ] `turbo dev` ile 4 servisi birlikte çalıştırma; `apps/web` içinde `/api` ve `/events` rewrite'ları
-- [ ] GitHub Actions: her PR'da lint, typecheck ve test
+- [ ] GitHub Actions: her PR'da lint, typecheck ve test; ayrıca `pnpm e2e` (Playwright, ADR-032: `pnpm --filter @lokale/web exec playwright install --with-deps chromium` sonra `pnpm e2e`)
 - [x] `packages/db`: `schema.ts` (tablolar, enum'lar, kısmi index'ler, GIN, Türkçe `search_vector`), `client.ts`, `migrate.ts`, ilk migration
 - [x] `packages/core`: `tx.ts` (`withTx`), `context.ts`, `create-core.ts`, `runtime.ts` (dev saat/T), `infra/redis.ts`, `infra/publish.ts`, `infra/queue.ts`, `realtime-token.ts`
 - [x] `packages/core/assignments.ts`: `assignNext` (`SKIP LOCKED`), `closeAndReassign`, `declineAssignment`, `sweepExpired` + gerçek Postgres testleri (yarışlar dahil)
@@ -123,17 +123,19 @@ Bağımlılıklar:
 - [ ] Profil düzenleme: ad, kişi rengi, avatar fotoğrafı (sözleşme talepleri `progress.md`'de; Mali onaylayınca ekran + mock uygulaması)
 - [x] Açık havuz arayüzü: turist bilgilendirmesi, lokallerin havuzdan soru alması (`listOpenPool`, `answerFromPool`, kanal `pool:{city}`; seed'de İstanbul havuzunda 2 soru var)
 - [x] Tüm ekranlarda yükleniyor, hata ve boş durumları (`ErrorNote` + "Tekrar dene", `app/error.tsx`, `app/not-found.tsx`)
-- [x] Erişilebilirlik turu: klavye, `aria-label`, kontrast, dokunma alanı (kod tarafı bitti; ekran okuyucu denemesi ve token kontrast kararı açık, bkz. progress.md)
-- [~] Bütün ekranlar için 390 / 1024 / 1440 px karşılaştırması: 1440'ta ana sayfa, soru detayı, gelen kutusu, profil, giriş, tanıtım, soru sor tasarımla karşılaştırıldı ve düzeltildi; 390'da sadece ana sayfa. 1024 için referans yok, yalnızca düzen kuralları denetlendi (alt çubuk yok, masaüstü menü, yatay taşma yok). Kalan: bildirimler, 390 px diğer ekranlar, soru sor ara durumları (aranıyor, iletildi)
+- [x] Erişilebilirlik turu: klavye, `aria-label`, kontrast, dokunma alanı, ekran okuyucu simülasyonu ve canlı duyurular (açık: gerçek ekran okuyucuyla elle deneme ve token kontrast kararı, bkz. progress.md)
+- [x] Bütün ekranlar için 390 / 1024 / 1440 px karşılaştırması: yazı stilleri handoff HTML'leriyle ölçülerek eşitlendi (iki genişlikte 192 → 0 gerçek fark, `.local-e2e/style-diff.mjs`). Yapısal farklar kapatıldı: bildirim listesi (gün başlıkları, başlık + açıklama, acil kart, masaüstü kutusu), soru detayı telefonda lokal satırı + yolculuk çubuğu + "cevabı burada görünecek" kutusu, ayrıntılı teşekkür durumu.
 - [x] Popüler sorulara bütçe filtresi (brief #24, sözleşmede `budget` zaten var)
 - [x] Favicon ve Open Graph meta (`icon.svg`, `opengraph-image.png`, `NEXT_PUBLIC_SITE_URL`)
 - [x] `docs/demo.md`: rol anahtarı, açık havuz ve engelleme adımları
 - [x] Rapor ve sunum ekran görüntüleri yenilendi: tam senaryo, 1440 ve 390 px (23'er görüntü, repoda değil, yerel `.local-e2e/sunum/`)
-- [ ] Gizlilik bilgilendirmesi (brief #11, #22 KVKK): Ayarlar'da statik "Gizlilik" bölümü (telefon ve e-posta gösterilmez, konum sadece şehir/semt, iletişim site içinden)
-- [ ] Rapor: SDD arayüz bölümü (ekran akışı, bileşen envanteri)
+- [x] Gizlilik bilgilendirmesi (brief #11, #22 KVKK): Ayarlar'da statik "Gizlilik" bölümü (telefon ve e-posta gösterilmez, konum sadece şehir/semt, iletişim site içinden)
+- [x] Rapor: SDD arayüz bölümü (ekran akışı, bileşen envanteri): `docs/rapor/sdd-arayuz.md`. Word'e aktarırken ekran görüntüleri `.local-e2e/sunum.mjs` ile yenilenmeli.
+- [x] Uçtan uca test (Playwright, `pnpm e2e`, ADR-032). CI'a eklenmesi Mali'nin CI maddesinde.
+- [x] Keşif testi (Sonnet) bulgularının ön yüz düzeltmeleri + regresyon testleri (`e2e/duzeltmeler.spec.ts`). Arka uç kararları `progress.md` sözleşme taleplerinde.
 
 ### Ortak
-- [ ] Ara rapor güncellemesi (brief 7. bölüm): araçlar tablosu ve "ilk sürüm web" notu
+- [~] Ara rapor güncellemesi (brief 7. bölüm): araçlar tablosu ve "ilk sürüm web" notu. Metin hazır: `docs/rapor/ara-rapor-guncelleme.md` (Ökkeş, 2026-11-29); ekip onayı ve Word'e aktarma kaldı.
 - [ ] EM'den `T`, deneme sınırı ve ağırlık değerlerini alıp `config.ts`'e işlemek
 
 ---

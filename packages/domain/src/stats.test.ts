@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Answer, Assignment, Rating } from "@lokale/contracts";
+import type { Answer, Assignment, Question, Rating } from "@lokale/contracts";
 import { DEFAULT_CONFIG, DAY, MINUTE } from "./config";
-import { computeLocalStats, formatEta, formatRate, median } from "./stats";
+import { computeLocalStats, computeTouristStats, formatEta, formatRate, isWaiting, median } from "./stats";
 import { NOW } from "./fixtures.test-utils";
 
 const as = (id: string, mins: number | null, status: Assignment["status"], ago = DAY): Assignment => ({
@@ -49,5 +49,26 @@ describe("stats", () => {
     expect(formatEta(130)).toBe("~2 sa");
     expect(formatEta(null)).toBeNull();
     expect(formatRate(0.954)).toBe("%95");
+  });
+
+  it("turist istatistikleri", () => {
+    const q = (id: string, city: Question["city"], status: Question["status"], ago: number): Question => ({
+      id, touristId: "t", city, district: null, text: "x", topic: "route", budget: "low", status, attemptCount: 1, currentAssignmentId: null, createdAt: NOW - ago,
+    });
+    const s = computeTouristStats([
+      q("1", "istanbul", "answered", 3 * DAY), q("2", "paris", "open_pool", 2 * DAY),
+      q("3", "istanbul", "assigned", DAY), q("4", "paris", "answered", 5 * DAY),
+    ]);
+    expect(s).toEqual({ asked: 4, answered: 2, waiting: 2, cities: ["istanbul", "paris"] });
+    expect(computeTouristStats([])).toEqual({ asked: 0, answered: 0, waiting: 0, cities: [] });
+  });
+});
+
+describe("isWaiting", () => {
+  it("açık havuzdaki soru da cevap bekliyor sayılır", () => {
+    expect(isWaiting("pending")).toBe(true);
+    expect(isWaiting("assigned")).toBe(true);
+    expect(isWaiting("open_pool")).toBe(true);
+    expect(isWaiting("answered")).toBe(false);
   });
 });

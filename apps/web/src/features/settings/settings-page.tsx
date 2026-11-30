@@ -15,6 +15,7 @@ import { cn } from "@/lib/cn";
 import { useMe, useSession } from "@/features/session";
 import { AppHeader } from "@/features/shell";
 import { BlockedList } from "./blocked-list";
+import { PrivacyNote } from "./privacy-note";
 
 /** Ayarlar (tasarımı yok; stil rehberine göre). Günlük limit brief #4. */
 export function SettingsPage() {
@@ -39,7 +40,7 @@ export function SettingsPage() {
       <AppHeader hideOnMobile />
       <FlowHeader backHref={`/profil/${user.id}`} title="Ayarlar" />
       <Page className="flex max-w-[640px] flex-col gap-8">
-        <h1 className="hidden text-[44px] font-extrabold tracking-[-0.04em] lg:block">Ayarlar</h1>
+        <h1 className="sr-only lg:not-sr-only text-h1-d font-extrabold tracking-display">Ayarlar</h1>
         <section className="flex flex-col gap-3">
           <FieldLabel hint="Ankette lokallerin %70'i günde 1-2 soru diyor">Günlük soru limiti</FieldLabel>
           <div role="group" aria-label="Günlük soru limiti" className="inline-flex self-start overflow-hidden rounded-control border border-ink">
@@ -49,7 +50,7 @@ export function SettingsPage() {
                 type="button"
                 aria-pressed={limit === n}
                 onClick={() => setLimit(n)}
-                className={cn("h-11 w-12 text-sm font-bold", i > 0 && "border-l border-ink", limit === n ? "bg-ink text-paper" : "bg-paper")}
+                className={cn("h-11 w-12 text-small font-bold", i > 0 && "border-l border-ink", limit === n ? "bg-ink text-paper" : "bg-paper")}
               >
                 {n}
               </button>
@@ -58,7 +59,7 @@ export function SettingsPage() {
         </section>
         <section className="flex flex-col gap-3">
           <FieldLabel htmlFor="home-district">Lokal olduğun yer</FieldLabel>
-          <p className="text-[15px] text-ink-2">{cityName(user.homeCity)}</p>
+          <p className="text-ui text-ink-2">{cityName(user.homeCity)}</p>
           <Select id="home-district" value={district} onChange={(e) => setDistrict(e.target.value)}>
             <option value="">Semt seçme</option>
             {districts.map((d) => (
@@ -80,7 +81,7 @@ export function SettingsPage() {
         </section>
         <BlockedList />
         <ErrorNote error={save.error} />
-        {save.isSuccess && <p role="status" className="text-sm text-ink-2">Kaydedildi.</p>}
+        <p role="status" className="text-small text-ink-2 empty:hidden">{save.isSuccess ? "Kaydedildi." : ""}</p>
         <div className="flex items-center justify-between">
           <Button onClick={() => save.mutate()} disabled={save.isPending}>
             Kaydet
@@ -95,6 +96,7 @@ export function SettingsPage() {
             Çıkış yap
           </Button>
         </div>
+        <PrivacyNote />
       </Page>
     </>
   );

@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#FFFFFF",
+  themeColor: "#FFFFFF", // --paper; meta etiketinde CSS değişkeni çalışmaz (tokens.test.ts istisnası)
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

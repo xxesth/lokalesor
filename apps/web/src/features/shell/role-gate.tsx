@@ -21,7 +21,8 @@ const COPY: Record<Role, { title: string; body: string; action: string }> = {
 };
 
 /** Ekran tek bir role aitse, diğer rolde açıklama + geçiş butonu gösterir. */
-export function RoleGate({ role, children }: { role: Role; children: ReactNode }) {
+/** `body` verilirse varsayılan açıklamanın yerine geçer (ekrana özgü cümle). */
+export function RoleGate({ role, body, children }: { role: Role; body?: string; children: ReactNode }) {
   const { role: current, setRole } = useSession();
   if (current === role) return <>{children}</>;
   const c = COPY[role];
@@ -31,7 +32,7 @@ export function RoleGate({ role, children }: { role: Role; children: ReactNode }
       <Page>
         <h1 className="sr-only">{c.title}</h1>
         <EmptyState title={c.title}>
-          <p className="mb-4">{c.body}</p>
+          <p className="mb-4">{body ?? c.body}</p>
           <Button onClick={() => void setRole(role)}>{c.action}</Button>
         </EmptyState>
       </Page>

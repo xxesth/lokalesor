@@ -156,3 +156,19 @@ Gerekçe: Rule #7 (commit sonrası yayın) kodla zorlanır. Mock'taki "zamanı i
 ## ADR-030 — Kapasite yarışı: aday başına `FOR UPDATE SKIP LOCKED`
 Kabul · 2026-11-17
 Adaylar `domain.rankCandidates` ile sıralanır, sonra sırayla tek tek kilitlenir. Kilitli aday beklenmez, sıradakine geçilir. Kapasite kilit altında yeniden sayılır. Böylece şehrin bütün lokalleri kilitlenmez, iki eşzamanlı soru da son kapasiteyi alamaz (test: `core/assignments.test.ts`). Bir soruda aynı anda tek bekleyen atama olmasını kısmi benzersiz index garanti eder.
+
+## ADR-031 — Yazı ölçeği token'ları genişletildi, Tailwind'in varsayılan boyutları kapatıldı
+Kabul · 2026-11-29 · Ökkeş (önerir; tasarım sahibinin onayıyla kesinleşir)
+- Sorun: `tokens.css`'teki yazı ölçeği 10 basamaktı (handoff `design/tokens.css`), ama onaylı ekranlar (`screens/*.html`) 15, 17, 22, 24, 34, 52… px de kullanıyor. Kod bu boşluğu `text-[15px]` gibi sabitlerle dolduruyordu (150'den fazla yer), kural 8 ihlali.
+- Karar: Ekranlarda kullanılan her boyut `--fs-<ad>` / `--lh-<ad>` olarak `tokens.css`'e eklendi (23 basamak), harf aralıkları `--ls-<ad>` (5). `globals.css` `@theme` bunları `text-<ad>` ve `tracking-<ad>` sınıflarına bağlar; `--text-*: initial` ve `--tracking-*: initial` ile Tailwind'in kendi ölçeği kapalıdır.
+- Görünüm değişmedi; tek fark, satır yüksekliği yazılmamış yerlerde artık token'ın satır yüksekliğinin kullanılması (en çok 18 px, ör. Ayarlar başlığı 66 → 48).
+- `apps/web/src/styles/tokens.test.ts` sabit yazı boyutu, satır yüksekliği, harf aralığı, Tailwind varsayılan boyutu ve hex rengi yakalar.
+Gerekçe: Tek kaynak `tokens.css` olur; boyut değişikliği tek satırdan yapılır. Ölçeği daraltmak (15 → 14/16 gibi) onaylı tasarımı değiştireceği için yapılmadı; istenirse tasarım kararı olarak ayrıca ele alınır.
+
+## ADR-032 — Uçtan uca test: Playwright, `apps/web/e2e/`
+Kabul · 2026-11-29 · Ökkeş
+- Sorun: Arayüz akışları (iki kullanıcı, canlı güncelleme, yeniden atama, açık havuz) sadece mock seviyesinde (`scenario.test.ts`) ve commit'lenmeyen yerel betiklerle (`.local-e2e/`) deneniyordu. Deploy öncesi/sonrası tekrarlanabilir bir kontrol yoktu.
+- Karar: `@playwright/test` + `@axe-core/playwright`, `apps/web` geliştirme bağımlılığı. Testler `apps/web/e2e/*.spec.ts`, ayar `apps/web/playwright.config.ts`, komut `pnpm e2e`. İki proje: telefon (390) ve masaüstü (1440). `E2E_BASE_URL` ile herhangi bir adrese (yerel, önizleme, yayın) karşı çalışır.
+- Testler sadece kullanıcıya görünen şeyle konuşur (rol, etiket, metin); `/dev` paneline dayanmaz, böylece yayındaki adreste de çalışabilir. Tek istisna: "cevap yazarken süre dolar" testi zamanı `/dev` ile ileri sarar; `E2E_BASE_URL` verilince atlanır (`E2E_DEV_PANEL=1` ile zorlanır).
+- `.local-e2e/` yerel ekran görüntüsü ve sunum betikleri olarak kalır; kalıcı kontroller `e2e/`'ye taşınır.
+Gerekçe: Playwright çoklu sekme/bağlam, otomatik bekleme ve hata izini (trace) hazır veriyor; Puppeteer'a göre test yazmak daha kısa. CI'a eklemek Mali'nin CI işinde (`todo.md`).

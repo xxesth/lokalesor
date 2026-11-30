@@ -8,7 +8,7 @@ export function AutoMessage({ m }: { m: SystemMessage }) {
     <div className="flex items-start gap-2.5">
       <SystemSquareIcon className="mt-1 shrink-0" />
       <div className="flex flex-col gap-0.5">
-        <span className="text-xs font-semibold text-gray">
+        <span className="text-caption font-semibold text-gray">
           Otomatik mesaj · {formatClock(m.createdAt)}
           {m.kind === "reassigned" && (
             <>
@@ -17,7 +17,7 @@ export function AutoMessage({ m }: { m: SystemMessage }) {
             </>
           )}
         </span>
-        <span className="text-sm leading-5 text-ink-2">{m.text}</span>
+        <span className="text-small text-ink-2">{m.text}</span>
       </div>
     </div>
   );

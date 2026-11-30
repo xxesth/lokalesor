@@ -1,40 +1,88 @@
 "use client";
-import { EmptyState, ErrorNote, Loading } from "@/components/ui/misc";
+import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorNote, Loading, useAnnouncer } from "@/components/ui/misc";
 import { Countdown } from "@/components/ui/countdown";
 import { InboxIcon } from "@/components/ui/icons";
 import { FlowHeader } from "@/components/layout/flow-header";
 import { Page } from "@/components/layout/two-column";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { TOPIC_LABELS, districtName } from "@lokale/domain";
-import { AnswerForm } from "@/features/answer";
+import { AnswerForm, answerResultText, type AnswerFormResult } from "@/features/answer";
 import { PoolSection } from "@/features/pool";
+import { MOBILE_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { useMe } from "@/features/session";
 import { AppHeader } from "@/features/shell";
 import { CapacityMeter } from "./capacity-meter";
 import { useInbox } from "./hooks";
 import { InboxItem } from "./inbox-item";
 
-/** Telefon: liste → Cevapla ekranı. Masaüstü: e-posta istemcisi düzeni (solda liste, sağda cevap). */
+const INBOX = "/lokal/gelen-kutusu";
+
+/**
+ * Telefon: liste → Cevapla ekranı. Masaüstü: e-posta istemcisi düzeni (solda liste, sağda cevap).
+ * `?soru=<id>` o soruyu seçer. Telefonda Cevapla ekranı tamamen bu adresle açılır (karttan da, bildirimden de),
+ * böylece geri tuşu ve tarayıcı geçmişi doğal çalışır; soru artık bekleyenlerde yoksa liste görünür.
+ * Yazılan cevap sayfada da tutulur: süre dolup soru başkasına geçerse metin kaybolmaz, uyarıyla gösterilir.
+ */
 export function InboxPage() {
   const { user } = useMe();
   const inbox = useInbox();
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [draft, setDraft] = useState<{ id: string; question: string; text: string } | null>(null);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const wanted = useSearchParams().get("soru");
   const data = inbox.data;
-  const selected = data?.pending.find((p) => p.assignment.id === selectedId) ?? data?.pending[0] ?? null;
+  const wantedItem = wanted ? data?.pending.find((p) => p.question.id === wanted) : undefined;
+  const selected = data?.pending.find((p) => p.assignment.id === selectedId) ?? wantedItem ?? data?.pending[0] ?? null;
+  const answerScreen = isMobile && !!wantedItem;
+  // Taslağın ait olduğu atama artık bekleyenlerde yok ve gönderen biz değiliz → süre doldu.
+  const lost = draft && data && draft.text.trim() && !data.pending.some((p) => p.assignment.id === draft.id) ? draft : null;
+  const draftFor = (p: { assignment: { id: string }; question: { text: string } }) => (text: string) =>
+    setDraft({ id: p.assignment.id, question: p.question.text, text });
   const left = data ? Math.max(0, data.capacity.limit - data.capacity.used) : 0;
+  const [status, announce] = useAnnouncer();
+  const onDone = (touristName: string, close: () => void) => (r: AnswerFormResult) => {
+    setDraft(null);
+    close();
+    announce(answerResultText(r, touristName));
+  };
+
+  const lostNotice = lost && (
+    <section role="alert" className="flex flex-col gap-2 rounded-panel border border-line-strong p-4">
+      <h2 className="text-body font-bold">Süren doldu, soru sıradaki lokale geçti.</h2>
+      <p className="text-small text-ink-2">{lost.question}</p>
+      <p className="text-small text-gray">Yazdığın cevap:</p>
+      <p className="whitespace-pre-wrap rounded-control bg-mist p-3 text-ui">{lost.text}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={() => {
+            void navigator.clipboard?.writeText(lost.text).then(() => announce("Metin kopyalandı."));
+          }}
+        >
+          Metni kopyala
+        </Button>
+        <Button variant="text" onClick={() => setDraft(null)}>
+          Tamam
+        </Button>
+      </div>
+    </section>
+  );
 
   const answered = data && data.answeredToday.length > 0 && (
     <section className="flex flex-col gap-3">
-      <h2 className="border-b border-line pb-2.5 text-[15px] font-bold text-gray">Bugün cevapladıkların</h2>
+      <h2 className="border-b border-line pb-2.5 text-small font-bold text-gray">Bugün cevapladıkların</h2>
       {data.answeredToday.map((a) => (
         <div key={a.answer.id} className="flex flex-col gap-1 border-b border-line pb-3">
-          <span className="text-[13px] font-semibold text-gray">
+          <span className="text-meta font-semibold text-gray">
             {TOPIC_LABELS[a.question.topic]}
             {a.question.district ? ` · ${districtName(a.question.district)}` : ""}
           </span>
-          <span className="text-base">{a.question.text}</span>
-          <span className="inline-flex items-center gap-2 text-sm text-gray">
+          <span className="text-ui leading-5.25 text-ink-2">{a.question.text}</span>
+          <span className="inline-flex items-center gap-1.5 text-meta text-gray">
             <span className="h-2.5 w-2.5 rounded-full bg-ink" /> Cevaplandı · {a.touristName} · {a.responseMinutes} dk&apos;da
           </span>
         </div>
@@ -42,21 +90,32 @@ export function InboxPage() {
     </section>
   );
 
+  // Duyuru bölgesi iki görünümde de aynı yerde durur, böylece ekran değişince silinmez.
   // Telefonda Cevapla ekranı
-  if (mobileOpen && selected) {
+  if (answerScreen && selected) {
     return (
-      <main id="icerik" tabIndex={-1} className="focus:outline-none lg:hidden">
-        <h1 className="sr-only">Cevapla</h1>
-        <FlowHeader backHref="/lokal/gelen-kutusu" title="Cevapla" right={<Countdown deadline={selected.assignment.deadline} assignedAt={selected.assignment.assignedAt} size="s" />} />
-        <div className="px-4 pb-28 pt-5">
-          <AnswerForm key={selected.assignment.id} item={selected} assignmentId={selected.assignment.id} onDone={() => setMobileOpen(false)} />
-        </div>
-      </main>
+      <>
+        {status}
+        <main id="icerik" tabIndex={-1} className="focus:outline-none lg:hidden">
+          <h1 className="sr-only">Cevapla</h1>
+          <FlowHeader backHref={INBOX} title="Cevapla" right={<Countdown deadline={selected.assignment.deadline} assignedAt={selected.assignment.assignedAt} size="s" />} />
+          <div className="px-4 pb-28 pt-5">
+            <AnswerForm
+              key={selected.assignment.id}
+              item={selected}
+              assignmentId={selected.assignment.id}
+              onTextChange={draftFor(selected)}
+              onDone={onDone(selected.touristName, () => router.replace(INBOX))}
+            />
+          </div>
+        </main>
+      </>
     );
   }
 
   return (
     <>
+      {status}
       <AppHeader />
       <Page className="flex flex-col gap-6">
         {/* Telefonda kapasite üstte; masaüstünde başlıkla aynı satırda, sağda. */}
@@ -67,10 +126,11 @@ export function InboxPage() {
             </div>
           )}
           <div className="flex items-baseline justify-between gap-4 lg:order-1">
-            <h1 className="text-[34px] font-extrabold leading-[38px] tracking-[-0.04em] lg:text-[44px] lg:leading-[48px]">Gelen kutusu</h1>
-            {data && <span className="text-[15px] text-gray lg:hidden">{data.pending.length} soru bekliyor</span>}
+            <h1 className="text-h1-m font-extrabold tracking-heading lg:text-h1-l">Gelen kutusu</h1>
+            {data && <span className="text-ui text-gray lg:hidden">{data.pending.length} soru bekliyor</span>}
           </div>
         </div>
+        {lostNotice}
         {inbox.isLoading && <Loading />}
         <ErrorNote error={inbox.error} onRetry={() => void inbox.refetch()} />
         {data && data.pending.length === 0 && (
@@ -87,8 +147,8 @@ export function InboxPage() {
                   item={p}
                   selected={selected?.assignment.id === p.assignment.id}
                   onOpen={() => {
-                    setSelectedId(p.assignment.id);
-                    if (window.matchMedia("(max-width: 1023px)").matches) setMobileOpen(true);
+                    if (isMobile) router.push(`${INBOX}?soru=${p.question.id}`);
+                    else setSelectedId(p.assignment.id);
                   }}
                 />
               ))}
@@ -97,7 +157,13 @@ export function InboxPage() {
             </div>
             {selected && (
               <div className="hidden min-w-0 flex-1 flex-col gap-4 p-6 lg:flex">
-                <AnswerForm key={selected.assignment.id} item={selected} assignmentId={selected.assignment.id} onDone={() => setSelectedId(null)} />
+                <AnswerForm
+                  key={selected.assignment.id}
+                  item={selected}
+                  assignmentId={selected.assignment.id}
+                  onTextChange={draftFor(selected)}
+                  onDone={onDone(selected.touristName, () => setSelectedId(null))}
+                />
               </div>
             )}
           </div>

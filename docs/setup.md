@@ -36,11 +36,33 @@ pnpm --filter @lokale/db migrate      # tabloları oluşturur
 | `pnpm lint` | ESLint (bağımlılık yönü kuralları dahil) |
 | `pnpm typecheck` | TypeScript kontrolü |
 | `pnpm --filter @lokale/web dev` | Tek bir paketi çalıştırır |
+| `pnpm e2e` | Uçtan uca test (Playwright): gerçek arayüzde turist + lokal senaryosu, her sayfada erişilebilirlik ve kişisel bilgi kontrolü. Aşağıya bak. |
 
 Bir PR'ı birleştirmeden önce `pnpm lint && pnpm typecheck && pnpm test` geçmeli.
+
+## Uçtan uca test
+Testler `apps/web/e2e/` içinde. Gerçek tarayıcıda (Chromium) iki boyutta çalışır: telefon (390 px) ve masaüstü (1440 px).
+
+| Dosya | Ne kontrol eder |
+|---|---|
+| `sayfalar.spec.ts` | Her sayfa açılıyor, başlığı var, yatay taşma yok, telefon/e-posta görünmüyor, axe (WCAG A/AA) ihlali yok, konsolda hata yok. Girişsiz uygulama sayfası `/giris`'e gider. |
+| `senaryo.spec.ts` | Turist sorar → lokal bildirimden "Cevapla" ile cevaplar → turist sayfa yenilemeden cevabı görür ve değerlendirir. "Bilmiyorum" ile yeniden atama. Üç lokal geçince açık havuz ve havuzdan cevap. |
+| `duzeltmeler.spec.ts` | Keşif testinde bulunan hatalar geri gelmesin: uzun metin sınırı ve sayaç, cevap yazarken süre dolması (`/dev` paneliyle zaman ileri sarılır, sadece mock), rol kapısı, tek bildirimi okundu yapma, tekrar eden id, 1024 px'te değerlendirme satırı. |
+
+```
+pnpm e2e                                     # dev sunucusu açıksa onu kullanır, değilse başlatır
+pnpm e2e --project=telefon                   # sadece telefon boyutu
+E2E_BASE_URL=https://ornek.adres pnpm e2e    # yayındaki adrese karşı (deploy sonrası duman testi)
+pnpm --filter @lokale/web exec playwright show-report   # hata olursa ekran görüntüsü + iz
+```
+- Tarayıcı: `/usr/bin/chromium` varsa o kullanılır (`E2E_CHROMIUM` ile değiştirilebilir). Yoksa bir kere `pnpm --filter @lokale/web exec playwright install chromium`. CI'da `--with-deps` ekle.
+- Her test yeni bir tarayıcı bağlamıyla başlar; mock veri o yüzden her testte temiz seed'dir. Turist ve lokal aynı bağlamda iki sekmedir (veri ortak, oturum sekmeye özel).
+- Faz 2 (HTTP adapter): testler `/giris`'teki demo kullanıcılarına dayanıyor. Gerçek arka uçta her çalıştırmadan önce demo verisi sıfırlanmalı (`/api/dev` uçları) ve turist ile lokal ayrı bağlamlarda açılmalı (çerez paylaşmasın). Bu değişiklik `e2e/helpers.ts`'te tek yerde yapılır.
+- Deploy için öneri: önce `pnpm lint && pnpm typecheck && pnpm test`, yayına aldıktan sonra `E2E_BASE_URL=<adres> pnpm e2e`. Başarısız olursa geri al.
 
 ## Sık karşılaşılan sorunlar
 | Sorun | Çözüm |
 |---|---|
 | Cloudflare tunnel'da sayfa yüklenmiyor | `next.config.ts` → `allowedDevOrigins` içinde `*.trycloudflare.com` olmalı; dev sunucusunu yeniden başlat. Paylaşım için `pnpm build && pnpm --filter @lokale/web start` daha sağlam. |
+| `tokens.css` ya da `globals.css` `@theme` değişti ama sınıf etkisiz | Tailwind teması sıcak yüklemede yenilenmiyor. Dev sunucusunu durdur, `apps/web/.next` klasörünü sil, yeniden başlat. |
 | `PageProps` tip hatası | `pnpm typecheck` önce `next typegen` çalıştırır; tsc'yi doğrudan çalıştırma |

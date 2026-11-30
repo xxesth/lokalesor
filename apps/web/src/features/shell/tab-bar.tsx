@@ -36,7 +36,7 @@ export function TabBar() {
             href={n.href(session.user.id)}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 whitespace-nowrap text-[11px] leading-none hover:text-ink",
+              "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 whitespace-nowrap text-micro leading-none hover:text-ink",
               active ? "font-bold text-ink" : "font-medium text-gray",
             )}
           >

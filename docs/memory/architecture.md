@@ -80,6 +80,7 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 3. `realtime` token'ı imzasından doğrular, veritabanına gitmez. Kanal yetkisi: `inbox:{x}` ve `notifications:{x}` için `x = sub` olmalı. `question:*` ve `pool:{city}` kanalları giriş yapmış herkese açık, çünkü olay veri taşımıyor ve veri api'den yetki kontrolüyle okunuyor.
 4. Olay formatı: `event: changed`, `data: {"channel":"question:42","at":1731600000000}`.
 5. Bağlantı koparsa istemci yeni bir token alıp yeniden bağlanır. 25 sn'de bir heartbeat gönderilir.
+6. Cevap başlıkları: `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`. `no-transform` olmazsa geliştirmedeki Next proxy'si ya da Caddy sıkıştırıp olayları tamponlayabilir.
 
 ## Ölçek ve performans
 | Konu | Yaklaşım |

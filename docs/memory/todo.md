@@ -83,9 +83,10 @@ Bağımlılıklar:
 - ✅ Bloklayan işler teslim edildi (2026-11-17): şema + migration, `withTx`, yayın/kuyruk, `assignNext` / `closeAndReassign` / `declineAssignment` / `sweepExpired`, havuz ve engelleme sözleşmesi (mock'ta çalışıyor). Fatih'in `askQuestion`'ı `withTx` içinde soruyu ekleyip `assignNext(tx, id, null)` çağırır. Örnek: `packages/core/src/assignments.test.ts` → `ask()`.
 
 ### Mali — altyapı, realtime, worker
-- [ ] ⚠️ `apps/web/next.config.ts` → `allowedDevOrigins: ["*.trycloudflare.com"]` satırını kaldır. Sadece demoyu tünelle paylaşmak için geçici olarak eklendi; herhangi bir trycloudflare adresinin dev sunucusuna erişmesine izin veriyor.
+- [x] ⚠️ `apps/web/next.config.ts` → `allowedDevOrigins: ["*.trycloudflare.com"]` satırını kaldır (2026-11-30)
 - [x] `docker-compose.yml` (Postgres + Redis + `lokale_test`), `.env.example` güncellemesi
-- [ ] `turbo dev` ile 4 servisi birlikte çalıştırma; `apps/web` içinde `/api` ve `/events` rewrite'ları
+- [x] `apps/web` içinde `/api` ve `/events` rewrite'ları (2026-11-30)
+- [ ] `turbo dev` ile 4 servisi birlikte çalıştırma (worker ve realtime yazılınca)
 - [ ] GitHub Actions: her PR'da lint, typecheck ve test; ayrıca `pnpm e2e` (Playwright, ADR-032: `pnpm --filter @lokale/web exec playwright install --with-deps chromium` sonra `pnpm e2e`)
 - [x] `packages/db`: `schema.ts` (tablolar, enum'lar, kısmi index'ler, GIN, Türkçe `search_vector`), `client.ts`, `migrate.ts`, ilk migration
 - [x] `packages/core`: `tx.ts` (`withTx`), `context.ts`, `create-core.ts`, `runtime.ts` (dev saat/T), `infra/redis.ts`, `infra/publish.ts`, `infra/queue.ts`, `realtime-token.ts`
@@ -99,7 +100,9 @@ Bağımlılıklar:
 - [ ] `Caddyfile` (production)
 - [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
 - [ ] Code review: Fatih'in `feat/backend` dalı
-- [ ] `docker-compose.yml`'a MinIO + `avatars` kovası, `.env.example`'a `S3_*` ve `AVATAR_PUBLIC_BASE_URL`
+- [x] `docker-compose.yml`'a S3 uyumlu depo (SeaweedFS) + `lokale-avatars` kovası, `.env.example`'a `S3_*` ve `AVATAR_PUBLIC_BASE_URL` (2026-11-30)
+- [x] Redis'siz mod kararı (ADR-035)
+- [ ] ADR-035'i kodda zorla: production'da `REDIS_URL` boşsa açılışta hata (`feat/backend` merge edildikten sonra, `attachCore` orada)
 - [ ] Şema: `answers.edited_at` migration'ı (`feat/backend` merge edildikten sonra, `0001` numarası çakışmasın diye)
 - [ ] Rapor: SDD mimari bölümü
 

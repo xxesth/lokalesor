@@ -11,8 +11,9 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ turbo.json                   # dev, build, test, lint, typecheck pipeline'ları
 ├─ tsconfig.base.json           # ortak strict ayarlar
 ├─ .env.example                 # tüm servislerin ortam değişkenleri
-├─ docker-compose.yml           # Postgres + Redis (portlar POSTGRES_PORT / REDIS_PORT ile değişir)
+├─ docker-compose.yml           # Postgres + Redis + S3 deposu (portlar POSTGRES_PORT / REDIS_PORT / S3_PORT ile değişir)
 ├─ docker/postgres-init.sql     # ilk açılışta lokale_test veritabanını oluşturur
+├─ docker/seaweedfs-s3.json     # S3 kimlikleri: api yazar, anonim sadece lokale-avatars'ı okur (ADR-034)
 ├─ Caddyfile                    # (F2) production proxy
 ├─ claude-design-prompts.md
 ├─ docs/setup.md                # kurulum ve komutlar

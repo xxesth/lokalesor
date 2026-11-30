@@ -3,9 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Demo ve ekran görüntülerinde Next.js geliştirme rozeti görünmesin.
   devIndicators: false,
-  // GEÇİCİ (sadece demo): Cloudflare quick tunnel ile dev sunucusunu paylaşmak için.
-  // TODO(Faz 2): kaldır. Takip: docs/memory/todo.md → Mali → "allowedDevOrigins".
-  allowedDevOrigins: ["*.trycloudflare.com"],
+  // localhost dışında 127.0.0.1 ile açılınca da dev kaynakları engellenmesin.
+  allowedDevOrigins: ["127.0.0.1"],
   // Workspace paketleri TS kaynak olarak gelir (@lokale/*), Next derler.
   transpilePackages: ["@lokale/contracts", "@lokale/domain"],
   turbopack: {
@@ -16,8 +15,16 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Faz 2: /api → api servisi (:4000), /events → realtime servisi (:4001)
-  // async rewrites() { ... }
+  // Geliştirmede tek adres: /api → api, /events → realtime (production'da aynı işi Caddy yapar).
+  // Mock modunda bu yollar hiç çağrılmaz. Adresler apps/web/.env.local'dan değiştirilebilir.
+  async rewrites() {
+    const api = new URL(process.env.LOKALE_API_ORIGIN ?? "http://127.0.0.1:4000").origin;
+    const realtime = new URL(process.env.LOKALE_REALTIME_ORIGIN ?? "http://127.0.0.1:4001").origin;
+    return [
+      { source: "/api/:path*", destination: `${api}/api/:path*` },
+      { source: "/events", destination: `${realtime}/events` },
+    ];
+  },
 };
 
 export default nextConfig;

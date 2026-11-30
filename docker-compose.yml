@@ -1,6 +1,6 @@
-# Yerel geliştirme: sadece Postgres + Redis (ADR-022). Servisler `pnpm dev` ile yerelde çalışır.
-# Portlar makinende doluysa: POSTGRES_PORT=55432 REDIS_PORT=56379 docker compose up -d
-# (o zaman .env'deki DATABASE_URL / REDIS_URL portlarını da değiştir)
+# Yerel geliştirme: Postgres + Redis (ADR-022) + S3 uyumlu depo (SeaweedFS, avatarlar, ADR-034). Servisler `pnpm dev` ile yerelde çalışır.
+# Portlar makinende doluysa: POSTGRES_PORT=55432 REDIS_PORT=56379 S3_PORT=58333 docker compose up -d
+# (o zaman .env'deki DATABASE_URL / REDIS_URL / S3_ENDPOINT / AVATAR_PUBLIC_BASE_URL portlarını da değiştir)
 services:
   postgres:
     image: postgres:17-alpine
@@ -32,6 +32,40 @@ services:
       timeout: 3s
       retries: 20
 
+  # S3 uyumlu avatar deposu (ADR-034). MinIO'nun topluluk imajları yayından kalktığı için SeaweedFS.
+  # Kimlikler docker/seaweedfs-s3.json'da: api'nin anahtarı yazar, anonim sadece okur.
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    ports:
+      - "${S3_PORT:-8333}:8333"
+    volumes:
+      - s3data:/data
+      - ./docker/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Kovayı bir kez kurar. Genel S3 komutu, gerçek S3'te de aynı.
+  s3-init:
+    image: amazon/aws-cli:latest
+    depends_on:
+      s3:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: lokale
+      AWS_SECRET_ACCESS_KEY: lokale-s3-secret
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        aws --endpoint-url http://s3:8333 s3api head-bucket --bucket lokale-avatars 2>/dev/null ||
+        aws --endpoint-url http://s3:8333 s3 mb s3://lokale-avatars
+    restart: "no"
+
 volumes:
   pgdata:
   redisdata:
+  s3data:

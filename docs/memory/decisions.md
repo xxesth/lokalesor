@@ -179,10 +179,19 @@ Kabul · 2026-11-30
 - `setArchived` yerine `updateAnswer(answerId, { archived?, text? })`, aynı `PATCH /api/answers/:id`. Sadece cevabı yazan lokal düzenler. Metin değişirse `answers.edited_at` dolar, arayüz "düzenlendi" gösterir. Turist cevabın sonradan değiştiğini böylece görür.
 - Gerçek bir değişiklik yoksa (`text` aynıysa) `editedAt` değişmez.
 
-## ADR-034 — Avatar: S3 uyumlu nesne deposu (geliştirmede MinIO)
+## ADR-034 — Avatar: S3 uyumlu nesne deposu (geliştirmede SeaweedFS)
 Kabul · 2026-11-30
 - `POST /api/me/avatar` (multipart, en çok 1 MB, jpeg/png/webp) ve `DELETE /api/me/avatar`. Fotoğraf isteğe bağlı, yoksa baş harfli avatar.
 - api dosyayı sunucuda yeniden kodlar (sharp: 256×256 webp). Bu adım EXIF ve konum verisini de siler (Rule #12). Ham dosya hiçbir yere yazılmaz.
 - Nesne anahtarı tahmin edilemez: `avatars/{userId}/{uuid}.webp`. `users.image` tam URL'i tutar (`AVATAR_PUBLIC_BASE_URL` + anahtar). Eski nesne commit'ten sonra silinir; silme hatası loglanır, yükleme başarısız sayılmaz.
-- Geliştirmede docker-compose'da MinIO, yayında herhangi bir S3 uyumlu servis. Kova herkese okunur, yazma sadece api'nin anahtarıyla.
+- Geliştirmede docker-compose'da SeaweedFS (`s3` servisi, kimlikler `docker/seaweedfs-s3.json`), yayında herhangi bir S3 uyumlu servis. api sadece S3 API'siyle konuşur, bu yüzden depo değiştirmek kod değiştirmez. Kova herkese okunur (listeleme kapalı), yazma sadece api'nin anahtarıyla.
+- 2026-11-30 düzeltme: ilk karar MinIO'ydu, ama MinIO'nun topluluk Docker imajları artık yayınlanmıyor (`minio/minio`, `minio/mc` çekilemiyor). SeaweedFS seçildi: olgun, tek konteyner, Apache 2.0.
 Gerekçe: api durumsuz kalır ve yatay ölçeklenir. Yerel diske yazmak birden fazla api örneğinde çalışmazdı. Görseller veritabanına ve api'ye yük bindirmeden doğrudan depodan (ya da önündeki CDN'den) sunulur.
+
+## ADR-035 — Redis'siz çalışma sadece geliştirmede
+Kabul · 2026-11-30
+`REDIS_URL` boşsa core yayını ve süre işini atlar (`attachCore`, `feat/backend`). Böylece api sadece Postgres ile denenebilir.
+- Bu modda gerçek zamanlı güncelleme yoktur, süresi dolan atama da kendiliğinden yeniden atanmaz (sadece `/dev` → "scheduler'ı çalıştır" ya da worker'ın yedek taraması). Atama, kapasite, havuz ve engel kuralları aynen çalışır.
+- Production'da (`NODE_ENV=production`) `REDIS_URL` zorunludur; boşsa servis açılışta hata verip durur. Sessizce Redis'siz çalışmak yeniden atamayı bozardı.
+- Redis'siz modda "şimdi" `Date.now()`'dur; /dev panelinin zamanı ileri sarma ve `T` ayarı Redis ister.
+Gerekçe: Ekipte herkesin ilk denemede Redis kurması gerekmez, ama sistemin asıl davranışı (commit sonrası yayın, BullMQ süre işi; ADR-029) production'da garanti kalır.

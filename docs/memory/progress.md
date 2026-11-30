@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** worker, realtime, event-source, turbo dev + rewrite'lar, CI.
 
 ## Günlük
+- 2026-12-01 · Fatih (Codex ile) · `main` üzerine rebase tamamlandı. Cevap düzenleme, profil adı ve rengi ile avatar uçları güncel sözleşmeye uyarlandı. · Cevap metnini düzenlemek için Mali'nin `edited_at` geçişi bekleniyor.
 - 2026-12-01 · Fatih (Codex ile) · Kullanıcıya gösterilen hata mesajları, Swagger açıklamaları, ortam değişkeni yorumları ve arka uç dokümanları Türkçeye çevrildi.
 - 2026-11-30 · Fatih (Codex ile) · Türkçe arşiv araması, sayfalı popüler cevaplar ve oturuma bağlı anlık bağlantı belirteci eklendi. Ortak REST uçları tamamlandı. · Kalan: HTTP veri adaptörü, geliştirici uçları, tam demo veri seti ve önceden hesaplanan istatistikler.
 - 2026-11-30 · Fatih (Codex ile) · Lokal profilleri, güncel istatistikler, arşivlenmiş cevaplar ve şehir bazında müsait lokal listesi eklendi. Liste kapasiteyi ve engelleri denetliyor. · Kalan: istatistiklerin saklandığı görünüm, arama ve diğer iş uçları.
@@ -64,10 +65,10 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 ## Code review
 ### 2026-11-30 · Mali → Fatih · `feat/backend` (13 commit, merge edilmedi)
 Genel olarak iyi: route'lar ince, yazmalar `withTx` içinde, kilit sırası mock ile aynı, havuz yarışı `onConflictDoNothing` ile çözülmüş, "birebir uyulması gereken davranışlar"a uyulmuş. Merge'den önce:
-- [ ] **`main` üzerine rebase.** Çakışan dosyalar: `demo-user-picker.tsx`, `pnpm-lock.yaml` (`pnpm install` ile yeniden üret), `progress.md`, `structure.md`, `setup.md`.
-- [ ] **Hata mesajları Türkçe olmalı** (kural 13). `ErrorNote` `error.message`'ı doğrudan gösteriyor, http modunda kullanıcı "Assignment not found." görür. Mock'taki metinler örnek alınabilir.
-- [ ] **Dokümanlar Türkçe:** `progress.md` kayıtları ve `.env.example` yorumları.
-- [ ] **Yeni sözleşme (ADR-033, ADR-034):** `setArchived` → `updateAnswer` (`PATCH /api/answers/:id` `{ archived?, text? }`, `Answer` döner), `updateSettings`'e `name` ve `color`, `toAnswer`'a `editedAt` (migration Mali'de, merge sonrası), `POST`/`DELETE /api/me/avatar`.
+- [x] **`main` üzerine rebase.** `main`'deki Next yönlendirmeleri, giriş ekranı tasarımı ve ekip notları korundu.
+- [x] **Hata mesajları Türkçe** (kural 13). HTTP API hataları Türkçe yanıt döndürüyor.
+- [x] **Dokümanlar Türkçe:** `progress.md` kayıtları ve `.env.example` yorumları.
+- [x] **Yeni sözleşme (ADR-033, ADR-034):** `updateAnswer` (`PATCH /api/answers/:id` `{ archived?, text? }`, `Answer` döner), `updateSettings`'e `name` ve `color`, cevap yanıtlarına `editedAt`, `POST`/`DELETE /api/me/avatar`. Metin düzenleme `edited_at` geçişi uygulandığında kullanılabilir.
 - [ ] **Eksik uçlar** (merge'ü bloklamaz, sonraki PR olabilir): `listPopular`, `findSimilarAnswers`, `realtimeToken`, `/dev` route'ları, `apps/web/src/data/http/http-repository.ts`.
 
 Mali'de kalanlar: ~~Redis'siz mod ADR'si~~ (ADR-035), ~~`next.config.ts` rewrite'ları~~ (bitti; rebase'de `main`'deki sürümü al, auth yolları `/api/:path*` kapsamında), ~~S3 deposu~~ (bitti, SeaweedFS), `answers.edited_at` migration'ı (merge sonrası).

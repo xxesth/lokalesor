@@ -90,7 +90,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `reports.ts` | Şikâyet hedefini doğrulama ve tekrar kayıtları önleme |
 | `moderation.test.ts` | Engel görünürlüğü ve eşzamanlı şikâyet tekrarları için PostgreSQL testleri |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
-| `answers.ts` | Cevap gönderme ve değerlendirme. Cevap düzenleme sözleşmesi `updateAnswer` (ADR-033). |
+| `answers.ts` | Cevap gönderme, değerlendirme ve cevabı yazan kişinin düzenlemesi |
+| `avatars.ts` | Avatar adresini kaydetme ve önceki nesneyi commit sonrasında silme |
 | `inbox.ts` | `getInbox` |
 | `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
 | `local-stats.ts` | Profiller ve değerlendirme API'si için oy sayıları ve yanıt oranları |
@@ -220,6 +221,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `server.ts` | Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`) |
 | `server.test.ts` | Sağlık kontrolü, OpenAPI, doğrulama ve HTTP hata yanıtları |
 | `auth.ts` | Better Auth yapılandırması ve demo girişi |
+| `avatar-storage.ts` | S3 uyumlu avatar deposu istemcisi |
 | `plugins/session.ts` | Oturum açan kullanıcıyı oturum çerezinden bulur |
 | `routes/session.ts` | Oturum bilgisi, oturum tercihleri, demo hesapları ve çıkış |
 | `routes/questions.ts` | Oturum gerektiren soru oluşturma, listeleme ve detay uçları |
@@ -233,6 +235,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/reports.ts` | Kullanıcı ve cevap şikâyetlerini kaydetme |
 | `routes/notifications.ts` | Oturum açan kullanıcının bildirimlerini listeleme ve güncelleme |
 | `routes/settings.ts` | Oturum açan kullanıcının günlük limitini, semtini ve ilgi alanlarını kaydetme |
+| `routes/avatar.ts` | Profil fotoğrafı yükleme, WebP'ye dönüştürme ve silme |
 | `schemas/questions.ts` | Soru, gelen kutusu, cevap ve açık havuz için OpenAPI yanıt şemaları |
 | `schemas/users.ts` | Ortak kullanıcı ve lokal özeti yanıt şemaları |
 | `schemas/archive.ts` | Ortak arşiv cevabı yanıt şeması |

@@ -11,7 +11,7 @@ export function registerSettingsRoutes(instance: FastifyInstance, core: CoreCont
     method: ROUTES.updateSettings.method,
     url: ROUTES.updateSettings.path,
     schema: {
-      description: "Günlük atama limitini, yaşadığın semti veya ilgi alanlarını günceller.",
+      description: "Adını, kişi rengini, günlük atama limitini, yaşadığın semti veya ilgi alanlarını günceller.",
       body: settingsPatch,
       response: { 200: userResponse },
     },

@@ -1,4 +1,5 @@
 import { createDb } from "@lokale/db";
+import { createAvatarStorage } from "@/avatar-storage";
 import { buildServer } from "@/server";
 
 const port = Number(process.env.API_PORT ?? 4000);
@@ -21,15 +22,18 @@ if (reassignAfterMinutes !== undefined && (!Number.isSafeInteger(reassignAfterMi
 }
 
 const database = authConfig ? createDb(authConfig.databaseUrl) : undefined;
+const avatarStorage = database ? createAvatarStorage(process.env) : undefined;
 const app = buildServer({
   auth: authConfig && database ? { db: database.db, baseURL: authConfig.baseURL, secret: authConfig.secret, demo, production } : undefined,
   realtimeTokenSecret: process.env.REALTIME_TOKEN_SECRET?.trim() || undefined,
+  avatarStorage,
   core: {
     redisUrl, config: process.env.LOKALE_CONFIG, reassignAfterMinutes,
     tz: process.env.LOKALE_TZ, devOverrides: !production,
   },
 });
 if (database) app.addHook("onClose", async () => database.pool.end());
+if (avatarStorage) app.addHook("onClose", async () => avatarStorage.close());
 
 try {
   await app.listen({ host: "127.0.0.1", port });

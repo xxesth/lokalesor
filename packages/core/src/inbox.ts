@@ -4,7 +4,7 @@ import { MINUTE } from "@lokale/domain";
 import { and, asc, desc, eq, gte, gt, lte, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { assignedTodayForUser, localDayStart } from "./local-day";
-import { toAnswer, toAssignment, toQuestion } from "./mappers";
+import { answerEditedAt, toAnswer, toAssignment, toQuestion } from "./mappers";
 import { withTx } from "./tx";
 
 export function getInbox(ctx: CoreContext, actorId: Id): Promise<InboxView> {
@@ -27,7 +27,7 @@ export function getInbox(ctx: CoreContext, actorId: Id): Promise<InboxView> {
       .where(and(eq(assignments.questionId, answers.questionId), eq(assignments.localId, answers.localId), eq(assignments.status, "answered")))
       .orderBy(desc(assignments.attempt)).limit(1).as("response_assignment");
     const answeredRows = await tx.db.select({
-      answer: answers, question: questions, touristName: users.name, assignedAt: responseAssignment.assignedAt,
+      answer: answers, editedAt: answerEditedAt, question: questions, touristName: users.name, assignedAt: responseAssignment.assignedAt,
     }).from(answers)
       .innerJoin(questions, eq(questions.id, answers.questionId))
       .innerJoin(users, eq(users.id, questions.touristId))
@@ -40,8 +40,8 @@ export function getInbox(ctx: CoreContext, actorId: Id): Promise<InboxView> {
       pending: pendingRows.map(({ assignment, question, ...tourist }) => ({
         assignment: toAssignment(assignment), question: toQuestion(question), ...tourist,
       })),
-      answeredToday: answeredRows.map(({ answer, question, touristName, assignedAt }) => ({
-        answer: toAnswer(answer), question: toQuestion(question), touristName,
+      answeredToday: answeredRows.map(({ answer, editedAt, question, touristName, assignedAt }) => ({
+        answer: toAnswer(answer, editedAt), question: toQuestion(question), touristName,
         responseMinutes: assignedAt ? Math.max(1, Math.round((answer.createdAt.getTime() - assignedAt.getTime()) / MINUTE)) : 0,
       })),
     };

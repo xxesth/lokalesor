@@ -6,7 +6,7 @@ import { assignNext } from "./assignments";
 import type { CoreContext, Runtime } from "./context";
 import { newId } from "./ids";
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
-import { toAnswer, toAssignment, toQuestion, toRating, toSystemMessage, toUser } from "./mappers";
+import { answerEditedAt, toAnswer, toAssignment, toQuestion, toRating, toSystemMessage, toUser } from "./mappers";
 import { withTx } from "./tx";
 
 async function readSummaries(
@@ -84,7 +84,7 @@ export function getQuestionThread(ctx: CoreContext, actorId: Id, questionId: Id)
     const messages = await tx.db.select().from(systemMessages).where(eq(systemMessages.questionId, questionId))
       .orderBy(asc(systemMessages.createdAt), asc(systemMessages.id));
     const [resolved] = await tx.db.select({
-      answer: answers, local: users, median: medianForUserSince(since), rating: ratings,
+      answer: answers, editedAt: answerEditedAt, local: users, median: medianForUserSince(since), rating: ratings,
     }).from(answers).innerJoin(users, eq(users.id, answers.localId))
       .leftJoin(ratings, and(eq(ratings.answerId, answers.id), eq(ratings.touristId, actorId)))
       .where(eq(answers.questionId, questionId));
@@ -95,7 +95,7 @@ export function getQuestionThread(ctx: CoreContext, actorId: Id, questionId: Id)
     const items: ThreadItem[] = messages.map((message) => ({ type: "system", message: toSystemMessage(message) }));
     if (resolved) {
       items.push({
-        type: "answer", answer: toAnswer(resolved.answer),
+        type: "answer", answer: toAnswer(resolved.answer, resolved.editedAt),
         local: toLocalSummary(toUser(resolved.local), roundedMedian(resolved.median)),
       });
     }

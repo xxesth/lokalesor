@@ -1,10 +1,10 @@
-import { RepoError, channel, type ArchivedAnswer, type Id, type LocalSummary, type PopularQuery, type SimilarQuery } from "@lokale/contracts";
+import { RepoError, type ArchivedAnswer, type Id, type LocalSummary, type PopularQuery, type SimilarQuery } from "@lokale/contracts";
 import { answers, questions, users, type Db } from "@lokale/db";
 import { DAY } from "@lokale/domain";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
-import { toAnswer, toUser } from "./mappers";
+import { answerEditedAt, toAnswer, toUser } from "./mappers";
 import { withTx } from "./tx";
 
 const usefulCount = sql<number>`(select count(*)::int from ratings r where r.answer_id = answers.id and r.useful is true)`;
@@ -15,6 +15,7 @@ const archiveFields = {
   budget: questions.budget,
   district: questions.district,
   answer: answers,
+  editedAt: answerEditedAt,
   usefulCount,
 };
 
@@ -27,9 +28,9 @@ export async function readLocalAnswers(db: Pick<Db, "select">, local: LocalSumma
     .orderBy(desc(answers.createdAt), desc(answers.id));
 
   const rows = await (recentArchivedOnly ? query.limit(3) : query);
-  return rows.map(({ answer, ...archive }) => ({
+  return rows.map(({ answer, editedAt, ...archive }) => ({
     ...archive,
-    answer: toAnswer(answer),
+    answer: toAnswer(answer, editedAt),
     local,
   }));
 }
@@ -43,8 +44,8 @@ function archivedAnswersInCity(db: Db, since: Date) {
 
 type DiscoveryRow = Awaited<ReturnType<typeof archivedAnswersInCity>>[number];
 
-function toArchivedAnswer({ answer, local, median, ...entry }: DiscoveryRow): ArchivedAnswer {
-  return { ...entry, answer: toAnswer(answer), local: toLocalSummary(toUser(local), roundedMedian(median)) };
+function toArchivedAnswer({ answer, editedAt, local, median, ...entry }: DiscoveryRow): ArchivedAnswer {
+  return { ...entry, answer: toAnswer(answer, editedAt), local: toLocalSummary(toUser(local), roundedMedian(median)) };
 }
 
 export async function findSimilarAnswers(ctx: CoreContext, query: SimilarQuery): Promise<ArchivedAnswer[]> {
@@ -102,18 +103,4 @@ export function listMyArchive(ctx: CoreContext, actorId: Id): Promise<ArchivedAn
     if (!row) return [];
     return readLocalAnswers(tx.db, toLocalSummary(toUser(row.user), roundedMedian(row.median)));
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
-}
-
-export function setArchived(ctx: CoreContext, actorId: Id, answerId: Id, archived: boolean): Promise<void> {
-  return withTx(ctx, async (tx) => {
-    const [answer] = await tx.db.select({
-      localId: answers.localId, questionId: answers.questionId, archived: answers.archived,
-    }).from(answers).where(eq(answers.id, answerId)).for("update");
-    if (!answer) throw new RepoError("NOT_FOUND", "Cevap bulunamadı.");
-    if (answer.localId !== actorId) throw new RepoError("FORBIDDEN", "Bir cevabın arşiv durumunu sadece cevabı yazan kişi değiştirebilir.");
-    if (answer.archived === archived) return;
-
-    await tx.db.update(answers).set({ archived }).where(eq(answers.id, answerId));
-    tx.publish(channel.question(answer.questionId));
-  });
 }

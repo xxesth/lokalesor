@@ -1,11 +1,11 @@
-import { RepoError, channel, type Answer, type Id, type Question, type RateAnswerInput, type Rating, type SubmitAnswerInput, type User } from "@lokale/contracts";
+import { RepoError, channel, type Answer, type AnswerPatch, type Id, type Question, type RateAnswerInput, type Rating, type SubmitAnswerInput, type User } from "@lokale/contracts";
 import { answers, assignments, questions, ratings, users } from "@lokale/db";
 import { localScoreFromRatings, messages } from "@lokale/domain";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
 import { readLocalRatingCounts } from "./local-stats";
-import { toAnswer, toRating } from "./mappers";
+import { answerEditedAt, toAnswer, toRating } from "./mappers";
 import { withTx, type Tx } from "./tx";
 import { addSystemMessage, notify } from "./writes";
 
@@ -78,5 +78,38 @@ export function rateAnswer(ctx: CoreContext, actor: Pick<User, "id" | "name">, i
 
     const { useful, rated } = await readLocalRatingCounts(tx.db, answer.localId);
     return { rating: toRating(rating), localScore: localScoreFromRatings(useful, rated) };
+  });
+}
+
+export class AnswerEditingUnavailable extends Error {
+  constructor() {
+    super("Cevap metnini düzenleme şu anda kullanılamıyor.");
+  }
+}
+
+export function updateAnswer(ctx: CoreContext, actorId: Id, answerId: Id, patch: AnswerPatch): Promise<Answer> {
+  return withTx(ctx, async (tx) => {
+    const [row] = await tx.db.select({
+      answer: answers, editedAt: answerEditedAt, canEditText: sql<boolean>`to_jsonb(answers) ? 'edited_at'`,
+    }).from(answers).where(eq(answers.id, answerId)).for("update");
+    if (!row) throw new RepoError("NOT_FOUND", "Cevap bulunamadı.");
+    const { answer, editedAt, canEditText } = row;
+    if (answer.localId !== actorId) throw new RepoError("FORBIDDEN", "Bu cevabı sadece yazan kişi düzenleyebilir.");
+
+    const archived = patch.archived ?? answer.archived;
+    const text = patch.text ?? answer.text;
+    const textChanged = text !== answer.text;
+    if (textChanged) {
+      if (!canEditText) throw new AnswerEditingUnavailable();
+      await tx.db.execute(sql`update ${answers} set text = ${text}, archived = ${archived}, edited_at = ${new Date(tx.now)}
+        where ${answers.id} = ${answerId}`);
+    } else if (archived !== answer.archived) {
+      await tx.db.update(answers).set({ archived }).where(eq(answers.id, answerId));
+    } else {
+      return toAnswer(answer, editedAt);
+    }
+
+    tx.publish(channel.question(answer.questionId));
+    return toAnswer({ ...answer, text, archived }, textChanged ? tx.now : editedAt);
   });
 }

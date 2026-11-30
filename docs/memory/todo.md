@@ -129,7 +129,7 @@ Bağımlılıklar:
 - [ ] `apps/web/src/data/http/http-repository.ts`: İş uçları için `ROUTES`, `fetch` ve `RepoError` eşlemesi.
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
 - [x] PostgreSQL'in Türkçe sözlüğüyle arşivde tam metin araması.
-- [ ] ADR-033/034: `updateAnswer` (`PATCH /api/answers/:id`, `editedAt`), `updateSettings` ad/renk, `POST`/`DELETE /api/me/avatar` (sharp ile webp'ye yeniden kodla, S3'e yaz, eski nesneyi commit sonrası sil)
+- [x] ADR-033/034: `updateAnswer`, ad ve renk güncelleme, `POST`/`DELETE /api/me/avatar`. Metin düzenleme için `edited_at` geçişi Mali'de.
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)
 
 ### Ökkeş — ön yüzü tamamlama

@@ -1,6 +1,6 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { ROUTES, rateAnswerInput, submitAnswerInput } from "@lokale/contracts";
-import { rateAnswer, setArchived, submitAnswer, type CoreContext } from "@lokale/core";
+import { ROUTES, answerPatch, rateAnswerInput, submitAnswerInput } from "@lokale/contracts";
+import { AnswerEditingUnavailable, rateAnswer, submitAnswer, updateAnswer, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { createSessionReader } from "@/plugins/session";
@@ -38,18 +38,26 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
   });
 
   app.route({
-    method: ROUTES.setArchived.method,
-    url: ROUTES.setArchived.path,
+    method: ROUTES.updateAnswer.method,
+    url: ROUTES.updateAnswer.path,
     schema: {
-      description: "Yazdığın bir cevabın arşiv durumunu değiştirir.",
+      description: "Yazdığın bir cevabın metnini veya arşiv durumunu değiştirir ve güncel cevabı döndürür.",
       params: z.object({ id: z.string().min(1) }),
-      body: z.object({ archived: z.boolean() }),
-      response: { 204: z.null().describe("Arşiv durumu kaydedildi.") },
+      body: answerPatch,
+      response: {
+        200: answerResponse,
+        503: z.object({ code: z.literal("ANSWER_EDITING_UNAVAILABLE"), message: z.string() }),
+      },
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);
-      await setArchived(core, session.user.id, request.params.id, request.body.archived);
-      return reply.code(204).send(null);
+      try {
+        const answer = await updateAnswer(core, session.user.id, request.params.id, request.body);
+        return reply.code(200).send(answer);
+      } catch (error) {
+        if (!(error instanceof AnswerEditingUnavailable)) throw error;
+        return reply.code(503).send({ code: "ANSWER_EDITING_UNAVAILABLE", message: error.message });
+      }
     },
   });
 }

@@ -1,8 +1,9 @@
 import { createHmac } from "node:crypto";
-import { REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type Notification, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse } from "@lokale/contracts";
+import { AVATAR_MAX_BYTES, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type Notification, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
 import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "@/server";
 
@@ -13,11 +14,22 @@ const realtimeTokenSecret = "test-realtime-signing-secret-32-characters";
 
 describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
   const { db, pool } = createDb(testUrl!);
+  const avatarObjects = new Map<string, Uint8Array>();
   const app = buildServer({
     logger: false,
     auth: { db, baseURL, secret, demo: true, production: false },
     core: { reassignAfterMinutes: 10 },
     realtimeTokenSecret,
+    avatarStorage: {
+      async put(userId, image) {
+        const url = `https://avatars.test/avatars/${userId}/${newId()}.webp`;
+        avatarObjects.set(url, image);
+        return url;
+      },
+      async remove(_userId, url) {
+        avatarObjects.delete(url);
+      },
+    },
   });
 
   async function signin(userId: string) {
@@ -114,7 +126,8 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     const owner = await signin(userId);
     const other = await signin("efe");
     const [original] = await db.select({
-      dailyLimit: users.dailyLimit, homeDistrict: users.homeDistrict, interests: users.interests, updatedAt: users.updatedAt,
+      dailyLimit: users.dailyLimit, homeDistrict: users.homeDistrict, interests: users.interests,
+      name: users.name, color: users.color, updatedAt: users.updatedAt,
     }).from(users).where(eq(users.id, userId));
     if (!original) throw new Error("Expected a seeded user.");
     const patch = (payload: object) => app.inject({ method: "PATCH", url: path, headers: owner, payload });
@@ -124,6 +137,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       const otherBefore = await getSession(other);
       expect((await patch({ dailyLimit: 6, homeDistrict: null })).statusCode).toBe(400);
       expect((await patch({ interests: ["invalid"] })).statusCode).toBe(400);
+      expect((await patch({ name: " ", color: "invalid" })).statusCode).toBe(400);
       expect((await patch({})).json()).toEqual(initial.user);
 
       const response = await patch({ dailyLimit: 1, id: "efe", homeCity: "berlin" });
@@ -139,7 +153,10 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       const saved = await patch({ homeDistrict: "moda", interests: ["local_food"] });
       expect(saved.statusCode).toBe(200);
       expect(saved.json()).toEqual({ ...initial.user, dailyLimit: 1, homeDistrict: "moda", interests: ["local_food"] });
-      expect(await getSession(owner)).toEqual({ ...initial, user: saved.json() });
+      const renamed = await patch({ name: "  Mert Demo  ", color: "deniz" });
+      expect(renamed.statusCode).toBe(200);
+      expect(renamed.json()).toEqual({ ...saved.json(), name: "Mert Demo", color: "deniz" });
+      expect(await getSession(owner)).toEqual({ ...initial, user: renamed.json() });
       expect(await getSession(other)).toEqual(otherBefore);
 
       const openapi = (await app.inject("/api/docs/json")).json();
@@ -148,6 +165,60 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       await db.update(users).set(original).where(eq(users.id, userId));
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: other });
+    }
+  });
+
+  it("uploads a resized WebP avatar without metadata and removes the previous object", async () => {
+    const url = "/api/me/avatar";
+    const userId = "mert";
+    const boundary = "lokale-avatar-test";
+    const headers = await signin(userId);
+    const [original] = await db.select({ image: users.image, updatedAt: users.updatedAt }).from(users).where(eq(users.id, userId));
+    if (!original) throw new Error("Expected a seeded user.");
+    const upload = (image: Buffer, mime: string) => app.inject({
+      method: "POST", url, headers: { ...headers, "content-type": `multipart/form-data; boundary=${boundary}` },
+      payload: Buffer.concat([
+        Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="photo.jpg"\r\nContent-Type: ${mime}\r\n\r\n`),
+        image, Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+
+    try {
+      expect((await app.inject({ method: "DELETE", url })).statusCode).toBe(401);
+      expect((await app.inject({ method: "POST", url, headers, payload: {} })).statusCode).toBe(400);
+      const jpeg = await sharp({ create: { width: 400, height: 320, channels: 3, background: "blue" } })
+        .jpeg().withExif({ IFD0: { Artist: "Avatar metadata test" } }).toBuffer();
+      expect((await sharp(jpeg).metadata()).exif).toBeDefined();
+      expect((await upload(jpeg, "image/png")).statusCode).toBe(400);
+      expect((await upload(Buffer.alloc(AVATAR_MAX_BYTES + 10), "image/jpeg")).statusCode).toBe(413);
+      expect(avatarObjects.size).toBe(0);
+
+      const first = await upload(jpeg, "image/jpeg");
+      expect(first.statusCode).toBe(200);
+      const { avatarUrl } = first.json<{ avatarUrl: string }>();
+      const image = await sharp(avatarObjects.get(avatarUrl)!).metadata();
+      expect(image).toMatchObject({ format: "webp", width: 256, height: 256 });
+      expect(image.exif).toBeUndefined();
+      const getSession = () => app.inject({ url: "/api/me/session", headers });
+      expect((await getSession()).json()).toMatchObject({ user: { avatarUrl } });
+
+      const replacement = await upload(jpeg, "image/jpeg");
+      expect(replacement.statusCode).toBe(200);
+      const newerUrl = replacement.json<{ avatarUrl: string }>().avatarUrl;
+      expect(newerUrl).not.toBe(avatarUrl);
+      expect([...avatarObjects.keys()]).toEqual([newerUrl]);
+      expect((await getSession()).json()).toMatchObject({ user: { avatarUrl: newerUrl } });
+
+      const removed = await app.inject({ method: "DELETE", url, headers });
+      expect(removed.statusCode).toBe(204);
+      expect(removed.body).toBe("");
+      expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(204);
+      expect((await getSession()).json()).toMatchObject({ user: { avatarUrl: null } });
+      expect(avatarObjects.size).toBe(0);
+    } finally {
+      avatarObjects.clear();
+      await db.update(users).set(original).where(eq(users.id, userId));
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
     }
   });
 
@@ -382,7 +453,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     }
   });
 
-  it("lists both archive states privately and lets only the answer author change the archive flag", async () => {
+  it("lists both archive states privately and lets only the answer author edit the answer", async () => {
     const listPath = "/api/me/archive";
     const older = { id: newId(), questionId: newId(), text: "Try the market near the pier.", archived: true };
     const newer = { id: newId(), questionId: newId(), text: "Try the cafe near the ferry.", archived: false };
@@ -428,20 +499,42 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect((await app.inject({ method: "PATCH", url: editPath, headers: tourist, payload: { archived: false } })).statusCode).toBe(403);
       expect((await app.inject({ method: "PATCH", url: "/api/answers/missing", headers: author, payload: { archived: true } })).statusCode).toBe(404);
       expect((await app.inject({ method: "PATCH", url: editPath, headers: author, payload: { archived: "false" } })).statusCode).toBe(400);
+      expect((await app.inject({ method: "PATCH", url: editPath, headers: author, payload: {} })).statusCode).toBe(400);
 
       for (const archived of [false, false, true]) {
         const updated = await app.inject({ method: "PATCH", url: editPath, headers: author, payload: { archived } });
-        expect(updated.statusCode).toBe(204);
-        expect(updated.body).toBe("");
+        expect(updated.statusCode).toBe(200);
+        expect(updated.json<Answer>()).toMatchObject({ id: older.id, archived, text: older.text, editedAt: null });
         expect((await list(author))[1]?.answer).toMatchObject({ id: older.id, archived });
         const profile = await app.inject({ url: "/api/locals/mert", headers: tourist });
         expect(profile.statusCode).toBe(200);
         const recent = profile.json<LocalProfile>().recentAnswers.filter(({ questionId }) => testIds.includes(questionId));
         expect(recent.map(({ answer }) => answer.id)).toEqual(archived ? [older.id] : []);
       }
+      const [table] = (await db.execute<{ migrated: boolean }>(sql`select exists (
+        select 1 from pg_attribute
+        where attrelid = 'answers'::regclass and attname = 'edited_at' and not attisdropped
+      ) as migrated`)).rows;
+      const edited = await app.inject({
+        method: "PATCH", url: editPath, headers: author, payload: { text: "  Check the shops by the pier.  ", archived: false },
+      });
+      if (table?.migrated) {
+        expect(edited.statusCode).toBe(200);
+        const answer = edited.json<Answer>();
+        expect(answer).toMatchObject({ id: older.id, text: "Check the shops by the pier.", editedAt: expect.any(Number), archived: false });
+        const repeated = await app.inject({ method: "PATCH", url: editPath, headers: author, payload: { text: answer.text } });
+        expect(repeated.json()).toEqual(answer);
+        expect((await list(author))[1]?.answer).toEqual(answer);
+        const thread = await app.inject({ url: `/api/questions/${older.questionId}`, headers: tourist });
+        expect(thread.json<QuestionThread>().items).toContainEqual(expect.objectContaining({ type: "answer", answer }));
+      } else {
+        expect(edited.statusCode).toBe(503);
+        expect(edited.json()).toMatchObject({ code: "ANSWER_EDITING_UNAVAILABLE" });
+        expect((await list(author))[1]?.answer).toMatchObject({ text: older.text, archived: true, editedAt: null });
+      }
       const openapi = (await app.inject("/api/docs/json")).json();
       expect(openapi.paths[listPath].get.responses).toHaveProperty("200");
-      expect(openapi.paths["/api/answers/{id}"].patch.responses["204"]).not.toHaveProperty("content");
+      expect(openapi.paths["/api/answers/{id}"].patch.responses["200"]).toHaveProperty("content");
     } finally {
       await db.delete(questions).where(inArray(questions.id, testIds));
       for (const headers of [author, tourist]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });

@@ -54,8 +54,8 @@ export function listAvailableLocals(ctx: CoreContext, actorId: Id, city: CityId)
 }
 
 export async function updateSettings(ctx: CoreContext, actorId: Id, patch: SettingsPatch): Promise<User> {
-  const { dailyLimit, homeDistrict, interests } = patch;
-  if (dailyLimit === undefined && homeDistrict === undefined && interests === undefined) {
+  const { dailyLimit, homeDistrict, interests, name, color } = patch;
+  if ([dailyLimit, homeDistrict, interests, name, color].every((value) => value === undefined)) {
     const user = await findSessionUser(ctx.db, actorId);
     if (!user) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
     return user;
@@ -63,7 +63,7 @@ export async function updateSettings(ctx: CoreContext, actorId: Id, patch: Setti
 
   return withTx(ctx, async (tx) => {
     const [updated] = await tx.db.update(users).set({
-      dailyLimit, homeDistrict, interests, updatedAt: new Date(tx.now),
+      dailyLimit, homeDistrict, interests, name, color, updatedAt: new Date(tx.now),
     }).where(eq(users.id, actorId)).returning();
     if (!updated) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
     tx.publish(channel.inbox(actorId));

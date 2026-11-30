@@ -40,6 +40,7 @@ export const answerResponse = z.object({
   templateId: z.string().nullable(),
   archived: z.boolean(),
   createdAt: z.number().int(),
+  editedAt: z.number().int().nullable(),
 }) satisfies z.ZodType<Answer>;
 
 const systemMessage = z.object({

@@ -204,13 +204,19 @@ Bildirimdeki `id` değerini `{"ids":["<bildirim kimliği>"]}` biçiminde `POST /
 
 Mert olarak giriş yap ve mevcut tercihlerini görmek için `GET /api/me/session` çalıştır. `PATCH /api/me/settings` isteğinde `{"dailyLimit":1,"homeDistrict":"moda","interests":["local_food"]}` gönder. `200` yanıtında güncel kullanıcıyı görürsün. `GET /api/inbox` ile `capacity.limit` değerinin `1` olduğunu doğrula.
 
-Yalnızca değiştirmek istediğin alanları gönder. Semti temizlemek için `"homeDistrict": null`, ilgi alanlarını temizlemek için `"interests": []` kullan. Deneme bitince ilk istekte gördüğün tercihleri tekrar göndererek demo hesabını eski ayarlarına döndür.
+Yalnızca değiştirmek istediğin alanları gönder. Adını ve kişi rengini denemek için `{"name":"Mert Demo","color":"deniz"}` gönder. Semti temizlemek için `"homeDistrict": null`, ilgi alanlarını temizlemek için `"interests": []` kullan. Deneme bitince ilk istekte gördüğün tercihleri tekrar göndererek demo hesabını eski ayarlarına döndür.
 
 ### Swagger'da cevap arşivini yönet
 
 Lokal olarak bir soruyu cevapla, ardından aynı oturumla `GET /api/me/archive` çalıştır. Cevabını bul ve `answer.id` değerini kopyala. Listede hem arşivdeki hem de arşiv dışındaki cevapların yer alır.
 
-Cevap kimliğiyle `PATCH /api/answers/{id}` çalıştır ve `{"archived":true}` gönder. `204` yanıtından sonra listeyi yenile ve `answer.archived` değerinin `true` olduğunu kontrol et. Cevabı arşivden çıkarmak için `{"archived":false}` gönder. Cevabın listende kalır ve istediğinde yeniden arşive ekleyebilirsin.
+Cevap kimliğiyle `PATCH /api/answers/{id}` çalıştır ve `{"archived":true}` gönder. `200` yanıtı güncellenen cevabı döndürür. Cevabı arşivden çıkarmak için `{"archived":false}` gönder. Cevabın listende kalır ve istediğinde yeniden arşive ekleyebilirsin.
+
+Cevabın metnini değiştirmek için `{"text":"İskelenin yanındaki çarşıya bakabilirsin."}` gönder. Metin değiştiğinde `editedAt` güncellenir. Veritabanında `answers.edited_at` geçişi henüz uygulanmadıysa metin düzenleme `503 ANSWER_EDITING_UNAVAILABLE` döndürür. Arşiv durumunu güncellemeye devam edebilirsin.
+
+### Profil fotoğrafını yükle veya kaldır
+
+Compose'daki S3 deposunu başlat ve kökteki `.env` dosyasında `S3_*` ile `AVATAR_PUBLIC_BASE_URL` değerlerinin ayarlı olduğunu kontrol et. Oturum çereziyle `POST /api/me/avatar` isteğini `multipart/form-data` olarak gönder. `file` alanına en fazla 1 MB boyutunda bir JPEG, PNG veya WebP fotoğrafı ekle. `200` yanıtındaki `avatarUrl` işlenmiş WebP görseline gider. Fotoğrafı kaldırmak için `DELETE /api/me/avatar` çalıştır ve `204` yanıtını kontrol et.
 
 ### Swagger'da bir cevabı değerlendir
 

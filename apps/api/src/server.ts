@@ -19,6 +19,7 @@ import { registerPoolRoutes } from "@/routes/pool";
 import { registerQuestionRoutes } from "@/routes/questions";
 import { registerReportRoutes } from "@/routes/reports";
 import { registerSessionRoutes } from "@/routes/session";
+import { registerSettingsRoutes } from "@/routes/settings";
 
 export function buildServer({ logger = true, auth, core }: { logger?: boolean; auth?: AuthOptions; core?: CoreOptions } = {}) {
   const app = Fastify({
@@ -46,6 +47,7 @@ export function buildServer({ logger = true, auth, core }: { logger?: boolean; a
       registerQuestionRoutes(instance, attached.ctx, sessionReader);
       registerInboxRoutes(instance, attached.ctx, sessionReader);
       registerNotificationRoutes(instance, attached.ctx, sessionReader);
+      registerSettingsRoutes(instance, attached.ctx, sessionReader);
       registerAnswerRoutes(instance, attached.ctx, sessionReader);
       registerPoolRoutes(instance, attached.ctx, sessionReader);
       registerBlockRoutes(instance, attached.ctx, sessionReader);

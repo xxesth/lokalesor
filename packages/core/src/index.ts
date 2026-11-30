@@ -7,6 +7,7 @@ export { askQuestion, getQuestionThread, listMyQuestions } from "./questions";
 export { submitAnswer } from "./answers";
 export { getInbox } from "./inbox";
 export { listNotifications, markNotificationsRead } from "./notifications";
+export { updateSettings } from "./profiles";
 export { answerFromPool, listOpenPool } from "./pool";
 export { blockUser, listBlocked, unblockUser } from "./blocks";
 export { report } from "./reports";

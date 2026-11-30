@@ -91,7 +91,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
 | `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
 | `inbox.ts` | `getInbox` |
-| `profiles.ts` | `getLocalProfile`, `listAvailableLocals`, `refreshStats` |
+| `profiles.ts` | Saves account settings and refreshes the user's inbox after a change |
 | `sessions.ts` | Session preference updates and demo profile queries and seeding |
 | `notifications.ts` | Lists a user's notifications newest first and marks selected or all notifications as read |
 | `infra/redis.ts` | Redis bağlantısı |
@@ -227,7 +227,9 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/blocks.ts` | Lists, creates, and removes blocks for the current user |
 | `routes/reports.ts` | Records user and answer reports |
 | `routes/notifications.ts` | Lists and updates the signed-in user's notifications |
+| `routes/settings.ts` | Saves the signed-in user's daily limit, district, and interests |
 | `schemas/questions.ts` | OpenAPI response schemas for questions, inbox, answers, and the open pool |
+| `schemas/users.ts` | Shared user and local summary response schemas |
 | `session.test.ts` | Session integration tests using a separate PostgreSQL test database |
 | `seed-demo-users.ts` | Seeds demo profiles when local demo authentication is enabled |
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |

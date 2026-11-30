@@ -4,7 +4,7 @@ import { listNotifications, markNotificationsRead, type CoreContext } from "@lok
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { createSessionReader } from "@/plugins/session";
-import { localSummary } from "@/schemas/questions";
+import { localSummary } from "@/schemas/users";
 
 const notification = z.object({
   id: z.string(),

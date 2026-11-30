@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** worker, realtime, event-source, turbo dev + rewrite'lar, CI.
 
 ## Günlük
+- 2026-11-30 · Fatih (with Codex) · Added persistent updates to the signed-in user's daily limit, home district, and interests. · Remaining: local profile reads, ratings, and other business endpoints.
 - 2026-11-30 · Fatih (with Codex) · Added private notification listing and read status updates, with a PostgreSQL test covering answer notifications and account isolation. · Remaining: profiles, ratings, and other business endpoints.
 - 2026-11-30 · Fatih (with Codex) · Added report and block management endpoints, with retry-safe writes and PostgreSQL tests. · Remaining: notifications, profiles, ratings, and the other business endpoints.
 - 2026-11-30 · Fatih (with Codex) · Added open-pool listing and first-come, first-served answers, including city and block checks. · Remaining: block management and the other business endpoints.

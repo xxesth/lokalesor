@@ -194,6 +194,12 @@ Submit a question as Efe and answer it as the assigned local using the steps abo
 
 Copy the notification's `id` into `POST /api/notifications/read` as `{"ids":["<notification-id>"]}`. Expect `204`. Run the list again and check that the entry now has `read: true`. Send `{}` to mark all of your notifications as read.
 
+### Update your settings in Swagger
+
+Sign in as Mert and run `GET /api/me/session` to see your current preferences. In `PATCH /api/me/settings`, send `{"dailyLimit":1,"homeDistrict":"moda","interests":["local_food"]}`. Expect `200` with the updated user. Run `GET /api/inbox` to verify that `capacity.limit` is now `1`.
+
+Send only the fields you want to change. Use `"homeDistrict": null` to clear the district and `"interests": []` to clear interests. Use the preferences from the first request to restore the demo account when you finish.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|

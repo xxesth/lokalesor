@@ -1,6 +1,6 @@
 import type { Answer, InboxView, Notification, PoolItem, QuestionSummary, QuestionThread } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
-import { createDb, notifications, questions, reports, runMigrations } from "@lokale/db";
+import { createDb, notifications, questions, reports, runMigrations, users } from "@lokale/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "@/server";
@@ -101,6 +101,50 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     const anonymous = await app.inject({ method: "PATCH", url: "/api/me/session", payload: { currentCity: "izmir" } });
     expect(anonymous.statusCode).toBe(401);
     expect(anonymous.json()).toMatchObject({ code: "UNAUTHENTICATED" });
+  });
+
+  it("persists partial settings for the signed-in user and updates the inbox limit", async () => {
+    const path = "/api/me/settings";
+    const userId = "mert";
+    expect((await app.inject({ method: "PATCH", url: path, payload: { dailyLimit: 1 } })).statusCode).toBe(401);
+    const owner = await signin(userId);
+    const other = await signin("efe");
+    const [original] = await db.select({
+      dailyLimit: users.dailyLimit, homeDistrict: users.homeDistrict, interests: users.interests, updatedAt: users.updatedAt,
+    }).from(users).where(eq(users.id, userId));
+    if (!original) throw new Error("Expected a seeded user.");
+    const patch = (payload: object) => app.inject({ method: "PATCH", url: path, headers: owner, payload });
+    const getSession = async (headers: typeof owner) => (await app.inject({ url: "/api/me/session", headers })).json();
+    try {
+      const initial = await getSession(owner);
+      const otherBefore = await getSession(other);
+      expect((await patch({ dailyLimit: 6, homeDistrict: null })).statusCode).toBe(400);
+      expect((await patch({ interests: ["invalid"] })).statusCode).toBe(400);
+      expect((await patch({})).json()).toEqual(initial.user);
+
+      const response = await patch({ dailyLimit: 1, id: "efe", homeCity: "berlin" });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ ...initial.user, dailyLimit: 1 });
+      expect(response.json()).not.toHaveProperty("email");
+      const inbox = await app.inject({ url: "/api/inbox", headers: owner });
+      expect(inbox.json<InboxView>().capacity.limit).toBe(1);
+
+      const cleared = await patch({ homeDistrict: null, interests: [] });
+      expect(cleared.statusCode).toBe(200);
+      expect(cleared.json()).toMatchObject({ dailyLimit: 1, homeDistrict: null, interests: [] });
+      const saved = await patch({ homeDistrict: "moda", interests: ["local_food"] });
+      expect(saved.statusCode).toBe(200);
+      expect(saved.json()).toEqual({ ...initial.user, dailyLimit: 1, homeDistrict: "moda", interests: ["local_food"] });
+      expect(await getSession(owner)).toEqual({ ...initial, user: saved.json() });
+      expect(await getSession(other)).toEqual(otherBefore);
+
+      const openapi = (await app.inject("/api/docs/json")).json();
+      expect(openapi.paths[path].patch.responses).toHaveProperty("200");
+    } finally {
+      await db.update(users).set(original).where(eq(users.id, userId));
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: other });
+    }
   });
 
   it("omits demo and raw Better Auth endpoints in production", async () => {

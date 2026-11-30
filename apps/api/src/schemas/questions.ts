@@ -3,6 +3,7 @@ import {
   type Answer, type InboxView, type PoolItem, type QuestionSummary, type QuestionThread,
 } from "@lokale/contracts";
 import { z } from "zod";
+import { localSummary } from "@/schemas/users";
 
 const question = z.object({
   id: z.string(),
@@ -29,16 +30,6 @@ const assignment = z.object({
   resolvedAt: z.number().int().nullable(),
 });
 
-export const localSummary = z.object({
-  id: z.string(),
-  name: z.string(),
-  color: z.enum(PERSON_COLORS),
-  avatarUrl: z.string().nullable(),
-  homeCity: z.string(),
-  homeDistrict: z.string().nullable(),
-  verified: z.boolean(),
-  medianResponseMinutes: z.number().int().nullable(),
-});
 const assignmentWithLocal = assignment.extend({ local: localSummary });
 
 export const answerResponse = z.object({

@@ -79,7 +79,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 |---|---|
 | `questions.ts` | `askQuestion`, `getThread`, `listMine`, `findSimilar` (full-text) |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
-| `answers.ts` | `submitAnswer`, `rateAnswer`, `setArchived` |
+| `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
 | `inbox.ts` | `getInbox` |
 | `profiles.ts` | `getLocalProfile`, `listAvailableLocals`, `refreshStats` |
 | `notifications.ts` | Bildirim oluşturma, listeleme, okundu işaretleme |

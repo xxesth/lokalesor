@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BUDGETS, REPORT_REASONS, ROLES, TOPICS } from "./enums";
+import { BUDGETS, PERSON_COLORS, REPORT_REASONS, ROLES, TOPICS } from "./enums";
 
 const id = z.string().min(1);
 const city = z.string().min(1);
@@ -24,6 +24,21 @@ export const submitAnswerInput = z.object({
 });
 export type SubmitAnswerInput = z.infer<typeof submitAnswerInput>;
 
+/** PATCH /api/answers/:id. Sadece cevabı yazan lokal. `text` değişirse `editedAt` dolar (ADR-033). */
+export const answerPatch = z
+  .object({
+    archived: z.boolean().optional(),
+    text: submitAnswerInput.shape.text.optional(),
+  })
+  .refine((p) => p.archived !== undefined || p.text !== undefined, "En az bir alan gönder.");
+export type AnswerPatch = z.infer<typeof answerPatch>;
+
+/** Avatar yükleme sınırları (ADR-034). Sunucu EXIF/konum verisini siler. */
+export const AVATAR_MAX_BYTES = 1024 * 1024;
+export const AVATAR_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const avatarResponse = z.object({ avatarUrl: z.string() });
+export type AvatarResponse = z.infer<typeof avatarResponse>;
+
 export const rateAnswerInput = z.object({
   answerId: id,
   useful: z.boolean().nullable(),
@@ -44,6 +59,9 @@ export const settingsPatch = z.object({
   dailyLimit: z.number().int().min(1).max(5).optional(),
   homeDistrict: district.optional(),
   interests: z.array(z.enum(TOPICS)).optional(),
+  /** Eski mesaj ve bildirim metinleri eski adla kalır (ADR-033). */
+  name: z.string().trim().min(2).max(60).optional(),
+  color: z.enum(PERSON_COLORS).optional(),
 });
 export type SettingsPatch = z.infer<typeof settingsPatch>;
 
@@ -100,11 +118,14 @@ export const ROUTES = {
   submitAnswer: { method: "POST", path: "/api/answers" },
   declineAssignment: { method: "POST", path: "/api/assignments/:id/decline" },
   listMyArchive: { method: "GET", path: "/api/me/archive" },
-  setArchived: { method: "PATCH", path: "/api/answers/:id" },
+  updateAnswer: { method: "PATCH", path: "/api/answers/:id" },
   getLocalProfile: { method: "GET", path: "/api/locals/:id" },
   listNotifications: { method: "GET", path: "/api/notifications" },
   markNotificationsRead: { method: "POST", path: "/api/notifications/read" },
   updateSettings: { method: "PATCH", path: "/api/me/settings" },
+  /** multipart/form-data, alan adı "file" */
+  uploadAvatar: { method: "POST", path: "/api/me/avatar" },
+  removeAvatar: { method: "DELETE", path: "/api/me/avatar" },
   report: { method: "POST", path: "/api/reports" },
   listOpenPool: { method: "GET", path: "/api/pool" },
   answerFromPool: { method: "POST", path: "/api/pool/:questionId/answer" },

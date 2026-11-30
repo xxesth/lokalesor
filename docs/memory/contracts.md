@@ -124,6 +124,7 @@ export interface Answer {
   templateId: string | null;
   archived: boolean;
   createdAt: Timestamp;
+  editedAt: Timestamp | null;     // metin düzenlendiyse "düzenlendi" (ADR-033)
 }
 
 export interface Rating {
@@ -255,7 +256,14 @@ export interface ReportInput {
 export interface SettingsPatch {
   dailyLimit?: number;            // 1-5
   homeDistrict?: DistrictId | null; interests?: Topic[];
+  name?: string;                  // 2-60, trim (ADR-033)
+  color?: PersonColor;
 }
+export interface AnswerPatch {    // en az biri dolu
+  archived?: boolean;
+  text?: string;                  // 5-2000; değişirse editedAt = now
+}
+// Avatar (ADR-034): AVATAR_MAX_BYTES = 1 MB, AVATAR_MIME_TYPES = jpeg | png | webp
 ```
 
 ## `packages/contracts/src/channels.ts`
@@ -290,11 +298,13 @@ Bütün uç noktalar `/api` altında. Aktör her zaman oturumdan alınır.
 | `submitAnswer` | `POST /api/answers` | `Answer` (201) |
 | `declineAssignment` | `POST /api/assignments/:id/decline` | 204 |
 | `listMyArchive` | `GET /api/me/archive` | `ArchivedAnswer[]` |
-| `setArchived` | `PATCH /api/answers/:id` `{ archived }` | 204 |
+| `updateAnswer` | `PATCH /api/answers/:id` `AnswerPatch` | `Answer` |
 | `getLocalProfile` | `GET /api/locals/:id` | `LocalProfile` |
 | `listNotifications` | `GET /api/notifications` | `Notification[]` |
 | `markNotificationsRead` | `POST /api/notifications/read` `{ ids? }` | 204 |
 | `updateSettings` | `PATCH /api/me/settings` | `User` |
+| `uploadAvatar` | `POST /api/me/avatar` (multipart, alan `file`) | `{ avatarUrl }` (201) |
+| `removeAvatar` | `DELETE /api/me/avatar` | 204 |
 | `report` | `POST /api/reports` | 204 |
 | `listOpenPool` | `GET /api/pool` | `PoolItem[]` |
 | `answerFromPool` | `POST /api/pool/:questionId/answer` `{ text, templateId, archive }` | `Answer` (201) |
@@ -326,7 +336,7 @@ export interface Repository {
   submitAnswer(input: SubmitAnswerInput): Promise<Answer>;
   declineAssignment(assignmentId: Id): Promise<void>; // "Bilmiyorum, sıradakine geçsin" → hemen yeniden atar
   listMyArchive(): Promise<ArchivedAnswer[]>;
-  setArchived(answerId: Id, archived: boolean): Promise<void>;
+  updateAnswer(answerId: Id, patch: AnswerPatch): Promise<Answer>;
   listOpenPool(): Promise<PoolItem[]>;
   answerFromPool(input: PoolAnswerInput): Promise<Answer>;
 
@@ -335,6 +345,8 @@ export interface Repository {
   listNotifications(): Promise<Notification[]>;
   markNotificationsRead(ids?: Id[]): Promise<void>;
   updateSettings(patch: SettingsPatch): Promise<User>;
+  uploadAvatar(file: File): Promise<{ avatarUrl: string }>;
+  removeAvatar(): Promise<void>;
   report(input: ReportInput): Promise<void>;
   listBlocked(): Promise<BlockedUser[]>;
   blockUser(userId: Id): Promise<void>;

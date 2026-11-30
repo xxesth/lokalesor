@@ -14,7 +14,7 @@ import type { MockState } from "./store";
  * Seed içeriği (kullanıcılar, arşiv) değişince bunu artır: tarayıcılardaki eski demo verisi
  * bir sonraki açılışta kendiliğinden yenilenir.
  */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
 interface LocalProfileSeed {
   user: Omit<User, "createdAt" | "avatarUrl">;
@@ -147,7 +147,7 @@ export function buildSeed(now: number): Omit<MockState, "offsetMs" | "reassignAf
       deadline: createdAt + 30 * MINUTE, status: "answered", resolvedAt: createdAt + a.responseMin * MINUTE,
     };
     const ans: Answer = {
-      id: id("ans"), questionId: qid, localId: a.localId, text: a.a, templateId: null, archived: true,
+      id: id("ans"), questionId: qid, localId: a.localId, text: a.a, templateId: null, archived: true, editedAt: null,
       createdAt: asg.resolvedAt!,
     };
     questions.push({
@@ -189,7 +189,7 @@ export function buildSeed(now: number): Omit<MockState, "offsetMs" | "reassignAf
         attemptCount: 1, currentAssignmentId: asg.id, createdAt: assignedAt,
       });
       if (isAnswered) {
-        const ans: Answer = { id: id("ansh"), questionId: qid, localId: p.user.id, text: "(geçmiş cevap)", templateId: null, archived: false, createdAt: asg.resolvedAt! };
+        const ans: Answer = { id: id("ansh"), questionId: qid, localId: p.user.id, text: "(geçmiş cevap)", templateId: null, archived: false, createdAt: asg.resolvedAt!, editedAt: null };
         answers.push(ans);
         ratings.push({ id: id("rh"), answerId: ans.id, touristId: "anon", useful: i < usefulN, upToDate: true, trustworthy: true, createdAt: ans.createdAt + MINUTE });
       }

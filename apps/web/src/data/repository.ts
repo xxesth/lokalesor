@@ -2,6 +2,7 @@
 // Mock (Faz 1) ve Http (Faz 2) adapter'ları bu arayüzü uygular. Aktör her zaman oturumdan alınır.
 import type {
   Answer,
+  AnswerPatch,
   ArchivedAnswer,
   AskQuestionInput,
   BlockedUser,
@@ -49,7 +50,8 @@ export interface Repository {
   /** "Bilmiyorum, sıradakine geçsin" → hemen yeniden atar */
   declineAssignment(assignmentId: Id): Promise<void>;
   listMyArchive(): Promise<ArchivedAnswer[]>;
-  setArchived(answerId: Id, archived: boolean): Promise<void>;
+  /** arşive ekle/kaldır ve/veya metni düzenle; sadece cevabı yazan lokal */
+  updateAnswer(answerId: Id, patch: AnswerPatch): Promise<Answer>;
   /** Şehrimin açık havuzu (deneme sınırı aşılmış sorular), eskiden yeniye. Engellediğim/beni engelleyen kişilerin soruları gelmez. */
   listOpenPool(): Promise<PoolItem[]>;
   /** Havuzdaki soruyu doğrudan cevapla: ilk cevap kazanır, geç kalan QUESTION_CLOSED alır. */
@@ -59,7 +61,12 @@ export interface Repository {
   getLocalProfile(localId: Id): Promise<LocalProfile>;
   listNotifications(): Promise<Notification[]>;
   markNotificationsRead(ids?: Id[]): Promise<void>;
+  /** ad, kişi rengi, günlük limit, semt, konular */
   updateSettings(patch: SettingsPatch): Promise<User>;
+  /** jpeg/png/webp, en çok AVATAR_MAX_BYTES; aşınca VALIDATION */
+  uploadAvatar(file: File): Promise<{ avatarUrl: string }>;
+  /** fotoğraf yoksa baş harfli avatar gösterilir */
+  removeAvatar(): Promise<void>;
   report(input: ReportInput): Promise<void>;
   /** Engel iki yönlüdür: eşleştirme ve havuzda birbirinize düşmezsiniz. */
   listBlocked(): Promise<BlockedUser[]>;

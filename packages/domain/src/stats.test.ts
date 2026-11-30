@@ -8,7 +8,7 @@ const as = (id: string, mins: number | null, status: Assignment["status"], ago =
   id, questionId: id, localId: "z", attempt: 1, assignedAt: NOW - ago, deadline: NOW - ago + 30 * MINUTE,
   status, resolvedAt: mins === null ? (status === "pending" ? null : NOW - ago + 30 * MINUTE) : NOW - ago + mins * MINUTE,
 });
-const ans = (id: string): Answer => ({ id, questionId: id, localId: "z", text: "x", templateId: null, archived: false, createdAt: NOW });
+const ans = (id: string): Answer => ({ id, questionId: id, localId: "z", text: "x", templateId: null, archived: false, createdAt: NOW, editedAt: null });
 const rate = (answerId: string, useful: boolean | null): Rating => ({
   id: `r${answerId}`, answerId, touristId: "t", useful, upToDate: null, trustworthy: null, createdAt: NOW,
 });

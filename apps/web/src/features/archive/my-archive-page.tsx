@@ -13,7 +13,7 @@ export function MyArchivePage() {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: qk.myArchive(), queryFn: () => getRepository().listMyArchive() });
   const toggle = useMutation({
-    mutationFn: (v: { id: string; archived: boolean }) => getRepository().setArchived(v.id, v.archived),
+    mutationFn: (v: { id: string; archived: boolean }) => getRepository().updateAnswer(v.id, { archived: v.archived }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.myArchive() }),
   });
   return (

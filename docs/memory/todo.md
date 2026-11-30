@@ -97,7 +97,10 @@ Bağımlılıklar:
 - [ ] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile uçtan uca senaryo
 - [ ] Yük testi (k6): eşzamanlı soru sorma, kapasite yarışı, 1000 SSE bağlantısı
 - [ ] `Caddyfile` (production)
-- [ ] Sözleşme taleplerini karara bağlamak, code review
+- [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
+- [ ] Code review: Fatih'in `feat/backend` dalı
+- [ ] `docker-compose.yml`'a MinIO + `avatars` kovası, `.env.example`'a `S3_*` ve `AVATAR_PUBLIC_BASE_URL`
+- [ ] Şema: `answers.edited_at` migration'ı (`feat/backend` merge edildikten sonra, `0001` numarası çakışmasın diye)
 - [ ] Rapor: SDD mimari bölümü
 
 ### Fatih — veritabanı, api, auth
@@ -111,16 +114,17 @@ Bağımlılıklar:
 - [ ] `apps/web/src/data/http/`: `http-repository.ts` (`ROUTES` + fetch + `RepoError` dönüşümü), `http-auth.ts`
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
 - [ ] Postgres full-text search ile `findSimilar` (Türkçe sözlük)
+- [ ] ADR-033/034: `updateAnswer` (`PATCH /api/answers/:id`, `editedAt`), `updateSettings` ad/renk, `POST`/`DELETE /api/me/avatar` (sharp ile webp'ye yeniden kodla, S3'e yaz, eski nesneyi commit sonrası sil)
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)
 
 ### Ökkeş — ön yüzü tamamlama
 - [x] Faz 1'de kalan 🟡 ekranlar: landing, benzer cevaplar (Faz 1'de yapıldı)
 - [x] Ayarlar: günlük limit (1-5), semt, konular, engellenenler (`listBlocked`, `unblockUser`). Rol/şehir üst menüdeki anahtar ve seçicide.
-- [~] Lokalin arşivi: listele ve arşivden kaldır/ekle var, profilden erişilebilir. Cevap metnini düzenleme yok (henüz karar yok: `setAnswerText` sözleşme talebi Mali'de bekliyor, reddedilmedi)
+- [~] Lokalin arşivi: listele ve arşivden kaldır/ekle var, profilden erişilebilir. Kalan: cevap metnini düzenleme ekranı (`updateAnswer`, mock hazır) ve soru detayında "düzenlendi" işareti (`answer.editedAt`)
 - [x] Şikâyet / engelle formu (`report` + `blockUser`)
 - [x] Rol bazlı içerik: ana sayfa, Sorularım ve rol kapısı (`RoleGate`) iki rolde farklı
 - [x] Profil: kendi profilinde Ayarlar ve Soru arşivim bağlantıları
-- [ ] Profil düzenleme: ad, kişi rengi, avatar fotoğrafı (sözleşme talepleri `progress.md`'de; Mali onaylayınca ekran + mock uygulaması)
+- [ ] Profil düzenleme: ad, kişi rengi, avatar fotoğrafı. Sözleşme ve mock hazır (`updateSettings` `{ name, color }`, `uploadAvatar`, `removeAvatar`); sadece ekran kaldı
 - [x] Açık havuz arayüzü: turist bilgilendirmesi, lokallerin havuzdan soru alması (`listOpenPool`, `answerFromPool`, kanal `pool:{city}`; seed'de İstanbul havuzunda 2 soru var)
 - [x] Tüm ekranlarda yükleniyor, hata ve boş durumları (`ErrorNote` + "Tekrar dene", `app/error.tsx`, `app/not-found.tsx`)
 - [x] Erişilebilirlik turu: klavye, `aria-label`, kontrast, dokunma alanı, ekran okuyucu simülasyonu ve canlı duyurular (açık: gerçek ekran okuyucuyla elle deneme ve token kontrast kararı, bkz. progress.md)

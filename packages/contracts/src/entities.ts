@@ -97,6 +97,8 @@ export interface Answer {
   templateId: string | null;
   archived: boolean;
   createdAt: Timestamp;
+  /** metin sonradan düzenlendiyse; arayüz "düzenlendi" gösterir */
+  editedAt: Timestamp | null;
 }
 
 export interface Rating {

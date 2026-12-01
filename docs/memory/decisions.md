@@ -238,3 +238,11 @@ Hocanın beklentisi (RAG/LLM) ile ürün vaadi ("cevaplar insandan gelir") birli
 - **Veritabanı:** pgvector (Postgres imajı `pgvector/pgvector:pg17`). Vektör kolonu boyutsuz, model adı satırda; her model için boyutlu ifade index'i (HNSW). Model değiştirmek veri kaybettirmez.
 - **Özet çıktısı JSON şemasıyla istenir:** küçük modeller serbest metinde kaynak numarasını yanlış yere koyuyor ve "ilgili mi" gibi evet/hayır alanı çıktıyı tek yöne çekiyordu (denendi). Denetim domain'de (`domain/summary.ts`).
 Gerekçe ve literatür: `docs/rapor/rag.md`.
+
+## ADR-040 — Eşleştirme: SQL'de ön eleme ve ön sıralama, kesin sıralama domain'de
+Kabul · 2026-12-01
+Sorun: Her soruda şehirdeki bütün lokaller okunuyor, her biri için medyan ve günlük atama sayısı alt sorguyla hesaplanıyordu. 1000 lokalde 1-2 api kopyasında api işlemcisi, 4 kopyada Postgres doyuyordu (`docs/rapor/yuk-testi.md`).
+- Medyan `local_stats` görünümünden (worker 5 dk'da bir `REFRESH ... CONCURRENTLY`, tek kopyada advisory kilit).
+- Günlük atama sayısı `users.assigned_today` + `assigned_day` sayacında; kilit altında koşullu `UPDATE` ile artırılır (kapasite yarışı güvencesi aynı: kilit sonrası ayrı sorgu, ADR-030).
+- SQL uygun olmayanları eler, domain'in puan formülünü (`matchScore`) aynı ağırlıklarla hesaplayıp en iyi 50'yi getirir; hepsi kilitliyse sonraki sayfa. Kesin sıralama `domain.rankCandidates`. SQL ile domain'in aynı sırayı verdiği core testinde (rastgele veri) doğrulanır; formül değişirse test kırılır.
+- Bilinen bedel: puan formülü iki yerde (TS ve SQL). Kabul edildi, çünkü test ikisinin ayrışmasını yakalar ve kazanç büyük: aynı makinede 4 kopyada 128,5 → 272,9 soru/sn.

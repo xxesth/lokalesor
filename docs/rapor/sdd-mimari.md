@@ -262,17 +262,18 @@ Ayrıntılar ve yöntem: `docs/rapor/yuk-testi.md`. Bütün testler tek bir diz�
 
 | Test | Sonuç |
 |---|---|
-| Soru sorma, 1 / 2 / 4 api kopyası (Caddy arkasında) | Saniyede 63 / 106 / 123 soru, hata %0, kapasite ihlali 0 |
+| Soru sorma, 1 / 4 api kopyası (Caddy arkasında), iyileştirmeden önce | Saniyede 67,6 / 128,5 soru, hata %0, kapasite ihlali 0 |
+| Aynısı, eşleştirme iyileştirmesinden sonra | Saniyede 127,6 / 272,9 soru (1,9× / 2,1×), hata %0, kapasite ihlali 0 |
 | Yük kapasitenin altındayken soru sorma süresi | Ortanca 28 ms, %95'i 36 ms altında |
 | Anlık bildirim, 1000 bağlantı (tek realtime) | 20.000 olayın %100'ü ulaştı, %99'u 30 ms içinde |
 | Anlık bildirim, 5000 bağlantı (tek realtime) | 100.000 olayın %100'ü ulaştı, %99'u 114 ms içinde, 172 MB bellek |
 
-**Darboğaz ve yapılacak iyileştirme.** 1-2 kopyada sınır api'nin işlemcisi, 4 kopyada Postgres. Sebebi aynı: her soruda şehirdeki bütün lokaller okunuyor ve her biri için medyan yanıt süresi ile bugünkü atama sayısı yeniden hesaplanıyor. Lokal sayısı arttıkça bu maliyet büyür. Çözüm:
-- Medyan süreyi her 5 dakikada bir yenilenen hazır bir tablodan (materialized view) okumak.
-- Günlük atama sayısını lokalin kendi satırında sayaç olarak tutmak.
-- Uygun olmayan lokalleri daha veritabanında elemek.
+**Darboğaz ve iyileştirme.** İlk ölçümde 1-2 kopyada sınır api'nin işlemcisi, 4 kopyada Postgres'ti. Sebep ikisinde de aynıydı: her soruda şehirdeki bütün lokaller okunuyor ve her biri için medyan yanıt süresi ile bugünkü atama sayısı yeniden hesaplanıyordu. Üç değişiklik yaptık:
+- Medyan süre, 5 dakikada bir yenilenen hazır bir tablodan (materialized view) okunuyor.
+- Günlük atama sayısı lokalin kendi satırında bir sayaçta tutuluyor.
+- Uygun olmayan lokaller daha veritabanında eleniyor, en uygun 50 aday ön sıralanıyor.
 
-Böylece her soruda okunan veri, şehirdeki lokal sayısından bağımsız hâle gelir.
+Kesin sıralama kuralı değişmedi, yine `domain`'de; veritabanının aynı sırayı verdiği testle güvence altında. Sonuç: aynı makinede saniyede işlenen soru sayısı 1 kopyada 1,9, 4 kopyada 2,1 katına çıktı. Aynı yükte gecikme 2,4 saniyeden 17 milisaniyeye indi. Her soruda okunan veri artık şehirdeki lokal sayısından bağımsız.
 
 ---
 
@@ -314,7 +315,6 @@ Bütün kararlar gerekçeleriyle `docs/memory/decisions.md` dosyasında (ADR: mi
 
 ## 11. Bilinen sınırlar
 
-- **Eşleştirme sorgusu** lokal sayısıyla büyüyor (8). İyileştirme planlandı.
 - **Gerçek arka uçla uçtan uca deneme:** API, Postgres, Redis, realtime ve worker açıkken iki Playwright senaryosu geçti. Ayrı turist ve lokal oturumlarıyla soru, cevap, değerlendirme ve bağlantı koptuğunda güvenli tekrar doğrulandı. Demo saati ileri alınarak yeniden atama ve açık havuzdan cevaplama denendi. Tarayıcının SSE üzerinden soru güncellemelerini aldığı doğrulandı.
 - **Parametreler:** Süre (`T`), deneme sınırı ve eşleştirme ağırlıkları için kesin değerler ekipten bekleniyor; şu an varsayılanlar kullanılıyor.
 

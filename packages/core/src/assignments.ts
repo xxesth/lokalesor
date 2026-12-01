@@ -3,12 +3,12 @@
 //
 // Eşzamanlılık:
 // - Soru satırı FOR UPDATE ile kilitlenir: aynı soruya iki atama aynı anda yapılamaz.
-// - Aday lokal FOR UPDATE SKIP LOCKED ile kilitlenir, kapasitesi kilit altında yeniden sayılır:
+// - Aday lokal FOR UPDATE SKIP LOCKED ile kilitlenir, günlük sayacı kilit altında koşullu artırılır:
 //   iki soru aynı anda aynı lokalin son kapasitesini alamaz; kilitli aday beklenmez, sıradakine geçilir.
 // - Atama kapatma FOR UPDATE SKIP LOCKED + "hâlâ pending mi?" kontrolü: aynı süre işi iki kez
 //   (BullMQ + yedek tarama, iki worker) çalışsa da tek kez işlenir (idempotent).
 import { RepoError, channel, type Assignment, type Id, type LocalStats, type Question } from "@lokale/contracts";
-import { assignments, blocks, questions, users } from "@lokale/db";
+import { assignments, blocks, localStats, questions, users } from "@lokale/db";
 import {
   deadlineFor,
   formatEta,
@@ -21,8 +21,7 @@ import {
 import { and, asc, eq, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
-import { assignedTodayForUser, localDayStart } from "./local-day";
-import { medianForUserSince, roundedMedian } from "./local-summary";
+import { localDate } from "./local-day";
 import { toAssignment, toQuestion, toUser } from "./mappers";
 import { withTx, type Tx } from "./tx";
 import { addSystemMessage, notify } from "./writes";
@@ -39,26 +38,49 @@ export async function blockedWith(tx: Tx, userId: Id): Promise<Id[]> {
   return rows.map((r) => (r.blockerId === userId ? r.blockedId : r.blockerId));
 }
 
+/** Bir seferde yüklenen aday sayısı. Kilit ya da kapasite yüzünden biterse sonraki sayfa yüklenir. */
+export const CANDIDATE_PAGE = 50;
+
 /**
- * Şehirdeki aday lokaller + eşleştirme için gereken istatistik (medyan süre) ve bugünkü atama sayısı.
- * Not: local_stats materialized view gelince medyan oradan okunur (todo: Fatih).
+ * Şehirdeki aday lokaller, bir sayfa (yük testi darboğazı, docs/rapor/yuk-testi.md).
+ * Eskiden her soruda şehirdeki BÜTÜN lokaller okunuyor, her biri için medyan ve günlük sayı alt sorguyla
+ * hesaplanıyordu. Şimdi:
+ * - medyan local_stats görünümünden (worker 5 dk'da bir yeniler; yeni lokal → null → hız puanı 0,25),
+ * - günlük sayı users.assigned_today sayacından,
+ * - kapasitesi dolanlar, soran kişi ve denenmiş/engelli lokaller SQL'de elenir,
+ * - SQL domain'in puanını (matchScore) aynı ağırlıklarla hesaplayıp ön sıralar, en iyi CANDIDATE_PAGE kadarını getirir.
+ * Kesin sıralama yine domain.rankCandidates'te; SQL ile aynı sırayı verdiğini core testi güvence altına alır.
  */
-async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Candidate[]> {
-  const since = new Date(tx.now - tx.cfg.statsWindowDays * 86_400_000);
+export async function loadCandidates(tx: Tx, q: Question, excluded: Id[], page = 0): Promise<Candidate[]> {
+  const today = localDate(tx.now, tx.tz);
+  const used = sql<number>`(case when ${users.assignedDay} = ${today} then ${users.assignedToday} else 0 end)`;
+  const median = sql<number | null>`round(${localStats.medianResponseMinutes})`;
+  const w = tx.cfg.matchWeights;
+  // domain/matching.ts → matchScore ve speedScore ile aynı formül
+  const score = sql`(
+    ${w.topic} * (case when ${q.topic}::topic = any(${users.interests}) then 1 else 0 end)
+    + ${w.district} * (case when ${users.homeDistrict} is not distinct from ${q.district} and ${q.district}::text is not null then 1 else 0 end)
+    + ${w.speed} * (case when ${median} is null then 0.25 else greatest(0, 1 - ${median} / 120.0) end)
+  )`;
   const rows = await tx.db
-    .select({
-      user: users,
-      assignedToday: assignedTodayForUser(tx.now, tx.tz),
-      median: medianForUserSince(since),
-    })
+    .select({ user: users, assignedToday: used, median })
     .from(users)
-    .where(and(eq(users.homeCity, q.city), ne(users.id, q.touristId), excluded.length ? notInArray(users.id, excluded) : undefined));
+    .leftJoin(localStats, eq(localStats.localId, users.id))
+    .where(and(
+      eq(users.homeCity, q.city),
+      ne(users.id, q.touristId),
+      excluded.length ? notInArray(users.id, excluded) : undefined,
+      sql`${used} < ${users.dailyLimit}`,
+    ))
+    .orderBy(sql`${score} desc`, asc(users.id))
+    .limit(CANDIDATE_PAGE)
+    .offset(page * CANDIDATE_PAGE);
 
   return rows.map((r) => {
     // Eşleştirme sadece medyan süreyi kullanır; diğer alanlar burada hesaplanmaz.
     const stats: LocalStats = {
       userId: r.user.id,
-      medianResponseMinutes: roundedMedian(r.median),
+      medianResponseMinutes: r.median === null ? null : Number(r.median),
       responseRate: null,
       localScore: null,
       answeredCount: 0,
@@ -69,27 +91,27 @@ async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Cand
 }
 
 /**
- * Sıralı adaylardan ilk kilitlenebilen ve kilit altında kapasitesi hâlâ olanı seçer.
- * Kilit ve sayım AYRI sorgulardır. READ COMMITTED'da her sorgu başladığı anın görüntüsünü okur. Sayım kilitle aynı
- * sorguda olursa, kilidi o arada bırakan transaction'ın eklediği atamayı görmez ve limit aşılır (k6 yük testinde
- * bulundu, 2026-12-01). Kilit alındıktan sonra başlayan ikinci sorgu, kilidi önceki sahibinin commit'ini görür.
- * Atama eklemek için bu kilit şarttır (tek yol assignNext), bu yüzden sayım kilit süresince doğru kalır.
- * Sayımda üst sınır (`<= now`) YOK: `tx.now` transaction başında alınır. Önce başlayıp kilide sonra ulaşan transaction,
- * kendisinden sonra başlayıp önce commit eden kopyanın atamasını "gelecekte" görüp saymazdı (kopyalar arası saat farkı da aynı).
+ * Sıralı adaylardan ilk kilitlenebilen ve kapasitesi hâlâ olanı seçer, günlük sayacını artırır.
+ * 1. FOR UPDATE SKIP LOCKED: başka bir transaction'ın tuttuğu aday beklenmez, sıradakine geçilir.
+ * 2. Koşullu UPDATE, kilitten SONRA ayrı bir sorgu: READ COMMITTED'da kilidi az önce bırakan transaction'ın
+ *    commit ettiği sayacı görür. Kapasite doluysa satır güncellenmez, sıradaki adaya geçilir.
+ * Sayaç atamayla aynı transaction'da: geri alınırsa o da geri alınır. (Eski sürümde sayım kilitle aynı sorgudaydı ve
+ * birden fazla api kopyasında limit aşılıyordu: k6 yük testi, 2026-12-01; ADR-030 notu.)
  */
 async function lockFirstAvailable(tx: Tx, ranked: Candidate[]): Promise<Candidate | null> {
+  const today = localDate(tx.now, tx.tz);
   for (const c of ranked) {
-    const [locked] = await tx.db
-      .select({ dailyLimit: users.dailyLimit })
-      .from(users)
-      .where(eq(users.id, c.user.id))
-      .for("update", { skipLocked: true });
+    const [locked] = await tx.db.select({ id: users.id }).from(users).where(eq(users.id, c.user.id)).for("update", { skipLocked: true });
     if (!locked) continue;
-    const [{ n } = { n: 0 }] = await tx.db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(assignments)
-      .where(and(eq(assignments.localId, c.user.id), sql`${assignments.assignedAt} >= ${localDayStart(tx.now, tx.tz)}`));
-    if (Number(n) < locked.dailyLimit) return c;
+    const [taken] = await tx.db
+      .update(users)
+      .set({
+        assignedToday: sql`(case when ${users.assignedDay} = ${today} then ${users.assignedToday} + 1 else 1 end)`,
+        assignedDay: sql`${today}`,
+      })
+      .where(and(eq(users.id, c.user.id), sql`(${users.assignedDay} is distinct from ${today} or ${users.assignedToday} < ${users.dailyLimit})`))
+      .returning({ id: users.id });
+    if (taken) return c;
   }
   return null;
 }
@@ -107,8 +129,15 @@ export async function assignNext(tx: Tx, questionId: Id, prev: { id: Id; name: s
   const previous = await tx.db.select({ localId: assignments.localId }).from(assignments).where(eq(assignments.questionId, q.id));
   const excluded = [...new Set([...previous.map((p) => p.localId), ...(await blockedWith(tx, q.touristId))])];
 
-  const ranked = rankCandidates(q, filterEligible(q, await loadCandidates(tx, q, excluded), excluded), tx.cfg);
-  const next = q.attemptCount >= tx.cfg.maxAttempts ? null : await lockFirstAvailable(tx, ranked);
+  let next: Candidate | null = null;
+  if (q.attemptCount < tx.cfg.maxAttempts) {
+    // En iyi adaylar çoğunlukla ilk sayfada; hepsi kilitli ya da dolu çıkarsa sonraki sayfaya geçilir.
+    for (let page = 0; !next; page++) {
+      const candidates = await loadCandidates(tx, q, excluded, page);
+      next = await lockFirstAvailable(tx, rankCandidates(q, filterEligible(q, candidates, excluded), tx.cfg));
+      if (candidates.length < CANDIDATE_PAGE) break;
+    }
+  }
   const step = planNextStep(q, next, tx.cfg);
 
   if (step.action === "open_pool" || !next) {

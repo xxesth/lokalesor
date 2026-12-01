@@ -3,7 +3,7 @@
 // - BullMQ süre işi (Redis varsa): atama tam süresi dolduğunda işlenir.
 // - Yedek tarama (her zaman): Redis yoksa ya da düştüyse en geç SWEEP_INTERVAL_MS sonra işlenir.
 // Birden fazla kopya çalışabilir: core satırları SKIP LOCKED ile kilitler.
-import { QUEUES, createCore, createRedis, indexArchive, ollamaEmbeddings, purgeIdempotencyKeys, sweepExpired } from "@lokale/core";
+import { QUEUES, createCore, createRedis, indexArchive, ollamaEmbeddings, purgeIdempotencyKeys, refreshLocalStats, sweepExpired } from "@lokale/core";
 import { Worker } from "bullmq";
 import { pino } from "pino";
 import { readEnv } from "./env";
@@ -31,6 +31,9 @@ const core = createCore({
 
 const sweep = startSweepLoop(() => sweepExpired(core.ctx), { intervalMs: env.sweepIntervalMs, log, label: "yedek tarama" });
 // 24 saatten eski tekrar güvenliği anahtarlarını sil (ADR-038). Birden fazla kopyada çalışması zararsız.
+// Lokal istatistikleri (local_stats görünümü: medyan yanıt süresi, yanıt oranı) 5 dk'da bir yenile. Eşleştirme medyanı
+// buradan okur. Birden fazla kopyada sadece biri yeniler (advisory kilit); diğerleri turu atlar.
+const stats = startSweepLoop(async () => ((await refreshLocalStats(core.ctx)) ? 1 : 0), { intervalMs: 5 * 60_000, log, label: "istatistik yenileme" });
 const purge = startSweepLoop(() => purgeIdempotencyKeys(core.ctx), { intervalMs: 60 * 60_000, log, label: "anahtar temizliği" });
 // Arşive eklenen ya da metni değişen cevapları vektöre çevir (ADR-039). İstek yolunda model beklenmez; Ollama
 // kapalıysa tur hata verir, loglanır ve bir sonraki turda tekrar denenir. Birden fazla kopyada çalışması zararsız.
@@ -70,7 +73,7 @@ async function shutdown(signal: string) {
   }, 10_000);
   force.unref();
   try {
-    await Promise.all([sweep.stop(), purge.stop(), indexing?.stop(), deadlineWorker?.close()]);
+    await Promise.all([sweep.stop(), stats.stop(), purge.stop(), indexing?.stop(), deadlineWorker?.close()]);
     await core.close();
     process.exit(0);
   } catch (err) {

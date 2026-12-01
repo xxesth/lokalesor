@@ -42,15 +42,32 @@ Bağlantı başına yaklaşık 20 KB bellek. realtime durum tutmadığı için d
 
 Düzeltmeden sonra bütün denemelerde ihlal 0. Hatayı yakalayan test `core/assignments.test.ts`'e eklendi: 8 ayrı bağlantı havuzu (8 api kopyası gibi), farklı saatler, 400 eşzamanlı soru, 5 tur. Eski kodda her seferinde kırmızı, yenisinde yeşil.
 
-## Darboğaz ve iyileştirme önerisi
-- **1-2 kopyada darboğaz api'nin CPU'su** (Node tek çekirdek). Profil: zamanın yarısından fazlası veritabanı satırlarını JS nesnesine çevirmek. Sebep: her soruda şehirdeki **bütün lokaller** okunuyor ve sıralama JS'te yapılıyor.
-- **4 kopyada darboğaz Postgres'e kayıyor** (4 çekirdek). Sebep: her soruda her lokal için medyan yanıt süresi ve bugünkü atama sayısı alt sorguyla yeniden hesaplanıyor. Bu maliyet lokal sayısı ve geçmiş veriyle büyür.
-- **Öneri:**
-  - Medyan süreyi `local_stats` materialized view'dan okumak (planlanmıştı, worker 5 dk'da bir yeniler).
-  - Bugünkü atama sayısını `users` satırında sayaç olarak tutmak (kilit altında artırılır).
-  - Sadece kapasitesi olan ve konu ya da semt uyan lokalleri SQL'de ön elemek.
+## Darboğaz
 
-  Böylece her soruda okunan satır sayısı şehirdeki lokal sayısından bağımsız olur.
+- **1-2 kopyada darboğaz api'nin işlemcisiydi.** Node tek çekirdekte çalışıyor. Profile göre zamanın yarısından fazlası, veritabanı satırlarını JS nesnelerine çevirmeye gidiyordu. Sebep: her soruda şehirdeki **bütün lokaller** okunuyor, sıralama JS'te yapılıyordu.
+- **4 kopyada darboğaz Postgres'e kaydı** (4,4 çekirdek). Sebep: her soruda her lokal için medyan yanıt süresi ve bugünkü atama sayısı alt sorguyla yeniden hesaplanıyordu. Bu maliyet lokal sayısı ve geçmiş veriyle birlikte büyür.
+
+## İyileştirme ve önce/sonra (2026-12-01)
+
+Değişiklikler (`core/assignments.ts`):
+- **Medyan süre** her soruda hesaplanmıyor. Fatih'in yazdığı `local_stats` materialized view'dan okunuyor; worker bu tabloyu 5 dakikada bir, okumaları kesmeden yeniliyor.
+- **Bugünkü atama sayısı** `users` satırındaki bir sayaçta tutuluyor. Sayaç kilit altında koşullu artırılıyor, böylece kapasite yarışı güvencesi korunuyor.
+- **Kapasitesi dolan, soran kişi, daha önce denenmiş ve engelli lokaller** SQL'de eleniyor.
+- **Ön sıralama SQL'de.** SQL, domain'deki puanı aynı ağırlıklarla hesaplıyor ve en iyi 50 adayı getiriyor. Kesin sıralama yine `domain.rankCandidates`'te. Bir test, rastgele verilerde SQL'in domain ile aynı sırayı verdiğini doğruluyor. İlk 50 adayın hepsi kilitliyse sonraki 50'ye geçiliyor; bunun da testi var.
+
+Aynı makinede, aynı veriyle, arka arkaya ölçüldü (Caddy arkasında api kopyaları, en fazla saniyede 300 soru, 30 sn):
+
+| | Önce | Sonra | Kat |
+|---|---|---|---|
+| 1 api kopyası | 67,6 soru/sn | 127,6 soru/sn | 1,9× |
+| 4 api kopyası | 128,5 soru/sn | 272,9 soru/sn (*) | 2,1× |
+| 4 kopya, aynı yükte soru sorma p95 | 2,38 sn | 16,6 ms | — |
+| 4 kopya, aynı yükte Postgres işlemci kullanımı | 4,4 çekirdek | 1,8 çekirdek | — |
+| Hata / tutarlılık ihlali | %0 / 0 | %0 / 0 | — |
+
+(*) Saniyede 300'e kadar yükte 4 kopya hiç doymadı: hiç istek düşmedi, p95 16,6 ms. Sınırı bulmak için yük iki katına (saniyede 600'e kadar) çıkarıldı; 272,9 bu koşudan.
+
+Her soruda okunan satır sayısı artık şehirdeki lokal sayısından bağımsız (en fazla 50). Lokaller çoğaldıkça soru sorma maliyeti eskisi gibi büyümüyor.
 
 ## Nasıl tekrarlanır
 `docs/setup.md` → "Yük testi".

@@ -106,6 +106,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
 | `infra/queue.ts` | `QUEUES`, `createDeadlineQueue`, `scheduleDeadlines` (jobId = assignmentId) |
 | `tx.ts` | `withTx(ctx, fn)`: transaction + commit sonrası yayın ve kuyruk (ADR-029); iç içe çağrıda dıştakine katılır (ADR-038) |
+| `stats-refresh.ts` | `refreshLocalStats`: `local_stats` görünümünü `CONCURRENTLY` yeniler, advisory kilitle tek kopyada (ADR-040) |
 | `idempotency.ts` | `idempotent(ctx, req, run)`: anahtar + sonuç işle aynı transaction'da; `purgeIdempotencyKeys` (ADR-038) |
 | `rag/providers.ts` | `EmbeddingProvider`, `TextGenerator`, `RagProviders` arayüzleri (ADR-039) |
 | `rag/ollama.ts` | Ollama uygulamaları (`/api/embed`, `/api/chat` + JSON şeması), zaman aşımlı |

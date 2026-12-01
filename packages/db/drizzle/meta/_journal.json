@@ -50,6 +50,13 @@
       "when": 1796132146133,
       "tag": "0006_local_stats_refresh_index",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796136039275,
+      "tag": "0007_users_daily_counter",
+      "breakpoints": true
     }
   ]
 }

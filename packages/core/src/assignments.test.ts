@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { assignNext, closeAndReassign, declineAssignment, sweepExpired } from "./assignments";
 import { newId } from "./ids";
 import { signRealtimeToken } from "./realtime-token";
+import { refreshLocalStats } from "./stats-refresh";
 import { T0, createTestCore, dbAvailable, insertUser, resetDb, truncateAll, type TestCore } from "./test/harness";
 import { withTx } from "./tx";
 
@@ -149,18 +150,21 @@ describe.skipIf(!ok)("assignments (gerçek Postgres)", () => {
 
   it("eşit uyumda geçmiş medyan yanıt süresi kısa olan öne geçer", async () => {
     await insertUser(t, { id: "hizli", district: "moda", interests: ["local_food"] });
-    // Nevin geçmişte 100 dk, Hızlı 10 dk'da cevaplamış (dünkü atamalar, bugünkü kapasiteyi etkilemez)
+    // Nevin geçmişte 100 dk, Hızlı 10 dk'da cevaplamış. Medyan local_stats görünümünden okunur; görünümün 30 günlük
+    // penceresi veritabanının gerçek saatine göre, bu yüzden geçmiş atamalar sabit test saatine (T0) değil gerçek
+    // saate göre "dün" yazılır ve görünüm yenilenir.
     const old = await ask("efe", "Geçmiş soru: Moda'da kahvaltı?");
     const day = 86_400_000;
     await t.handle.db.delete(assignments).where(eq(assignments.questionId, old.id));
     for (const [localId, mins, attempt] of [["nevin", 100, 1], ["hizli", 10, 2]] as const) {
-      const at = T0 - day;
+      const at = Date.now() - day;
       await t.handle.db.insert(assignments).values({
         id: newId(), questionId: old.id, localId, attempt, assignedAt: new Date(at), deadline: new Date(at + T),
         status: "answered", resolvedAt: new Date(at + mins * 60_000),
       });
     }
     await t.handle.db.execute(sql`update users set daily_limit = 0 where id = 'mert'`);
+    expect(await refreshLocalStats(t.ctx)).toBe(true);
     const { result } = await ask();
     expect(result).toMatchObject({ assignment: { localId: "hizli" } });
     expect((await t.handle.db.select().from(systemMessages).orderBy(asc(systemMessages.createdAt))).at(-1)?.text).toMatch(/~10 dk/);
@@ -191,6 +195,7 @@ describe.skipIf(!ok)("assignments (gerçek Postgres)", () => {
     try {
       for (let round = 0; round < 5; round++) {
         await t.handle.db.execute(sql`truncate questions, assignments, system_messages, notifications cascade`);
+        await t.handle.db.execute(sql`update users set assigned_today = 0, assigned_day = null`); // günlük sayaç da sıfırlanır
         const asks = Array.from({ length: 400 }, (_, i) => {
           const inst = instances[i % instances.length]!;
           return withTx(inst.ctx, async (tx) => {

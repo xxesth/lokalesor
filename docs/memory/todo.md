@@ -94,7 +94,7 @@ Bağımlılıklar:
 - [x] Sözleşme: açık havuz (ADR-027) ve engelleme (ADR-028) + mock uygulaması ve testleri
 - [x] `apps/worker`: `assignment-deadline`, `sweep-expired`, düzgün kapanış (2026-12-01)
 - [x] Redis tek hata noktası olmaktan çıkarıldı (ADR-037, 2026-12-01)
-- [ ] worker: `refresh-stats` (Fatih'in `local_stats` görünümü gelince; yedek tarama gibi kendi döngüsünde, `pg_try_advisory_lock` ile tek kopyada)
+- [x] worker: `local_stats` yenileme (5 dk, `CONCURRENTLY`, advisory kilitle tek kopyada) (2026-12-01)
 - [x] `apps/realtime`: `GET /events`, JWT doğrulama (`jose`), kanal yetkisi, hub, Redis aboneliği, heartbeat (2026-12-01)
 - [x] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan (2026-12-01)
 - [x] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile PostgreSQL, Redis, realtime ve worker açıkken iki Playwright senaryosu geçti. Soru-cevap, değerlendirme, tekrar güvenliği, SSE, yeniden atama ve açık havuz doğrulandı.
@@ -110,11 +110,7 @@ Bağımlılıklar:
   - [x] Elle puanlama: 35 özet; insan %91,4 sadık, hakemle uyum κ = 0,62, fayda 4,34/5 (`rag.md` 4.2). Bulunan "Kaynak: 1." eki hatası düzeltildi.
   - [ ] Veri seti etiketlerini ekipten biri gözden geçirsin (`bench/rag/queries.json`)
   - [ ] BM ve EM'ye haber: özet, brief'teki "LLM yok" maddesinden sapma (ADR-039)
-- [ ] **Eşleştirme sorgusunu lokal sayısından bağımsız yapmak** (yük testi darboğazı, `docs/rapor/yuk-testi.md`). Bugün her soruda şehirdeki bütün lokaller okunuyor, her biri için medyan süre ve günlük atama sayısı alt sorguyla yeniden hesaplanıyor (1000 lokalde: 1-2 api kopyasında api CPU'su, 4 kopyada Postgres doyuyor).
-  - Günlük sayaç `users` satırında (`assigned_today`, `assigned_day`): kilit altında artırılır, `lockFirstAvailable`'daki sayım da buradan okunur. Migration + kapasite yarışı testi yeşil kalmalı.
-  - SQL ön eleme: kapasitesi kalmayanlar, engelliler ve denenmiş lokaller sorguda elenir; sadece eşleştirmenin kullandığı kolonlar okunur. Sıralama `domain.rankCandidates`'te kalır (kural tek yerde).
-  - Medyan süre `local_stats` materialized view'dan (worker 5 dk'da bir `REFRESH ... CONCURRENTLY`, tek kopyada `pg_try_advisory_lock`). `local_stats` Fatih'in listesinde; gecikirse Mali yazar.
-  - Bitince: yük testini aynı ayarlarla tekrar koş, önce/sonra sayılarını `yuk-testi.md` ve SDD 8. bölüme yaz.
+- [x] **Eşleştirme sorgusunu lokal sayısından bağımsız yapmak** (ADR-040, 2026-12-01): `local_stats` medyanı, `users.assigned_today` sayacı, SQL ön eleme + ön sıralama (en iyi 50, sayfalı). Aynı makinede 1 kopya 67,6 → 127,6, 4 kopya 128,5 → 272,9 soru/sn; p95 2,38 sn → 16,6 ms (`yuk-testi.md`).
 - [x] `Caddyfile` (production) (2026-12-01)
 - [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
 - [x] Code review ve merge: Fatih'in `feat/backend` dalı (2026-12-01)
@@ -127,7 +123,7 @@ Bağımlılıklar:
 - [x] `packages/db/auth-schema.ts`: Better Auth tabloları, veritabanı geçişi ve kullanıcı modelinin `users` tablosuna bağlanması.
 - [ ] `packages/db`: `seed.ts` (mock seed'in aynısı).
 - [x] `packages/db`: `local_stats` materialized view ve eşzamanlı yenileme için benzersiz indeks.
-- [ ] Worker düzenli yenilemeyi sağladığında `core/assignments.ts` → `loadCandidates` medyanı `local_stats` üzerinden okusun.
+- [x] `loadCandidates` medyanı `local_stats` üzerinden okuyor (Mali, eşleştirme iyileştirmesiyle birlikte, ADR-040).
 - [x] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i
 - [x] Better Auth, demo hesabıyla giriş ve çıkış, `plugins/session.ts` ve `GET/PATCH /api/me/session`.
 - [ ] `packages/core`: `questions.ts`, `answers.ts`, `inbox.ts`, `profiles.ts`, `notifications.ts`, `pool.ts` (`listOpenPool`, `answerFromPool`), `blocks.ts` (transaction'lar `withTx` ile; mesaj/bildirim için `writes.ts`; kurallar mock'taki karşılığıyla aynı)

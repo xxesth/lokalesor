@@ -15,6 +15,7 @@ import { sql, type SQL } from "drizzle-orm";
 import {
   boolean,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -71,6 +72,13 @@ export const users = pgTable(
     interests: topicEnum().array().notNull().default(sql`'{}'`),
     verified: boolean().notNull().default(false),
     dailyLimit: smallint().notNull().default(2),
+    /**
+     * Günlük atama sayacı (yük testi darboğazı, docs/rapor/yuk-testi.md). Kapasite kilit altında bu satırda artırılır;
+     * eşleştirme her lokal için assignments'ı saymaz. `assigned_day` farklı bir günse sayaç 0 kabul edilir.
+     */
+    assignedToday: smallint().notNull().default(0),
+    /** sayacın ait olduğu gün (cfg saat dilimine göre yerel tarih) */
+    assignedDay: date({ mode: "string" }),
     createdAt: ts().notNull().defaultNow(),
     updatedAt: ts().notNull().defaultNow(),
   },

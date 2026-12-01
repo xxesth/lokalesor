@@ -509,7 +509,7 @@ export const mockRepository: Repository = {
       .filter((q) => q.status === "open_pool" && q.city === me.homeCity && q.touristId !== me.id && !blocked.has(q.touristId))
       .flatMap((q) => {
         const tourist = s.users.find((u) => u.id === q.touristId);
-        // sentetik geçmiş soruların (tourist "anon") gerçek bir soranı yok
+        // Sentetik geçmiş sorularının gösterilecek bir turisti yok.
         return tourist ? [{ question: q, touristName: tourist.name, touristColor: tourist.color, pooledAt: pooledAt(s, q) }] : [];
       })
       .sort((a, b) => a.pooledAt - b.pooledAt);

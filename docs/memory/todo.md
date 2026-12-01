@@ -121,7 +121,7 @@ Bağımlılıklar:
 
 ### Fatih — veritabanı, api, auth
 - [x] `packages/db/auth-schema.ts`: Better Auth tabloları, veritabanı geçişi ve kullanıcı modelinin `users` tablosuna bağlanması.
-- [ ] `packages/db`: `seed.ts` (mock seed'in aynısı).
+- [x] PostgreSQL demo verisi: mock ile ortak arşiv, açık havuz ve istatistik geçmişi. Kurulum komutu ve `/dev` sıfırlaması aynı veriyi yükler.
 - [x] `packages/db`: `local_stats` materialized view ve eşzamanlı yenileme için benzersiz indeks.
 - [x] `loadCandidates` medyanı `local_stats` üzerinden okuyor (Mali, eşleştirme iyileştirmesiyle birlikte, ADR-040).
 - [x] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i

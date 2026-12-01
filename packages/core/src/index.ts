@@ -8,6 +8,7 @@ export { rateAnswer, submitAnswer, updateAnswer } from "./answers";
 export { findSimilarAnswers, listMyArchive, listPopular } from "./archive";
 export { removeAvatar, uploadAvatar, type AvatarStorage } from "./avatars";
 export { configureDev, DevClockUnavailable, getDevState, resetDevDemo } from "./dev";
+export { seedDemoData } from "./demo-seed";
 export { getInbox } from "./inbox";
 export { listNotifications, markNotificationsRead } from "./notifications";
 export { getLocalProfile, listAvailableLocals, updateSettings } from "./profiles";

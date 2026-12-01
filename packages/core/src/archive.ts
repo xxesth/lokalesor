@@ -1,6 +1,6 @@
 import { RepoError, type ArchivedAnswer, type Id, type LocalSummary, type PopularQuery, type SimilarAnswer, type SimilarAnswers, type SimilarQuery } from "@lokale/contracts";
 import { answers, questions, users, type Db } from "@lokale/db";
-import { DAY } from "@lokale/domain";
+import { DAY, DEMO_HISTORY_TOURIST_ID } from "@lokale/domain";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { findSimilarMatches } from "./rag/similar";
@@ -24,7 +24,7 @@ export async function readLocalAnswers(db: Pick<Db, "select">, local: LocalSumma
   const query = db.select(archiveFields).from(answers)
     .innerJoin(questions, eq(questions.id, answers.questionId))
     .where(and(eq(answers.localId, local.id),
-      recentArchivedOnly ? eq(answers.archived, true) : ne(answers.text, "(geçmiş cevap)"),
+      recentArchivedOnly ? eq(answers.archived, true) : ne(questions.touristId, DEMO_HISTORY_TOURIST_ID),
     ))
     .orderBy(desc(answers.createdAt), desc(answers.id));
 

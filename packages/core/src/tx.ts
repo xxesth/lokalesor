@@ -15,6 +15,7 @@ export interface Tx {
   db: DbTx;
   /** transaction boyunca sabit "şimdi" */
   now: number;
+  offsetMs: number;
   cfg: Config;
   tz: string;
   publish(channel: Channel): void;
@@ -40,6 +41,7 @@ export async function withTx<T>(
     const tx: Tx = {
       db,
       now: rt.now,
+      offsetMs: rt.offsetMs ?? 0,
       cfg: rt.cfg,
       tz: rt.tz,
       publish: (c) => channels.add(c),

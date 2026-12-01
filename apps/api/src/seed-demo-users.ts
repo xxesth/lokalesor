@@ -1,4 +1,4 @@
-import { seedDemoUsers } from "@lokale/core";
+import { seedDemoData } from "@lokale/core";
 import { createDb } from "@lokale/db";
 
 if (process.env.NODE_ENV === "production" || process.env.LOKALE_DEMO_AUTH !== "true") {
@@ -9,8 +9,8 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL is required.");
 const { db, pool } = createDb(databaseUrl);
 try {
-  await seedDemoUsers(db);
-  process.stdout.write("Demo user profiles are ready.\n");
+  await seedDemoData(db);
+  process.stdout.write("Demo profilleri ve senaryo verileri hazır.\n");
 } finally {
   await pool.end();
 }

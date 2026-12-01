@@ -1,6 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+  # ölçüm araçları (RAG benchmark); servis değil, yayına çıkmaz
+  - "bench"
 
 allowBuilds:
   sharp: false

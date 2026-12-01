@@ -33,14 +33,16 @@ import {
 import {
   DEMO_CONFIG,
   MINUTE,
+  MOCK_DUPLICATE_SCORE,
+  SUMMARY_MAX_SOURCES,
   computeLocalStats,
   deadlineFor,
-  findSimilar,
   formatEta,
   isExpired,
   messages,
   pickNextLocal,
   planNextStep,
+  scoreSimilar,
   type Candidate,
   type Config,
 } from "@lokale/domain";
@@ -249,7 +251,22 @@ export const mockRepository: Repository = {
     const s = store().read();
     const now = store().now();
     const pool = archivedAnswers(s, now, (qq) => qq.city === q.city);
-    return findSimilar(q.text, pool, (e) => e.questionText, 3);
+    // Mock kelime örtüşmesi kullanır; gerçek arka uç anlamsal arama (ADR-039). Puanların ölçeği farklı.
+    const scored = scoreSimilar(q.text, pool, (e) => e.questionText, 3).map(({ entry, score }) => ({ ...entry, similarity: score }));
+    return { items: scored, duplicate: scored[0] && scored[0].similarity >= MOCK_DUPLICATE_SCORE ? scored[0] : null };
+  },
+
+  async summarizeAnswers(input) {
+    // Mock'ta dil modeli yok: her cevabın ilk cümlesi, kaynağıyla. Arayüz akışı (liste → özet) böyle denenir.
+    const s = store().read();
+    const picked = input.answerIds
+      .slice(0, SUMMARY_MAX_SOURCES)
+      .map((id) => s.answers.find((a) => a.id === id && a.archived))
+      .filter((a) => a !== undefined);
+    if (!picked.length) return null;
+    const sentences = picked.map((a) => ({ text: (a.text.match(/^[^.!?]+[.!?]?/)?.[0] ?? a.text).trim(), sources: [a.id] }));
+    const text = sentences.map((x, i) => `${/[.!?]$/.test(x.text) ? x.text : `${x.text}.`} [${i + 1}]`).join(" ");
+    return { text, sentences, sources: picked.map((a) => a.id), model: "mock" };
   },
 
   async listPopular(q) {

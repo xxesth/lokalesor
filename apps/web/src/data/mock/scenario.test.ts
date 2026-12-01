@@ -85,7 +85,7 @@ describe("demo senaryosu", () => {
 
     // 8. Benzer soru sorulurken Nevin'in arşivdeki cevabı önerilir
     const similar = await repo.findSimilarAnswers({ city: "istanbul", text: "Kadıköy'de öğrenci bütçesine uygun akşam yemeği" });
-    expect(similar.map((x) => x.answer.id)).toContain(rated.rating.answerId);
+    expect(similar.items.map((x) => x.answer.id)).toContain(rated.rating.answerId);
   });
 
   it("3 denemeden sonra açık havuz; Bilmiyorum hemen yeniden atar", async () => {

@@ -233,6 +233,16 @@ export interface ArchivedAnswer {
   local: LocalSummary;
   usefulCount: number;
 }
+
+// ADR-039: anlamsal arama ve kaynaklı özet
+export interface SimilarAnswer extends ArchivedAnswer { similarity: number | null } // 0-1; tam metne düştüyse null
+export interface SimilarAnswers { items: SimilarAnswer[]; duplicate: SimilarAnswer | null } // duplicate → "Bu soru daha önce soruldu"
+export interface AnswerSummary {
+  text: string;                                   // cümle sonlarında [n] (n: answerIds sırası)
+  sentences: { text: string; sources: Id[] }[];   // her cümlenin dayandığı cevaplar
+  sources: Id[];
+  model: string;                                  // şeffaflık: özeti hangi model yazdı
+}
 ```
 
 ## `packages/contracts/src/api.ts`: istek şemaları
@@ -287,7 +297,8 @@ Bütün uç noktalar `/api` altında. Aktör her zaman oturumdan alınır.
 
 | Repository fonksiyonu | Yöntem ve yol | Cevap |
 |---|---|---|
-| `findSimilarAnswers` | `GET /api/questions/similar?city&text&topic` | `ArchivedAnswer[]` |
+| `findSimilarAnswers` | `GET /api/questions/similar?city&text&topic` | `SimilarAnswers` |
+| `summarizeAnswers` | `POST /api/answers/summary` `{ question, answerIds }` | `AnswerSummary` ya da 204 (özet yok) |
 | `listPopular` | `GET /api/archive/popular?city&topic&budget&cursor` | `{ items, nextCursor }` |
 | `listAvailableLocals` | `GET /api/locals/available?city` | `LocalSummary[]` |
 | `askQuestion` | `POST /api/questions` | `QuestionSummary` (201) |
@@ -323,7 +334,8 @@ export type Unsubscribe = () => void;
 
 export interface Repository {
   // Turist
-  findSimilarAnswers(q: { city: CityId; text: string; topic?: Topic }): Promise<ArchivedAnswer[]>;
+  findSimilarAnswers(q: { city: CityId; text: string; topic?: Topic }): Promise<SimilarAnswers>;
+  summarizeAnswers(input: { question: string; answerIds: Id[] }): Promise<AnswerSummary | null>; // yavaş olabilir
   listPopular(q: { city: CityId; topic?: Topic; budget?: Budget; cursor?: string }): Promise<{ items: ArchivedAnswer[]; nextCursor: string | null }>;
   listAvailableLocals(city: CityId): Promise<LocalSummary[]>; // AskBox avatarları: bugün kapasitesi olan lokaller
   askQuestion(input: AskQuestionInput): Promise<QuestionSummary>;

@@ -1,4 +1,5 @@
 import { createDb } from "@lokale/db";
+import { ollamaEmbeddings, ollamaGenerator, type RagProviders } from "@lokale/core";
 import { createAvatarStorage } from "@/avatar-storage";
 import { buildServer } from "@/server";
 
@@ -23,12 +24,22 @@ if (reassignAfterMinutes !== undefined && (!Number.isSafeInteger(reassignAfterMi
   throw new Error("LOKALE_REASSIGN_AFTER_MINUTES pozitif bir tam sayı olmalı.");
 }
 
+// Anlamsal arama ve özet (ADR-039): OLLAMA_URL verilirse açılır. Yoksa arama tam metin, özet kapalı.
+const ollamaUrl = process.env.OLLAMA_URL?.trim();
+const rag: RagProviders = ollamaUrl
+  ? {
+      embeddings: ollamaEmbeddings({ baseUrl: ollamaUrl, model: process.env.EMBEDDING_MODEL ?? "bge-m3", timeoutMs: 3_000 }),
+      generator: ollamaGenerator({ baseUrl: ollamaUrl, model: process.env.SUMMARY_MODEL ?? "qwen2.5:7b", timeoutMs: 90_000 }),
+    }
+  : {};
+
 const database = authConfig ? createDb(authConfig.databaseUrl) : undefined;
 const avatarStorage = database ? createAvatarStorage(process.env) : undefined;
 const app = buildServer({
   auth: authConfig && database ? { db: database.db, baseURL: authConfig.baseURL, secret: authConfig.secret, demo, production } : undefined,
   realtimeTokenSecret: process.env.REALTIME_TOKEN_SECRET?.trim() || undefined,
   avatarStorage,
+  rag,
   core: {
     redisUrl, config: process.env.LOKALE_CONFIG, reassignAfterMinutes,
     tz: process.env.LOKALE_TZ, devOverrides: !production,

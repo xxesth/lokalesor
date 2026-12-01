@@ -154,6 +154,16 @@ Turist sorusunun ilerleyişini sayfayı yenilemeden görür. Bunun için **SSE**
 
 **Neden WebSocket değil?** Bizde iletişim tek yönlü: sunucu haber verir, tarayıcı yazmayı zaten normal isteklerle yapar. SSE bunun için yeterli, düz HTTP üzerinden çalışır, ara katmanlardan kolay geçer ve yeniden bağlanma tarayıcıda hazırdır (ADR-006, ADR-019).
 
+### 4.4 Benzer cevaplar ve otomatik özet (RAG)
+Aynı sorular tekrar tekrar sorulur. Arşivde bu soruya verilmiş bir insan cevabı varsa onu hemen göstermek turiste zaman kazandırır, lokallerin yükünü de azaltır.
+- **Anlamsal arama:** Turist yazarken soru bir anlam vektörüne çevrilir ve arşivdeki sorularla karşılaştırılır. Böylece kelimeler farklı olsa da aynı anlamdaki soru bulunur.
+  - Listede en çok 3 benzer insan cevabı gösterilir.
+  - Neredeyse aynı soru zaten cevaplanmışsa göndermeden önce "Bu soru daha önce soruldu" uyarısı çıkar.
+- **Otomatik özet:** Listenin altında, listedeki insan cevaplarını toplayan en çok 3 cümle yer alır. Her cümle hangi cevaptan geldiğini gösterir. Kaynağa bağlanamayan cümle atılır; kaynaklar soruyla ilgili değilse özet gösterilmez. Özet yeni bilgi üretmez, soruyu kendisi cevaplamaz.
+- **Yerel model:** Dil modeli kendi sunucumuzda çalışır (Ollama). Hiçbir metin dışarı gitmez, ücret yoktur. Model bir arayüzün arkasında olduğu için değiştirilebilir.
+- **Ölçerek seçtik:** Kendi hazırladığımız Türkçe veri setinde anlamsal arama, ilk sonucun doğru olma oranını tam metin aramasındaki %49'dan %98'e çıkardı. Kelime ve anlam aramasını birleştiren hibrit yöntem bizim verimizde daha kötü sonuç verdi, kullanmadık. Ayrıntı ve literatür: `docs/rapor/rag.md`.
+- **Dayanıklılık:** Dil modeli çalışmıyorsa arama tam metne düşer ve özet gösterilmez; sistemin geri kalanı etkilenmez.
+
 ---
 
 ## 5. Doğruluk: aynı anda gelen istekler
@@ -283,6 +293,7 @@ Bütün kararlar gerekçeleriyle `docs/memory/decisions.md` dosyasında (ADR: mi
 | Otomatik mesajlar kural tabanlı (ADR-012) | Dil modeli (LLM) | Brief gereği: cevaplar insandan gelir, sistem mesajları öngörülebilir olmalı |
 | Avatarlar S3 uyumlu depoda (ADR-034) | api'nin kendi diski | Diske yazmak birden fazla api kopyasında çalışmaz; depo api'yi durumsuz bırakır |
 | Önce sahte arka uç (ADR-002, 003) | Arka ucu beklemek | Ekip ilk günden paralel çalıştı; geçişte arayüz değişmez |
+| Anlamsal arama + kaynaklı özet, yerel model (ADR-039) | Tam metin araması; bulut dil modeli API'si; cevabı modele yazdırmak | Ölçümde açık fark; veri dışarı çıkmaz; insan cevabı vaadi korunur |
 | Tekrar güvenliği: anahtar ve sonuç işle aynı transaction'da (ADR-038) | Ayrı "işleniyor/bitti" kayıtları (Stripe tarzı) | Çökme anında yarım kalmış kayıt olmaz; eşzamanlı tekrarı veritabanı kilidi çözer |
 
 ---
@@ -327,4 +338,5 @@ Bütün kararlar gerekçeleriyle `docs/memory/decisions.md` dosyasında (ADR: mi
 | pino | Servis kayıtları (JSON) |
 | Vitest, Playwright | Birim, entegrasyon ve uçtan uca testler |
 | k6 | Yük testi |
+| Ollama, bge-m3, pgvector | Yerel dil modeli, anlamsal arama vektörleri ve Postgres içinde vektör araması (ADR-039) |
 | Docker, GitHub Actions | Yerel altyapı, sürekli entegrasyon |

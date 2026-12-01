@@ -1,12 +1,17 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { ROUTES, popularQuery, similarQuery } from "@lokale/contracts";
-import { findSimilarAnswers, listMyArchive, listPopular, type CoreContext } from "@lokale/core";
+import { ROUTES, popularQuery, similarQuery, summaryInput } from "@lokale/contracts";
+import { findSimilarAnswers, listMyArchive, listPopular, summarizeAnswers, type CoreContext, type RagProviders } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { createSessionReader } from "@/plugins/session";
-import { archivedAnswer } from "@/schemas/archive";
+import { answerSummary, archivedAnswer, similarAnswers } from "@/schemas/archive";
 
-export function registerArchiveRoutes(instance: FastifyInstance, core: CoreContext, auth: ReturnType<typeof createSessionReader>): void {
+export function registerArchiveRoutes(
+  instance: FastifyInstance,
+  core: CoreContext,
+  auth: ReturnType<typeof createSessionReader>,
+  rag: RagProviders = {},
+): void {
   const app = instance.withTypeProvider<ZodTypeProvider>();
   app.route({
     method: ROUTES.listMyArchive.method,
@@ -24,13 +29,27 @@ export function registerArchiveRoutes(instance: FastifyInstance, core: CoreConte
     method: ROUTES.findSimilarAnswers.method,
     url: ROUTES.findSimilarAnswers.path,
     schema: {
-      description: "Seçtiğin şehirde benzer sorulara verilmiş en fazla üç arşiv cevabı getirir.",
+      description: "Seçtiğin şehirde benzer sorulara verilmiş en fazla üç arşiv cevabı ve çok benzer bir soru daha önce cevaplandıysa onu getirir (anlamsal arama; model yoksa tam metin).",
       querystring: similarQuery,
-      response: { 200: z.array(archivedAnswer) },
+      response: { 200: similarAnswers },
     },
     async handler(request) {
       await auth.require(request);
-      return findSimilarAnswers(core, request.query);
+      return findSimilarAnswers(core, rag, request.query);
+    },
+  });
+  app.route({
+    method: ROUTES.summarizeAnswers.method,
+    url: ROUTES.summarizeAnswers.path,
+    schema: {
+      description: "Benzer cevaplar listesindeki insan cevaplarının otomatik özeti. Her cümle bir kaynağa dayanır. Model kapalıysa, çekindiyse ya da kaynak bulunamazsa 204.",
+      body: summaryInput,
+      response: { 200: answerSummary, 204: z.null().describe("Özet yok.") },
+    },
+    async handler(request, reply) {
+      await auth.require(request);
+      const summary = await summarizeAnswers(core, rag.generator, request.body);
+      return summary ? reply.code(200).send(summary) : reply.code(204).send(null);
     },
   });
   app.route({

@@ -1,8 +1,10 @@
-import { RepoError, type ArchivedAnswer, type Id, type LocalSummary, type PopularQuery, type SimilarQuery } from "@lokale/contracts";
+import { RepoError, type ArchivedAnswer, type Id, type LocalSummary, type PopularQuery, type SimilarAnswer, type SimilarAnswers, type SimilarQuery } from "@lokale/contracts";
 import { answers, questions, users, type Db } from "@lokale/db";
 import { DAY } from "@lokale/domain";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
+import { findSimilarMatches } from "./rag/similar";
+import type { RagProviders } from "./rag/providers";
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
 import { toAnswer, toUser } from "./mappers";
 import { withTx } from "./tx";
@@ -47,19 +49,25 @@ function toArchivedAnswer({ answer, local, median, ...entry }: DiscoveryRow): Ar
   return { ...entry, answer: toAnswer(answer), local: toLocalSummary(toUser(local), roundedMedian(median)) };
 }
 
-export async function findSimilarAnswers(ctx: CoreContext, query: SimilarQuery): Promise<ArchivedAnswer[]> {
+/**
+ * Soru yazılırken benzer cevaplar ve "bu soru daha önce soruldu" (ADR-039). Anlamsal arama (embedding varsa),
+ * yoksa ya da çalışmazsa tam metin. Sıra ve eşikler core/rag/similar.ts'te; burada kayıtlar doldurulur.
+ */
+export async function findSimilarAnswers(ctx: CoreContext, rag: RagProviders, query: SimilarQuery): Promise<SimilarAnswers> {
+  const matches = await findSimilarMatches(ctx, rag.embeddings, query);
+  const ids = [...new Set([...matches.list.map((m) => m.answerId), ...(matches.duplicate ? [matches.duplicate.answerId] : [])])];
+  if (!ids.length) return { items: [], duplicate: null };
   const { now, cfg } = await ctx.runtime.load();
-  const since = new Date(now - cfg.statsWindowDays * DAY);
-  // Match any normalized Turkish lexeme so paraphrases can share only part of the question.
-  const search = sql`to_tsquery('simple', (select string_agg(quote_literal(term), ' | ')
-    from unnest(tsvector_to_array(to_tsvector('turkish', ${query.text}))) as lexemes(term)))`;
-  const rank = sql`ts_rank(${questions.searchVector}, ${search})`;
-  const rows = await archivedAnswersInCity(ctx.db, since).where(and(
-    eq(answers.archived, true), eq(questions.city, query.city),
-    query.topic === undefined ? undefined : eq(questions.topic, query.topic),
-    sql`${questions.searchVector} @@ ${search}`,
-  )).orderBy(desc(rank), desc(answers.id)).limit(3);
-  return rows.map(toArchivedAnswer);
+  const rows = await archivedAnswersInCity(ctx.db, new Date(now - cfg.statsWindowDays * DAY)).where(inArray(answers.id, ids));
+  const byId = new Map(rows.map((r) => [r.answer.id, toArchivedAnswer(r)]));
+  const hydrate = (m: { answerId: string; similarity: number | null }): SimilarAnswer | null => {
+    const a = byId.get(m.answerId);
+    return a ? { ...a, similarity: m.similarity } : null;
+  };
+  return {
+    items: matches.list.map(hydrate).filter((x): x is SimilarAnswer => x !== null),
+    duplicate: matches.duplicate ? hydrate(matches.duplicate) : null,
+  };
 }
 
 function decodePopularCursor(cursor: string) {

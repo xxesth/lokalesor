@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type Notification, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse } from "@lokale/contracts";
+import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type Notification, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse, type SimilarAnswers } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
 import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
 import { eq, inArray } from "drizzle-orm";
@@ -415,13 +415,16 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
 
       const response = await app.inject({ url: similarPath, headers });
       expect(response.statusCode).toBe(200);
-      const matches = response.json<ArchivedAnswer[]>();
+      // RAG sağlayıcısı yok → tam metin araması (ADR-039'daki yedek yol); yinelenen uyarısı verilmez
+      const { items: matches, duplicate } = response.json<SimilarAnswers>();
+      expect(duplicate).toBeNull();
       expect(matches).toHaveLength(3);
+      expect(matches.every(({ similarity }) => similarity === null)).toBe(true);
       expect(matches.every(({ questionId, topic, answer }) => questionIds.slice(0, 9).includes(questionId)
         && questionId !== questionIds[3] && topic === "local_food" && answer.archived)).toBe(true);
       const empty = await app.inject({ url: `/api/questions/similar?city=${city}&text=%21`, headers });
       expect(empty.statusCode).toBe(200);
-      expect(empty.json()).toEqual([]);
+      expect(empty.json()).toEqual({ items: [], duplicate: null });
     } finally {
       await db.delete(questions).where(inArray(questions.id, questionIds));
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
@@ -815,6 +818,42 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       const ids = (await created()).map(({ id }) => id);
       if (ids.length) await db.delete(questions).where(inArray(questions.id, ids));
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
+    }
+  });
+
+  it("özet ucu: listedeki arşiv cevaplarının kaynaklı özeti; model yoksa ya da çekinirse 204 (ADR-039)", async () => {
+    const generator = { model: "fake-llm", generate: async () => JSON.stringify({ cumleler: [{ metin: "İskelenin yanındaki çarşıya bak", kaynaklar: [1] }] }) };
+    const ragApp = buildServer({ logger: false, auth: { db, baseURL, secret, demo: true, production: false }, rag: { generator } });
+    const plainApp = buildServer({ logger: false, auth: { db, baseURL, secret, demo: true, production: false } });
+    const questionId = newId();
+    const answerId = newId();
+    await db.insert(questions).values({ id: questionId, touristId: "efe", city: "istanbul", district: "kadikoy", text: "Kadıköy'de balık nerede yenir?", topic: "local_food", budget: "low", status: "answered" });
+    await db.insert(answers).values({ id: answerId, questionId, localId: "mert", text: "İskelenin yanındaki çarşıya bak.", archived: true });
+    try {
+      const signIn = async (a: typeof app) => {
+        const r = await a.inject({ method: "POST", url: "/api/auth/demo/sign-in", payload: { userId: "efe" } });
+        const token = r.cookies.find(({ name }) => name.endsWith(".session_token"))!;
+        return { cookie: `${token.name}=${encodeURIComponent(token.value)}`, origin: baseURL };
+      };
+      const payload = { question: "Kadıköy'de akşam balık yemek istiyorum", answerIds: [answerId] };
+      const anonymous = await ragApp.inject({ method: "POST", url: "/api/answers/summary", payload });
+      expect(anonymous.statusCode).toBe(401);
+
+      const ok = await ragApp.inject({ method: "POST", url: "/api/answers/summary", headers: await signIn(ragApp), payload });
+      expect(ok.statusCode).toBe(200);
+      expect(ok.json()).toEqual({
+        text: "İskelenin yanındaki çarşıya bak. [1]",
+        sentences: [{ text: "İskelenin yanındaki çarşıya bak", sources: [answerId] }],
+        sources: [answerId],
+        model: "fake-llm",
+      });
+
+      const none = await plainApp.inject({ method: "POST", url: "/api/answers/summary", headers: await signIn(plainApp), payload });
+      expect(none.statusCode).toBe(204);
+    } finally {
+      await db.delete(questions).where(eq(questions.id, questionId));
+      await ragApp.close();
+      await plainApp.close();
     }
   });
 });

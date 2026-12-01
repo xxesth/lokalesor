@@ -3,7 +3,8 @@
 # (o zaman .env'deki DATABASE_URL / REDIS_URL / S3_ENDPOINT / AVATAR_PUBLIC_BASE_URL portlarını da değiştir)
 services:
   postgres:
-    image: postgres:17-alpine
+    # pgvector eklentili Postgres 17: anlamsal arama için (ADR-039)
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: lokale
       POSTGRES_PASSWORD: lokale
@@ -65,7 +66,38 @@ services:
         aws --endpoint-url http://s3:8333 s3 mb s3://lokale-avatars
     restart: "no"
 
+  # Yerel LLM ve embedding modelleri (ADR-039). İsteğe bağlı: docker compose --profile ai up -d
+  # İlk açılışta modeller ollama-init ile indirilir (~4 GB). Ollama yoksa arama tam metne düşer, özet gösterilmez.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  ollama-init:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+      SUMMARY_MODEL: ${SUMMARY_MODEL:-qwen2.5:3b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - ollama pull "$$EMBEDDING_MODEL" && ollama pull "$$SUMMARY_MODEL"
+    restart: "no"
+
 volumes:
   pgdata:
   redisdata:
   s3data:
+  ollamadata:

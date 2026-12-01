@@ -28,6 +28,8 @@ cp .env.example .env
 docker compose up -d                  # Postgres + Redis + S3 deposu (SeaweedFS, :8333) (+ test veritabanı lokale_test)
 pnpm --filter @lokale/db migrate      # tabloları oluşturur
 ```
+- **Anlamsal arama ve özet (isteğe bağlı, ADR-039):** `docker compose --profile ai up -d` Ollama'yı açar ve modelleri indirir (ilk seferde ~6 GB; `qwen2.5:7b` için ayrıca `docker compose exec ollama ollama pull qwen2.5:7b`). `.env`'e `OLLAMA_URL=http://localhost:11434` ekle. Yoksa arama tam metin çalışır, özet gösterilmez.
+- **Postgres imajı değişti** (`pgvector/pgvector:pg17`): eski konteynerin varsa `docker compose up -d` yeni imajı çeker, veri korunur. Sonra `pnpm --filter @lokale/db migrate`.
 - Makinende 5432, 6379 ya da 8333 doluysa: `POSTGRES_PORT=55432 REDIS_PORT=56379 S3_PORT=58333 docker compose up -d`. Sonra `.env` içindeki `DATABASE_URL`, `TEST_DATABASE_URL`, `REDIS_URL`, `S3_ENDPOINT` ve `AVATAR_PUBLIC_BASE_URL` portlarını da değiştir.
 - `@lokale/core` testleri `TEST_DATABASE_URL`'deki veritabanını her çalıştırmada sıfırlar. Postgres açık değilse bu testler atlanır, yani docker'sız da `pnpm test` çalışır.
 - Şemayı değiştirdiysen: `pnpm --filter @lokale/db generate` (yeni migration) → `migrate`.

@@ -11,3 +11,4 @@ export * from "./stats";
 export * from "./similarity";
 export * from "./answer-templates";
 export { DEMO_PEOPLE } from "./demo-people";
+export * from "./summary";

@@ -226,3 +226,15 @@ Sorun: Çift tıklama ya da ağ hatası sonrası tekrar deneme, `POST /api/quest
 - Kapsam: soru sor, cevapla, havuzdan cevapla, değerlendir, cevabı düzenle, "Bilmiyorum", şikâyet, ayarlar. Engelle/engeli kaldır, okundu işaretle, oturum ve avatar silme zaten doğası gereği tekrar güvenli. Avatar yükleme kapsam dışı (son yükleme kazanır).
 - Anahtarlar 24 saat saklanır, worker saatte bir siler.
 Gerekçe: Stripe'ın yaygın deseni; ama ayrı "işleniyor/bitti" durumları yerine tek transaction kullandığımız için çökme anında tutarsızlık kalmaz.
+
+## ADR-039 — RAG: anlamsal arama + kaynaklı özet, yerel model (Ollama)
+Kabul · 2026-12-01 · Brief'ten sapma: BM ve EM'ye bildirilmeli
+Hocanın beklentisi (RAG/LLM) ile ürün vaadi ("cevaplar insandan gelir") birlikte korunur:
+- **Getirme (retrieval):** Turist soru yazarken arşivdeki insan cevapları anlamsal olarak aranır. İki kullanım: (1) "Benzer cevaplar" listesi, (2) göndermeden önce "Bu soru daha önce soruldu" uyarısı (lokallere giden yükü azaltır).
+- **Özet (generation):** Listenin altında, SADECE listelenen insan cevaplarına dayanan en çok 3 cümlelik özet. Her cümle hangi cevaba dayandığını gösterir; kaynaksız cümle atılır; ilgisiz kaynakta model çekinir ve özet gösterilmez. "Otomatik özet" diye, insan cevabından ayrı biçimde gösterilir (kural 10). Yeni bilgi üretmez, cevap yazmaz: brief'teki "cevaplar yapay zekâ ile üretilmez" vaadi bozulmaz ama genişletilir; bu yüzden BM/EM onayı gerekir.
+- **Yerel model (Ollama, docker-compose `ai` profili):** kullanıcı metni dışarı çıkmaz, API anahtarı ve ücret yok. Embedding `bge-m3`, özet modeli benchmark'la seçilir (`docs/rapor/rag.md`). Sağlayıcılar arayüz arkasında (`core/rag/providers.ts`): model ya da servis değişince arama ve özet kodu değişmez.
+- **Benchmark ile seçim** (`bench/rag`, kendi hazırladığımız etiketli Türkçe veri): vektör araması (bge-m3) tam metne göre Hit@1 %48,9 → %97,9. Hibrit (RRF) saf vektörden kötü çıktı, kullanılmadı. Liste için soru+cevap vektörü (eşik 0,60), yinelenen uyarısı için soru vektörü (eşik 0,80; kesinlik %96) daha iyi: her arşiv kaydı için iki vektör tutulur, sorgu bir kez vektöre çevrilir.
+- **Dayanıklılık:** Ollama yoksa ya da yanıt vermezse arama tam metne düşer (ADR-037 ile aynı ilke), özet gösterilmez. İndeksleme worker döngüsünde; istek yolunda sadece sorgunun vektörü hesaplanır.
+- **Veritabanı:** pgvector (Postgres imajı `pgvector/pgvector:pg17`). Vektör kolonu boyutsuz, model adı satırda; her model için boyutlu ifade index'i (HNSW). Model değiştirmek veri kaybettirmez.
+- **Özet çıktısı JSON şemasıyla istenir:** küçük modeller serbest metinde kaynak numarasını yanlış yere koyuyor ve "ilgili mi" gibi evet/hayır alanı çıktıyı tek yöne çekiyordu (denendi). Denetim domain'de (`domain/summary.ts`).
+Gerekçe ve literatür: `docs/rapor/rag.md`.

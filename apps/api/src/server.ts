@@ -7,7 +7,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
-import { attachCore, type AvatarStorage, type CoreOptions } from "@lokale/core";
+import { attachCore, type AvatarStorage, type CoreOptions, type RagProviders } from "@lokale/core";
 import Fastify, { LogController } from "fastify";
 import { z } from "zod";
 import type { AuthOptions } from "@/auth";
@@ -27,12 +27,14 @@ import { registerReportRoutes } from "@/routes/reports";
 import { registerSessionRoutes } from "@/routes/session";
 import { registerSettingsRoutes } from "@/routes/settings";
 
-export function buildServer({ logger = true, auth, core, realtimeTokenSecret, avatarStorage }: {
+export function buildServer({ logger = true, auth, core, realtimeTokenSecret, avatarStorage, rag }: {
   logger?: boolean;
   auth?: AuthOptions;
   core?: CoreOptions;
   realtimeTokenSecret?: string;
   avatarStorage?: AvatarStorage;
+  /** anlamsal arama ve özet (ADR-039); yoksa arama tam metin, özet kapalı */
+  rag?: RagProviders;
 } = {}) {
   if (realtimeTokenSecret && realtimeTokenSecret.length < 32) {
     throw new Error("REALTIME_TOKEN_SECRET must be at least 32 characters.");
@@ -67,7 +69,7 @@ export function buildServer({ logger = true, auth, core, realtimeTokenSecret, av
       registerSettingsRoutes(instance, attached.ctx, sessionReader);
       registerAvatarRoutes(instance, attached.ctx, sessionReader, avatarStorage);
       registerAnswerRoutes(instance, attached.ctx, sessionReader);
-      registerArchiveRoutes(instance, attached.ctx, sessionReader);
+      registerArchiveRoutes(instance, attached.ctx, sessionReader, rag);
       registerAssignmentRoutes(instance, attached.ctx, sessionReader);
       registerPoolRoutes(instance, attached.ctx, sessionReader);
       registerBlockRoutes(instance, attached.ctx, sessionReader);

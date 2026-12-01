@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:17-alpine
+        image: pgvector/pgvector:pg17 # anlamsal arama için pgvector (ADR-039)
         env:
           POSTGRES_USER: lokale
           POSTGRES_PASSWORD: lokale

@@ -10,6 +10,9 @@ export interface WorkerEnv {
   concurrency: number;
   /** yedek tarama aralığı: Redis yokken yeniden atamadaki en büyük gecikme */
   sweepIntervalMs: number;
+  /** anlamsal arama indeksi (ADR-039); OLLAMA_URL yoksa kapalı */
+  ollamaUrl: string | undefined;
+  embeddingModel: string;
 }
 
 function positiveInt(raw: string | undefined, fallback: number, name: string): number {
@@ -29,5 +32,7 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
     production: env.NODE_ENV === "production",
     concurrency: positiveInt(env.WORKER_CONCURRENCY, 10, "WORKER_CONCURRENCY"),
     sweepIntervalMs: positiveInt(env.SWEEP_INTERVAL_MS, 15_000, "SWEEP_INTERVAL_MS"),
+    ollamaUrl: env.OLLAMA_URL?.trim() || undefined,
+    embeddingModel: env.EMBEDDING_MODEL?.trim() || "bge-m3",
   };
 }

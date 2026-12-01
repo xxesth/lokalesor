@@ -212,6 +212,33 @@ export interface ArchivedAnswer {
   usefulCount: number;
 }
 
+/** Benzer cevaplar listesindeki kayıt (ADR-039). */
+export interface SimilarAnswer extends ArchivedAnswer {
+  /** anlamsal benzerlik 0-1; arama tam metne düştüyse null */
+  similarity: number | null;
+}
+
+export interface SimilarAnswers {
+  /** soru yazılırken gösterilen benzer cevaplar (en çok 3) */
+  items: SimilarAnswer[];
+  /** çok benzer bir soru daha önce cevaplanmışsa o kayıt: "Bu soru daha önce soruldu" uyarısı */
+  duplicate: SimilarAnswer | null;
+}
+
+/**
+ * Benzer cevapların otomatik özeti (ADR-039). Yeni bilgi içermez: her cümle listelenen insan cevaplarından birine
+ * dayanır. Arayüz "Otomatik özet" diye, insan cevaplarından ayrı biçimde gösterir; kaynak cevaplara bağlantı verir.
+ */
+export interface AnswerSummary {
+  /** gösterim metni, cümle sonlarında [n] (n: istekteki answerIds sırası, 1'den) */
+  text: string;
+  sentences: { text: string; sources: Id[] }[];
+  /** özetin dayandığı cevapların id'leri */
+  sources: Id[];
+  /** özeti üreten model (ör. "qwen2.5:7b"), şeffaflık için */
+  model: string;
+}
+
 export interface Session {
   user: User;
   currentCity: CityId;

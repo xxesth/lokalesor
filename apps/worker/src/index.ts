@@ -3,7 +3,7 @@
 // - BullMQ süre işi (Redis varsa): atama tam süresi dolduğunda işlenir.
 // - Yedek tarama (her zaman): Redis yoksa ya da düştüyse en geç SWEEP_INTERVAL_MS sonra işlenir.
 // Birden fazla kopya çalışabilir: core satırları SKIP LOCKED ile kilitler.
-import { QUEUES, createCore, createRedis, purgeIdempotencyKeys, sweepExpired } from "@lokale/core";
+import { QUEUES, createCore, createRedis, indexArchive, ollamaEmbeddings, purgeIdempotencyKeys, sweepExpired } from "@lokale/core";
 import { Worker } from "bullmq";
 import { pino } from "pino";
 import { readEnv } from "./env";
@@ -32,6 +32,12 @@ const core = createCore({
 const sweep = startSweepLoop(() => sweepExpired(core.ctx), { intervalMs: env.sweepIntervalMs, log, label: "yedek tarama" });
 // 24 saatten eski tekrar güvenliği anahtarlarını sil (ADR-038). Birden fazla kopyada çalışması zararsız.
 const purge = startSweepLoop(() => purgeIdempotencyKeys(core.ctx), { intervalMs: 60 * 60_000, log, label: "anahtar temizliği" });
+// Arşive eklenen ya da metni değişen cevapları vektöre çevir (ADR-039). İstek yolunda model beklenmez; Ollama
+// kapalıysa tur hata verir, loglanır ve bir sonraki turda tekrar denenir. Birden fazla kopyada çalışması zararsız.
+const embedder = env.ollamaUrl ? ollamaEmbeddings({ baseUrl: env.ollamaUrl, model: env.embeddingModel, timeoutMs: 60_000 }) : null;
+const indexing = embedder
+  ? startSweepLoop(() => indexArchive(core.ctx, embedder), { intervalMs: 10_000, log, label: "anlamsal indeks" })
+  : null;
 
 // BullMQ worker'ı bloklayan komut kullanır: kendi bağlantısını alır. Redis düşerse kendisi yeniden bağlanır.
 const deadlineWorker = env.redisUrl
@@ -64,7 +70,7 @@ async function shutdown(signal: string) {
   }, 10_000);
   force.unref();
   try {
-    await Promise.all([sweep.stop(), purge.stop(), deadlineWorker?.close()]);
+    await Promise.all([sweep.stop(), purge.stop(), indexing?.stop(), deadlineWorker?.close()]);
     await core.close();
     process.exit(0);
   } catch (err) {

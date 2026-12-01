@@ -105,12 +105,16 @@ Bağımlılıklar:
   - core: anahtarı kaydetme ve işi aynı transaction'da yapar: ya ikisi de olur ya hiçbiri. Aynı anda gelen iki tekrar → biri işler, diğeri bekler ya da 409.
   - api: bütün POST/PATCH/DELETE uçlarında tek eklenti (plugin). web http adapter'ı anahtarı üretir ve tekrar denemede aynısını yollar.
   - Test: aynı anahtarla iki istek → tek soru, aynı cevap; farklı gövde → 422; eşzamanlı iki istek → tek işlem.
-- [ ] **RAG / LLM** (2026-12-01 açıldı, sonra): hocanın beklentisi. Ürün vaadi ("cevaplar insandan gelir", brief) korunur: **sadece getirme (retrieval)**, cevap üretme yok.
-  - Arşivdeki insan cevaplarında anlamsal arama: embedding + pgvector (Postgres içinde, ayrı servis yok). Kullanım: soru sormadan önce "bu soruya daha önce verilmiş cevaplar" ve benzer soru tespiti (lokallere giden yükü azaltır).
-  - Embedding modeli: kişisel veri dışarı çıkmasın diye tercihen yerel çok dilli model (worker'da, cevap arşive eklenince hesaplanır).
-  - Benchmark (hoca literatür + benchmark istedi): etiketli Türkçe soru çiftleri üzerinde bugünkü tam metin araması ile embedding aramasını precision@3 / recall / gecikme ile karşılaştır. Literatür özeti rapora.
-  - Üretim (LLM'in cevap yazması) ürün kararı, brief'i değiştirir: BM/EM onayı olmadan yapılmaz.
-- [ ] Eşleştirme sorgusunu lokal sayısından bağımsız yapmak (yük testi darboğazı): medyan `local_stats`'tan, günlük sayaç `users`'ta, SQL ön eleme. `local_stats` Fatih'te, ondan sonra
+- [~] **RAG / LLM** (ADR-039, `docs/rapor/rag.md`): anlamsal arama (bge-m3 + pgvector, iki indeks), "bu soru daha önce soruldu" uyarısı, kaynaklı otomatik özet (yerel Ollama), benchmark (`bench/rag`). Arka uç, mock, testler bitti (2026-12-01).
+  - [~] Özet benchmark'ı (4 yerel model) → sonuca göre `SUMMARY_MODEL` varsayılanı ve `rag.md` 4.2
+  - [ ] Elle puanlama: 30 özet (`bench/rag/results/summary-manual-*.csv`), ekip doldurur; hakemle uyum `rag.md`'ye
+  - [ ] Veri seti etiketlerini ekipten biri gözden geçirsin (`bench/rag/queries.json`)
+  - [ ] BM ve EM'ye haber: özet, brief'teki "LLM yok" maddesinden sapma (ADR-039)
+- [ ] **Eşleştirme sorgusunu lokal sayısından bağımsız yapmak** (yük testi darboğazı, `docs/rapor/yuk-testi.md`). Bugün her soruda şehirdeki bütün lokaller okunuyor, her biri için medyan süre ve günlük atama sayısı alt sorguyla yeniden hesaplanıyor (1000 lokalde: 1-2 api kopyasında api CPU'su, 4 kopyada Postgres doyuyor).
+  - Günlük sayaç `users` satırında (`assigned_today`, `assigned_day`): kilit altında artırılır, `lockFirstAvailable`'daki sayım da buradan okunur. Migration + kapasite yarışı testi yeşil kalmalı.
+  - SQL ön eleme: kapasitesi kalmayanlar, engelliler ve denenmiş lokaller sorguda elenir; sadece eşleştirmenin kullandığı kolonlar okunur. Sıralama `domain.rankCandidates`'te kalır (kural tek yerde).
+  - Medyan süre `local_stats` materialized view'dan (worker 5 dk'da bir `REFRESH ... CONCURRENTLY`, tek kopyada `pg_try_advisory_lock`). `local_stats` Fatih'in listesinde; gecikirse Mali yazar.
+  - Bitince: yük testini aynı ayarlarla tekrar koş, önce/sonra sayılarını `yuk-testi.md` ve SDD 8. bölüme yaz.
 - [x] `Caddyfile` (production) (2026-12-01)
 - [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
 - [x] Code review ve merge: Fatih'in `feat/backend` dalı (2026-12-01)
@@ -143,6 +147,7 @@ Bağımlılıklar:
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
 - [x] PostgreSQL'in Türkçe sözlüğüyle arşivde tam metin araması.
 - [x] ADR-033/034: `updateAnswer`, ad ve renk güncelleme, `POST`/`DELETE /api/me/avatar`. Metin düzenleme için `edited_at` geçişi Mali'de.
+- [ ] `http-repository.ts`: `findSimilarAnswers` yeni şekli (`SimilarAnswers`), `summarizeAnswers` (`POST /api/answers/summary`, 204 → `null`) (ADR-039)
 - [ ] `http-repository.ts`: yazma isteklerinde `Idempotency-Key` (her yeni işlemde `crypto.randomUUID()`, ağ hatası sonrası otomatik tekrar denemede AYNI anahtar; ADR-038)
 - [ ] `http-repository.ts` → `subscribe`: `createRealtimeClient({ fetchToken: () => POST ROUTES.realtimeToken })` (`event-source.ts` hazır); oturum kapanınca `close()`
 - [x] ADR-037 uyumu: api production'da Redis'siz de açılır; `attachCore` ile `createCore` tek uygulamada (merge, 2026-12-01)
@@ -150,6 +155,7 @@ Bağımlılıklar:
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)
 
 ### Ökkeş — ön yüzü tamamlama
+- [ ] **Benzer cevaplar + özet + yinelenen uyarısı** (ADR-039; sözleşme ve mock hazır): `findSimilarAnswers` artık `{ items, duplicate }` dönüyor (`ask-form.tsx` şimdilik sadece `items`'ı kullanıyor). (1) Liste: tıklanabilir eski sorular. (2) Altında "Otomatik özet": `summarizeAnswers({ question, answerIds })` ayrı istek, yüklenirken iskelet, `null` ise hiç gösterme; her cümlenin kaynağına bağlantı (`sentences[].sources`); `AutoMessage` biçimi, robot ikonu yok (kural 10), insan cevabından ayrı. (3) `duplicate` varsa göndermeden önce "Bu soru daha önce soruldu" + o cevaba bağlantı, yine de gönderebilsin. Mock özeti her cevabın ilk cümlesi.
 - [x] Faz 1'de kalan 🟡 ekranlar: landing, benzer cevaplar (Faz 1'de yapıldı)
 - [x] Ayarlar: günlük limit (1-5), semt, konular, engellenenler (`listBlocked`, `unblockUser`). Rol/şehir üst menüdeki anahtar ve seçicide.
 - [~] Lokalin arşivi: listele ve arşivden kaldır/ekle var, profilden erişilebilir. Kalan: cevap metnini düzenleme ekranı (`updateAnswer`, mock hazır) ve soru detayında "düzenlendi" işareti (`answer.editedAt`)

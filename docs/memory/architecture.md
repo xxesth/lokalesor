@@ -116,6 +116,16 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 
 **İleride (raporda anlatılacak):** okuma replikası, şehre göre sharding (sorular şehir dışına çıkmadığı için doğal bölme anahtarı şehir), realtime servisini Rust'a taşıma seçeneği.
 
+## Anlamsal arama ve özet (ADR-039)
+```
+soru yazılıyor ─► api: sorgu vektörü (Ollama, bge-m3) ─► pgvector: liste (soru+cevap, ≥0,60) + yinelenen (soru, ≥0,80)
+                                                         └─ Ollama yoksa: tam metin, yinelenen uyarısı yok
+liste gösterildi ─► api: POST /api/answers/summary ─► Ollama (JSON şeması) ─► domain.parseSummary ─► 200 ya da 204
+arşive eklendi / metin değişti ─► worker (10 sn) ─► indexArchive ─► answer_embeddings
+```
+- Özet ayrı istek: liste beklemez; model yavaşsa ya da çekinirse özet gösterilmez.
+- Sonuçlar ve gerekçe: `docs/rapor/rag.md`.
+
 ## Parametreler (`packages/domain/src/config.ts`)
 | Ad | Varsayılan | Demo | Not |
 |---|---|---|---|

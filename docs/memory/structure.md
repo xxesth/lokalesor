@@ -15,6 +15,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docker/postgres-init.sql     # ilk açılışta lokale_test veritabanını oluşturur
 ├─ docker/seaweedfs-s3.json     # S3 kimlikleri: api yazar, anonim sadece lokale-avatars'ı okur (ADR-034)
 ├─ Caddyfile                    # production proxy: /events → realtime, /api/* → api, diğerleri → web (ADR-021)
+├─ bench/                       # @lokale/bench — RAG benchmark: rag/corpus.json, rag/queries.json (etiketli Türkçe), src/retrieval.ts, src/summary.ts, rag/results/
 ├─ load/                        # yük testi: ask.js (k6), seed.sql (1000 lokal), check.sql (tutarlılık kontrolleri)
 ├─ .github/workflows/ci.yml     # her PR'da lint, typecheck, test (Postgres + Redis servisli) ve Playwright e2e
 ├─ claude-design-prompts.md
@@ -64,7 +65,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `messages.ts` | Otomatik mesaj ve bildirim metinleri |
 | `answer-templates.ts` | Lokal için hazır cevap şablonları |
 | `stats.ts` | `computeLocalStats()`: medyan süre, yanıt oranı, Local Score; `formatEta()` |
-| `similarity.ts` | Benzer soru bulma (mock için kelime eşleşmesi) |
+| `similarity.ts` | Benzer soru bulma (mock için kelime eşleşmesi, `scoreSimilar`) |
+| `summary.ts` | Otomatik özet: komut metni, JSON şeması, çıktı denetimi (`parseSummary`; kaynaksız cümle atılır) (ADR-039) |
 | `*.test.ts` | Her dosyanın yanında birim testi |
 
 ## `packages/db/src/`
@@ -104,6 +106,12 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `infra/queue.ts` | `QUEUES`, `createDeadlineQueue`, `scheduleDeadlines` (jobId = assignmentId) |
 | `tx.ts` | `withTx(ctx, fn)`: transaction + commit sonrası yayın ve kuyruk (ADR-029); iç içe çağrıda dıştakine katılır (ADR-038) |
 | `idempotency.ts` | `idempotent(ctx, req, run)`: anahtar + sonuç işle aynı transaction'da; `purgeIdempotencyKeys` (ADR-038) |
+| `rag/providers.ts` | `EmbeddingProvider`, `TextGenerator`, `RagProviders` arayüzleri (ADR-039) |
+| `rag/ollama.ts` | Ollama uygulamaları (`/api/embed`, `/api/chat` + JSON şeması), zaman aşımlı |
+| `rag/indexing.ts` | `indexArchive`: arşivi iki vektörle indeksler (soru; soru+cevap), metin değişince yeniler |
+| `rag/search.ts` | `fulltextSearch`, `vectorSearch`, `searchArchive` (fulltext / vector / hybrid-RRF; benchmark için) |
+| `rag/similar.ts` | `findSimilarMatches`: liste + yinelenen; model yoksa tam metne düşer |
+| `rag/summarize.ts` | `summarizeAnswers`: sadece arşivdeki kaynaklardan, denetlenmiş özet |
 | `context.ts` | `CoreContext`, `EffectSink`, `RuntimeSource`, `Logger` arayüzleri |
 | `create-core.ts` | `createCore(env)`: servis başlangıcında bağlamı kurar, `close()`. `redisUrl` isteğe bağlı; yan etkiler zaman aşımı + devre kesiciyle (ADR-037) |
 | `runtime.ts` | "şimdi" + config; dev ofseti ve `T` (Redis `lokale:runtime`); `fixedRuntime` (test) |

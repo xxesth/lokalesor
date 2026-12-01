@@ -3,6 +3,7 @@
 import type {
   Answer,
   AnswerPatch,
+  AnswerSummary,
   ArchivedAnswer,
   AskQuestionInput,
   BlockedUser,
@@ -25,7 +26,9 @@ import type {
   Role,
   Session,
   SettingsPatch,
+  SimilarAnswers,
   SimilarQuery,
+  SummaryInput,
   SubmitAnswerInput,
   User,
 } from "@lokale/contracts";
@@ -34,7 +37,10 @@ export type Unsubscribe = () => void;
 
 export interface Repository {
   // Turist
-  findSimilarAnswers(q: SimilarQuery): Promise<ArchivedAnswer[]>;
+  /** soru yazılırken: benzer cevaplar + "bu soru daha önce soruldu" (ADR-039) */
+  findSimilarAnswers(q: SimilarQuery): Promise<SimilarAnswers>;
+  /** listedeki cevapların otomatik özeti; yavaş olabilir (yerel model), yoksa null */
+  summarizeAnswers(input: SummaryInput): Promise<AnswerSummary | null>;
   listPopular(q: PopularQuery): Promise<{ items: ArchivedAnswer[]; nextCursor: string | null }>;
   /** AskBox avatarları: bugün kapasitesi olan lokaller */
   listAvailableLocals(city: CityId): Promise<LocalSummary[]>;

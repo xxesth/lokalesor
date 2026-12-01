@@ -72,6 +72,14 @@ export const similarQuery = z.object({
 });
 export type SimilarQuery = z.infer<typeof similarQuery>;
 
+/** POST /api/answers/summary: benzer cevaplar listesindeki cevapların özeti (ADR-039). */
+export const summaryInput = z.object({
+  question: z.string().trim().min(10).max(500),
+  /** listede gösterilen arşiv cevaplarının id'leri, gösterim sırasıyla */
+  answerIds: z.array(id).min(1).max(5),
+});
+export type SummaryInput = z.infer<typeof summaryInput>;
+
 export const popularQuery = z.object({
   city,
   topic: z.enum(TOPICS).optional(),
@@ -118,6 +126,8 @@ export type RealtimeTokenResponse = z.infer<typeof realtimeTokenResponse>;
 
 export const ROUTES = {
   findSimilarAnswers: { method: "GET", path: "/api/questions/similar" },
+  /** özet yoksa (model kapalı ya da çekindi) 204 */
+  summarizeAnswers: { method: "POST", path: "/api/answers/summary" },
   listPopular: { method: "GET", path: "/api/archive/popular" },
   listAvailableLocals: { method: "GET", path: "/api/locals/available" },
   askQuestion: { method: "POST", path: "/api/questions" },

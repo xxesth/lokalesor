@@ -36,7 +36,7 @@ function useSimilarAnswers(text: string) {
     queryKey: qk.similar(currentCity, q),
     queryFn: () => getRepository().findSimilarAnswers({ city: currentCity, text: q }),
     enabled: q.length >= 12,
-  }).data;
+  }).data?.items;
 }
 
 /** Göndermeden önce arşivde benzer, lokal onaylı cevaplar (brief #12). */

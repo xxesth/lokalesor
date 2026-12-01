@@ -28,6 +28,15 @@ import {
 } from "drizzle-orm/pg-core";
 
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+/**
+ * pgvector, boyut sabitlenmeden: farklı boyutlu modeller (ör. bge-m3 1024, granite 768) aynı tabloda durur.
+ * Her model için ayrı, boyutlu ifade index'i migration'da açılır (ADR-039).
+ */
+const vector = customType<{ data: number[]; driverData: string }>({
+  dataType: () => "vector",
+  toDriver: (v) => `[${v.join(",")}]`,
+  fromDriver: (v) => JSON.parse(v) as number[],
+});
 const ts = (name?: string) =>
   name ? timestamp(name, { withTimezone: true, mode: "date" }) : timestamp({ withTimezone: true, mode: "date" });
 
@@ -226,4 +235,21 @@ export const idempotencyKeys = pgTable(
     createdAt: ts().notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] }), index("idempotency_keys_created_idx").on(t.createdAt)],
+);
+
+/**
+ * Anlamsal arama için arşivdeki soruların vektörleri (ADR-039). Cevap başına model başına bir satır.
+ * worker arşive eklenen ya da metni değişen cevapları indeksler; arama sadece güncel modelin satırlarını kullanır.
+ */
+export const answerEmbeddings = pgTable(
+  "answer_embeddings",
+  {
+    answerId: text().notNull().references(() => answers.id, { onDelete: "cascade" }),
+    model: text().notNull(),
+    /** vektöre çevrilen metnin özeti: metin değişince yeniden hesaplanır */
+    contentHash: text().notNull(),
+    embedding: vector().notNull(),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.answerId, t.model] })],
 );

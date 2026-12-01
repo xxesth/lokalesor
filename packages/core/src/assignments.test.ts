@@ -1,6 +1,6 @@
 import { RepoError } from "@lokale/contracts";
-import { assignments, blocks, notifications, questions, systemMessages } from "@lokale/db";
-import { DEMO_CONFIG } from "@lokale/domain";
+import { assignments, blocks, localStats, notifications, questions, systemMessages } from "@lokale/db";
+import { DAY, DEMO_CONFIG, MINUTE } from "@lokale/domain";
 import { asc, eq, sql } from "drizzle-orm";
 import { jwtVerify } from "jose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -43,6 +43,38 @@ describe.skipIf(!ok)("assignments (gerçek Postgres)", () => {
   }
   const assignmentsOf = (qid: string) =>
     t.handle.db.select().from(assignments).where(eq(assignments.questionId, qid)).orderBy(asc(assignments.attempt));
+
+  it("refreshes local stats concurrently using only decided assignments from the last 30 days", async () => {
+    const { id } = await ask();
+    const { rows: [clock] } = await t.handle.db.execute<{ now: Date }>(sql`select statement_timestamp() as now`);
+    const now = new Date(clock!.now).getTime();
+    const history = [
+      { daysAgo: 29, status: "answered", minutes: 2 },
+      { daysAgo: 1, status: "answered", minutes: 5 },
+      { daysAgo: 3, status: "answered", minutes: 6 },
+      { daysAgo: 4, status: "answered", minutes: 25 * 60 },
+      { daysAgo: 2, status: "declined", minutes: 1 },
+      { daysAgo: 31, status: "answered", minutes: 100 },
+      { daysAgo: -1, status: "answered", minutes: 100 },
+    ] as const;
+    await t.handle.db.insert(assignments).values(history.map(({ daysAgo, status, minutes }, i) => {
+      const assignedAt = now - daysAgo * DAY;
+      return {
+        id: newId(), questionId: id, localId: "mert", attempt: i + 2, status,
+        assignedAt: new Date(assignedAt), deadline: new Date(assignedAt + T),
+        resolvedAt: new Date(assignedAt + minutes * MINUTE),
+      };
+    }));
+    // The existing pending assignment is inside the window and must not count toward the rate.
+    await t.handle.db.update(assignments).set({ assignedAt: new Date(now - MINUTE), deadline: new Date(now + T) })
+      .where(eq(assignments.status, "pending"));
+
+    await t.handle.db.refreshMaterializedView(localStats).concurrently();
+    const [mert] = await t.handle.db.select().from(localStats).where(eq(localStats.localId, "mert"));
+    const [nevin] = await t.handle.db.select().from(localStats).where(eq(localStats.localId, "nevin"));
+    expect(mert).toMatchObject({ medianResponseMinutes: 5.5, responseRate: 3 / 5 });
+    expect(nevin).toMatchObject({ medianResponseMinutes: null, responseRate: null });
+  });
 
   it("en iyi adaya atar; mesaj, bildirim, yayın ve süre işi commit'ten sonra gider", async () => {
     const { id, result } = await ask();

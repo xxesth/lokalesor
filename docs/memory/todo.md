@@ -125,8 +125,9 @@ Bağımlılıklar:
 
 ### Fatih — veritabanı, api, auth
 - [x] `packages/db/auth-schema.ts`: Better Auth tabloları, veritabanı geçişi ve kullanıcı modelinin `users` tablosuna bağlanması.
-- [ ] `packages/db`: `seed.ts` (mock seed'in aynısı), `local-stats.ts` (materialized view). Şema Mali'de, değişiklik için `generate` ile yeni migration.
-- [ ] `local_stats` gelince `core/assignments.ts` → `loadCandidates` medyanı oradan okusun
+- [ ] `packages/db`: `seed.ts` (mock seed'in aynısı).
+- [x] `packages/db`: `local_stats` materialized view ve eşzamanlı yenileme için benzersiz indeks.
+- [ ] Worker düzenli yenilemeyi sağladığında `core/assignments.ts` → `loadCandidates` medyanı `local_stats` üzerinden okusun.
 - [x] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i
 - [x] Better Auth, demo hesabıyla giriş ve çıkış, `plugins/session.ts` ve `GET/PATCH /api/me/session`.
 - [ ] `packages/core`: `questions.ts`, `answers.ts`, `inbox.ts`, `profiles.ts`, `notifications.ts`, `pool.ts` (`listOpenPool`, `answerFromPool`), `blocks.ts` (transaction'lar `withTx` ile; mesaj/bildirim için `writes.ts`; kurallar mock'taki karşılığıyla aynı)

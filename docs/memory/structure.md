@@ -74,7 +74,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 |---|---|
 | `schema.ts` | Tablolar, enum'lar, kısmi index'ler, GIN index'leri, Türkçe `search_vector` (Mali) |
 | `auth-schema.ts` | Better Auth oturum, hesap ve doğrulama tabloları |
-| `local-stats.ts` | (F2, Fatih) `local_stats` materialized view |
+| `local-stats.ts` | Her kullanıcı için son 30 günün medyan yanıt süresini ve 24 saatlik yanıt oranını tutan `local_stats` görünümü. `local_id` benzersiz indeksi eşzamanlı yenilemeyi sağlar. |
 | `client.ts` | `createDb(url)` → `{ db, pool }`; `Db`, `DbTx` tipleri |
 | `migrate.ts` | `runMigrations(url)`; `pnpm --filter @lokale/db migrate` |
 | `seed.ts` | (F2, Fatih) Demo verisi (mock seed ile aynı) |

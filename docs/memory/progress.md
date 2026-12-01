@@ -68,7 +68,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - 2026-11-13 · BM · Mimari kararlar alındı (ADR-001…012). Claude Design promptları hazırlandı (`claude-design-prompts.md`). Ekip hafızası oluşturuldu. · Kalan: görev dağılımı.
 
 ## Code review
-### 2026-11-30 · Mali → Fatih · `feat/backend` (13 commit, merge edilmedi)
+### 2026-11-30 · Mali → Fatih · `feat/backend` — ✅ 2026-12-01 merge edildi
 Genel olarak iyi: route'lar ince, yazmalar `withTx` içinde, kilit sırası mock ile aynı, havuz yarışı `onConflictDoNothing` ile çözülmüş, "birebir uyulması gereken davranışlar"a uyulmuş. Merge'den önce:
 - [x] **`main` üzerine rebase.** `main`'deki Next yönlendirmeleri, giriş ekranı tasarımı ve ekip notları korundu.
 - [x] **Hata mesajları Türkçe** (kural 13). HTTP API hataları Türkçe yanıt döndürüyor.

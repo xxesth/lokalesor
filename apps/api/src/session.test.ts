@@ -462,7 +462,8 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     const listPath = "/api/me/archive";
     const older = { id: newId(), questionId: newId(), text: "Try the market near the pier.", archived: true };
     const newer = { id: newId(), questionId: newId(), text: "Try the cafe near the ferry.", archived: false };
-    const synthetic = { id: newId(), questionId: newId(), text: "(geçmiş cevap)", archived: false };
+    const synthetic = { id: newId(), questionId: newId(), text: "Synthetic answer for response statistics.", archived: false };
+    const historyTouristId = "demo_seed_history";
     const testIds = [older.questionId, newer.questionId, synthetic.questionId];
     const editPath = `/api/answers/${older.id}`;
     const author = await signin("mert");
@@ -475,8 +476,13 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     try {
       expect((await app.inject(listPath)).statusCode).toBe(401);
       expect((await app.inject({ method: "PATCH", url: editPath, payload: { archived: false } })).statusCode).toBe(401);
+      await db.insert(users).values({
+        id: historyTouristId, email: `${historyTouristId}@demo.local`, name: "Demo geçmişi",
+        color: "kobalt", homeCity: historyTouristId,
+      });
       await db.insert(questions).values(testIds.map((id): typeof questions.$inferInsert => ({
-        id, touristId: "efe", city: "istanbul", district: "kadikoy", text: "Where can I find dinner tonight?",
+        id, touristId: id === synthetic.questionId ? historyTouristId : "efe",
+        city: "istanbul", district: "kadikoy", text: "Where can I find dinner tonight?",
         topic: "local_food", budget: "low", status: "answered",
       })));
       const first = new Date("2026-11-30T09:00:00Z");
@@ -532,6 +538,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect(openapi.paths["/api/answers/{id}"].patch.responses["200"]).toHaveProperty("content");
     } finally {
       await db.delete(questions).where(inArray(questions.id, testIds));
+      await db.delete(users).where(eq(users.id, historyTouristId));
       for (const headers of [author, tourist]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
     }
   });

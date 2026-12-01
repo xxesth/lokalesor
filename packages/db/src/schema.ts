@@ -17,6 +17,7 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -205,4 +206,24 @@ export const blocks = pgTable(
     createdAt: ts().notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.blockerId, t.blockedId] }), index("blocks_blocked_idx").on(t.blockedId)],
+);
+
+/**
+ * Tekrar güvenliği (ADR-038): yazma isteğinin ilk sonucu, işle AYNI transaction'da saklanır.
+ * Aynı kullanıcı + anahtar tekrar gelirse işlem yeniden yapılmaz, `response` döner. 24 saat sonra worker siler.
+ */
+export const idempotencyKeys = pgTable(
+  "idempotency_keys",
+  {
+    userId: text().notNull().references(() => users.id, { onDelete: "cascade" }),
+    key: text().notNull(),
+    method: text().notNull(),
+    path: text().notNull(),
+    /** method + path + gövdenin özeti: aynı anahtar farklı istekle gelirse reddedilir */
+    requestHash: text().notNull(),
+    /** use-case'in dönüş değeri (cevap gövdesi); void ise null */
+    response: jsonb(),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] }), index("idempotency_keys_created_idx").on(t.createdAt)],
 );

@@ -3,6 +3,7 @@ import { ROUTES, answerPatch, rateAnswerInput, submitAnswerInput } from "@lokale
 import { rateAnswer, submitAnswer, updateAnswer, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { runIdempotent } from "@/plugins/idempotency";
 import type { createSessionReader } from "@/plugins/session";
 import { answerResponse, ratingResponse } from "@/schemas/questions";
 
@@ -18,7 +19,7 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);
-      return reply.code(201).send(await submitAnswer(core, session.user.id, request.body));
+      return reply.code(201).send(await runIdempotent(core, request, reply, session.user.id, () => submitAnswer(core, session.user.id, request.body)));
     },
   });
 
@@ -31,9 +32,9 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
       body: rateAnswerInput.omit({ answerId: true }),
       response: { 200: z.object({ rating: ratingResponse, localScore: z.number().int().min(0).max(100).nullable() }) },
     },
-    async handler(request) {
+    async handler(request, reply) {
       const { session } = await auth.require(request);
-      return rateAnswer(core, session.user, { ...request.body, answerId: request.params.id });
+      return runIdempotent(core, request, reply, session.user.id, () => rateAnswer(core, session.user, { ...request.body, answerId: request.params.id }));
     },
   });
 
@@ -48,7 +49,7 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);
-      return reply.code(200).send(await updateAnswer(core, session.user.id, request.params.id, request.body));
+      return reply.code(200).send(await runIdempotent(core, request, reply, session.user.id, () => updateAnswer(core, session.user.id, request.params.id, request.body)));
     },
   });
 }

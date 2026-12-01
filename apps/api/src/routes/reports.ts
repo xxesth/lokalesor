@@ -3,6 +3,7 @@ import { ROUTES, reportInput } from "@lokale/contracts";
 import { report, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { runIdempotent } from "@/plugins/idempotency";
 import type { createSessionReader } from "@/plugins/session";
 
 export function registerReportRoutes(instance: FastifyInstance, core: CoreContext, auth: ReturnType<typeof createSessionReader>): void {
@@ -17,7 +18,7 @@ export function registerReportRoutes(instance: FastifyInstance, core: CoreContex
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);
-      await report(core, session.user.id, request.body);
+      await runIdempotent(core, request, reply, session.user.id, () => report(core, session.user.id, request.body));
       return reply.code(204).send(null);
     },
   });

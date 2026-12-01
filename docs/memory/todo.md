@@ -99,7 +99,7 @@ Bağımlılıklar:
 - [x] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan (2026-12-01)
 - [ ] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile uçtan uca senaryo
 - [x] Yük testi (2026-12-01): k6 ile eşzamanlı soru sorma + kapasite yarışı (1/2/4 api kopyası, Caddy arkasında), 1000 ve 5000 SSE bağlantısı. Sonuçlar `docs/rapor/yuk-testi.md`. Bulunan kapasite yarışı hatası düzeltildi.
-- [ ] **Idempotency** (2026-12-01 açıldı, şimdi): yazma uçları tekrarlanan istekte aynı sonucu dönsün. Bugün `POST /api/questions` çift tıklama ya da ağ tekrarında iki soru açıp iki lokalin kapasitesini harcıyor; `submitAnswer` / `rateAnswer` / `answerFromPool` tekrarında ilk istek başarılıyken hata dönüyor.
+- [x] **Idempotency** (2026-12-01, ADR-038; plan aşağıda, uygulamada farklar: 409 `REQUEST_IN_PROGRESS` gerekmedi, eşzamanlı tekrarı benzersizlik kilidi çözüyor; kapsam ADR-038'de): yazma uçları tekrarlanan istekte aynı sonucu dönsün. Bugün `POST /api/questions` çift tıklama ya da ağ tekrarında iki soru açıp iki lokalin kapasitesini harcıyor; `submitAnswer` / `rateAnswer` / `answerFromPool` tekrarında ilk istek başarılıyken hata dönüyor.
   - Sözleşme: `Idempotency-Key` başlığı (istemci her yazma isteği için UUID üretir, tekrarda aynısını gönderir); hata kodları `IDEMPOTENCY_KEY_REUSED` (aynı anahtar, farklı gövde → 422) ve `REQUEST_IN_PROGRESS` (aynı anahtar hâlâ işleniyor → 409).
   - db: `idempotency_keys (user_id, key, method, path, request_hash, status_code, response, created_at)`, birincil anahtar `(user_id, key)`, 24 saat sonra temizlenir (worker).
   - core: anahtarı kaydetme ve işi aynı transaction'da yapar: ya ikisi de olur ya hiçbiri. Aynı anda gelen iki tekrar → biri işler, diğeri bekler ya da 409.
@@ -143,6 +143,7 @@ Bağımlılıklar:
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
 - [x] PostgreSQL'in Türkçe sözlüğüyle arşivde tam metin araması.
 - [x] ADR-033/034: `updateAnswer`, ad ve renk güncelleme, `POST`/`DELETE /api/me/avatar`. Metin düzenleme için `edited_at` geçişi Mali'de.
+- [ ] `http-repository.ts`: yazma isteklerinde `Idempotency-Key` (her yeni işlemde `crypto.randomUUID()`, ağ hatası sonrası otomatik tekrar denemede AYNI anahtar; ADR-038)
 - [ ] `http-repository.ts` → `subscribe`: `createRealtimeClient({ fetchToken: () => POST ROUTES.realtimeToken })` (`event-source.ts` hazır); oturum kapanınca `close()`
 - [x] ADR-037 uyumu: api production'da Redis'siz de açılır; `attachCore` ile `createCore` tek uygulamada (merge, 2026-12-01)
 - [x] api: `API_HOST`, düzgün kapanış (SIGTERM), `dev` script'i `tsx watch` (merge, 2026-12-01)

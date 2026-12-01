@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { AVATAR_MAX_BYTES, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type Notification, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse } from "@lokale/contracts";
+import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type Notification, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
 import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
 import { eq, inArray } from "drizzle-orm";
@@ -777,6 +777,43 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     } finally {
       await db.delete(reports).where(eq(reports.description, description));
       await app.inject({ method: "DELETE", url: "/api/me/blocks/mert", headers: owner });
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
+    }
+  });
+
+  it("tekrar güvenliği: aynı Idempotency-Key ile tekrar edilen yazma bir kez işlenir (ADR-038)", async () => {
+    const owner = await signin("efe");
+    const text = `Tekrar güvenliği sorusu ${newId()}?`;
+    const payload = { city: "istanbul", district: "kadikoy", text, topic: "local_food", budget: "low" };
+    const ask = (key: string | null, body: object = payload) => app.inject({
+      method: "POST", url: "/api/questions", payload: body,
+      headers: key ? { ...owner, [IDEMPOTENCY_HEADER]: key } : owner,
+    });
+    const created = () => db.select({ id: questions.id }).from(questions).where(eq(questions.text, text));
+    try {
+      const key = newId();
+      const first = await ask(key);
+      expect(first.statusCode).toBe(201);
+      expect(first.headers[IDEMPOTENCY_REPLAYED_HEADER]).toBeUndefined();
+
+      const again = await ask(key);
+      expect(again.statusCode).toBe(201);
+      expect(again.headers[IDEMPOTENCY_REPLAYED_HEADER]).toBe("true");
+      expect(again.json()).toEqual(first.json());
+      expect(await created()).toHaveLength(1);
+
+      const reused = await ask(key, { ...payload, text: `${text} başka` });
+      expect(reused.statusCode).toBe(422);
+      expect(reused.json()).toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
+
+      expect((await ask("abc")).statusCode).toBe(400); // 8 karakterden kısa
+
+      // anahtarsız tekrar her seferinde yeni soru açar (eski davranış)
+      expect((await ask(null)).statusCode).toBe(201);
+      expect(await created()).toHaveLength(2);
+    } finally {
+      const ids = (await created()).map(({ id }) => id);
+      if (ids.length) await db.delete(questions).where(inArray(questions.id, ids));
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
     }
   });

@@ -12,7 +12,7 @@ Hocamızın beklentisi **ölçeklenebilir ve performans odaklı bir mimari**. Bu
 
 | Hedef | Ne demek | Nasıl sağlandı (bölüm) |
 |---|---|---|
-| **Doğruluk** | Bir lokale günlük limitinden fazla soru gitmez, bir soru aynı anda iki kişide olmaz, bir sorunun tek cevabı olur | Veritabanı kilitleri ve benzersizlik kuralları (5) |
+| **Doğruluk** | Bir lokale günlük limitinden fazla soru gitmez, bir soru aynı anda iki kişide olmaz, bir sorunun tek cevabı olur, tekrarlanan istek işlemi ikinci kez yapmaz | Veritabanı kilitleri, benzersizlik kuralları, tekrar güvenliği (5) |
 | **Hız** | Turist sorusunun lokale iletildiğini ve cevabın geldiğini sayfayı yenilemeden görür | Anlık bildirim servisi (4.3) |
 | **Ölçeklenebilirlik** | Kullanıcı artınca makine ekleyerek büyüyebilmek | Durum tutmayan servisler (6) |
 | **Dayanıklılık** | Bir parça çökerse sistem yanlış çalışmaz, en fazla yavaşlar | Doğruluk tek yerde (Postgres), yedek yollar (7) |
@@ -180,6 +180,22 @@ A, B'yi engellerse ikisi birbirine hiç eşleşmez ve havuzda birbirinin sorular
 ### 5.4 Birden fazla worker
 worker'ın birden fazla kopyası aynı anda süresi dolan atamaları işleyebilir. Her atama kilitlenerek işlendiği ve kilitli olan atlandığı için aynı atama iki kez yeniden atanmaz. Bu durum için de bir test var: aynı atama için iki süre işi ve bir tarama aynı anda çalışıyor, soru yalnızca bir kez sıradakine geçiyor.
 
+### 5.5 Tekrar güvenliği (idempotency)
+Aynı işlem birden fazla kez gelebilir: kullanıcı düğmeye iki kez basar, mobil ağ cevabı yolda kaybeder ve tarayıcı tekrar dener, bir kuyruk işi iki kez çalışır, bir anlık bildirim iki kez ulaşır. Her durumda sonuç tek seferdeki gibi olmalı. Sistemin her katmanında bunu sağladık:
+
+| Nerede | Tekrar gelirse | Nasıl |
+|---|---|---|
+| Kullanıcı isteği (soru sor, cevapla, değerlendir…) | İşlem yeniden yapılmaz, ilk cevap döner | `Idempotency-Key` (aşağıda) |
+| Süre işi, yedek tarama, "Bilmiyorum" | Soru bir kez yeniden atanır | Atama kilitlenir; hâlâ bekliyorsa kapatılır, değilse hiçbir şey yapılmaz |
+| Aynı süre işinin kuyruğa ikinci kez eklenmesi | Tek iş kalır | İş kimliği = atama kimliği |
+| Açık havuzda iki lokal aynı anda cevaplar | İlki kazanır, ikincisi "cevaplandı" hatası alır | Soru başına tek cevap (benzersizlik kuralı) |
+| Engelle, okundu işaretle | Sonuç değişmez | İşlemin kendisi tekrar güvenli |
+| Anlık bildirim iki kez ulaşır | Ekran aynı kalır | Olay veri taşımaz; istemci veriyi yeniden okur |
+
+**Kullanıcı istekleri için `Idempotency-Key`.** Tarayıcı her yeni işlem için rastgele bir anahtar üretir ve istekle birlikte gönderir; tekrar denerken aynı anahtarı kullanır. Sunucu anahtarı ve işlemin sonucunu, işlemin kendisiyle **aynı veritabanı transaction'ında** kaydeder. Bu yüzden ya ikisi birden kalıcı olur ya hiçbiri: "soru açıldı ama anahtar kaydedilmedi" diye bir ara durum oluşamaz. Aynı anahtar tekrar gelince işlem yapılmaz, saklanan cevap döner. Aynı anahtarla aynı anda gelen iki istekte ikincisi veritabanının kilidinde ilkini bekler ve onun sonucunu alır. Aynı anahtar başka bir istekle kullanılırsa sunucu reddeder. Anahtarlar 24 saat saklanır (ADR-038).
+
+Testlerle gösterdik: aynı anahtarla 8 eşzamanlı istek tek soru açar ve sekizi de aynı cevabı alır; işlem yarıda hata verirse anahtar da geri alınır ve tekrar deneme soruyu açar.
+
 ---
 
 ## 6. Ölçeklenebilirlik ve performans
@@ -267,6 +283,7 @@ Bütün kararlar gerekçeleriyle `docs/memory/decisions.md` dosyasında (ADR: mi
 | Otomatik mesajlar kural tabanlı (ADR-012) | Dil modeli (LLM) | Brief gereği: cevaplar insandan gelir, sistem mesajları öngörülebilir olmalı |
 | Avatarlar S3 uyumlu depoda (ADR-034) | api'nin kendi diski | Diske yazmak birden fazla api kopyasında çalışmaz; depo api'yi durumsuz bırakır |
 | Önce sahte arka uç (ADR-002, 003) | Arka ucu beklemek | Ekip ilk günden paralel çalıştı; geçişte arayüz değişmez |
+| Tekrar güvenliği: anahtar ve sonuç işle aynı transaction'da (ADR-038) | Ayrı "işleniyor/bitti" kayıtları (Stripe tarzı) | Çökme anında yarım kalmış kayıt olmaz; eşzamanlı tekrarı veritabanı kilidi çözer |
 
 ---
 

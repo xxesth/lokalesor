@@ -3,6 +3,7 @@ import { ROUTES } from "@lokale/contracts";
 import { declineAssignment, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { runIdempotent } from "@/plugins/idempotency";
 import type { createSessionReader } from "@/plugins/session";
 
 export function registerAssignmentRoutes(instance: FastifyInstance, core: CoreContext, auth: ReturnType<typeof createSessionReader>): void {
@@ -17,7 +18,7 @@ export function registerAssignmentRoutes(instance: FastifyInstance, core: CoreCo
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);
-      await declineAssignment(core, session.user.id, request.params.id);
+      await runIdempotent(core, request, reply, session.user.id, () => declineAssignment(core, session.user.id, request.params.id));
       return reply.code(204).send(null);
     },
   });

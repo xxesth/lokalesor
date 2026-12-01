@@ -51,3 +51,10 @@ export {
   type CoreEnv,
   type CoreOptions,
 } from "./create-core";
+export {
+  IDEMPOTENCY_TTL_MS,
+  idempotent,
+  purgeIdempotencyKeys,
+  requestHash,
+  type IdempotencyRequest,
+} from "./idempotency";

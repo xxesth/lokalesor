@@ -10,6 +10,8 @@ export const REPO_ERROR_CODES = [
   "ALREADY_RATED",
   // açık havuzdaki soruyu başka bir lokal önce cevapladı
   "QUESTION_CLOSED",
+  // aynı Idempotency-Key farklı bir istekle tekrar kullanıldı (ADR-038)
+  "IDEMPOTENCY_KEY_REUSED",
 ] as const;
 export type RepoErrorCode = (typeof REPO_ERROR_CODES)[number];
 
@@ -34,6 +36,7 @@ export const HTTP_STATUS: Record<RepoErrorCode, number> = {
   ASSIGNMENT_CLOSED: 409,
   ALREADY_RATED: 409,
   QUESTION_CLOSED: 409,
+  IDEMPOTENCY_KEY_REUSED: 422,
 };
 
 /** Hata cevabının gövdesi. HttpAdapter bunu tekrar RepoError'a çevirir. */

@@ -12,7 +12,11 @@ export interface SweepLoop {
   stop(): Promise<void>;
 }
 
-export function startSweepLoop(run: () => Promise<number>, opts: { intervalMs: number; log: SweepLog }): SweepLoop {
+export function startSweepLoop(
+  run: () => Promise<number>,
+  opts: { intervalMs: number; log: SweepLog; /** log satırlarında görünür */ label?: string },
+): SweepLoop {
+  const label = opts.label ?? "yedek tarama";
   let timer: ReturnType<typeof setTimeout> | null = null;
   let current: Promise<void> | null = null;
   let stopped = false;
@@ -21,9 +25,9 @@ export function startSweepLoop(run: () => Promise<number>, opts: { intervalMs: n
     timer = null;
     current = run()
       .then((closed) => {
-        if (closed) opts.log.info({ closed }, "yedek tarama süresi geçen atamaları kapattı");
+        if (closed) opts.log.info({ closed }, `${label}: ${closed} kayıt işlendi`);
       })
-      .catch((err: unknown) => opts.log.error({ err }, "yedek tarama başarısız; bir sonraki turda tekrar denenecek"))
+      .catch((err: unknown) => opts.log.error({ err }, `${label} başarısız; bir sonraki turda tekrar denenecek`))
       .finally(() => {
         current = null;
         if (!stopped) timer = setTimeout(tick, opts.intervalMs);

@@ -97,6 +97,16 @@ export type PoolAnswerInput = z.infer<typeof poolAnswerInput>;
 export const blockUserInput = z.object({ userId: id });
 export type BlockUserInput = z.infer<typeof blockUserInput>;
 
+/**
+ * Tekrar güvenliği (ADR-038). İstemci her yeni yazma işlemi için bir anahtar (UUID) üretir ve tekrar denemede
+ * AYNI anahtarı gönderir. Sunucu ilk sonucu saklar: tekrar eden istek işlemi yeniden yapmaz, aynı cevabı alır
+ * (cevapta `idempotent-replayed: true`). Aynı anahtar farklı gövdeyle gelirse IDEMPOTENCY_KEY_REUSED (422).
+ * Başlık isteğe bağlıdır; yoksa istek her seferinde yeniden işlenir.
+ */
+export const IDEMPOTENCY_HEADER = "idempotency-key";
+export const IDEMPOTENCY_REPLAYED_HEADER = "idempotent-replayed";
+export const idempotencyKey = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/, "Idempotency-Key 8-128 karakter olmalı: harf, rakam, - ve _.");
+
 /** Realtime token ömrü (ADR-019). */
 export const REALTIME_TOKEN_TTL_MS = 5 * 60_000;
 

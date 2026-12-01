@@ -3,6 +3,7 @@ import { ROUTES, poolAnswerInput } from "@lokale/contracts";
 import { answerFromPool, listOpenPool, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { runIdempotent } from "@/plugins/idempotency";
 import type { createSessionReader } from "@/plugins/session";
 import { answerResponse, poolItemResponse } from "@/schemas/questions";
 
@@ -31,9 +32,9 @@ export function registerPoolRoutes(instance: FastifyInstance, core: CoreContext,
     },
     async handler(request, reply) {
       const { session } = await auth.require(request);
-      return reply.code(201).send(await answerFromPool(core, session.user.id, {
+      return reply.code(201).send(await runIdempotent(core, request, reply, session.user.id, () => answerFromPool(core, session.user.id, {
         ...request.body, questionId: request.params.questionId,
-      }));
+      })));
     },
   });
 }

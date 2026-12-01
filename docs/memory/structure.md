@@ -102,7 +102,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `infra/redis.ts` | `createRedis(url, "producer" \| "blocking")`: producer bekletmez (ADR-037), blocking BullMQ worker'ı için |
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
 | `infra/queue.ts` | `QUEUES`, `createDeadlineQueue`, `scheduleDeadlines` (jobId = assignmentId) |
-| `tx.ts` | `withTx(ctx, fn)`: transaction + commit sonrası yayın ve kuyruk (ADR-029) |
+| `tx.ts` | `withTx(ctx, fn)`: transaction + commit sonrası yayın ve kuyruk (ADR-029); iç içe çağrıda dıştakine katılır (ADR-038) |
+| `idempotency.ts` | `idempotent(ctx, req, run)`: anahtar + sonuç işle aynı transaction'da; `purgeIdempotencyKeys` (ADR-038) |
 | `context.ts` | `CoreContext`, `EffectSink`, `RuntimeSource`, `Logger` arayüzleri |
 | `create-core.ts` | `createCore(env)`: servis başlangıcında bağlamı kurar, `close()`. `redisUrl` isteğe bağlı; yan etkiler zaman aşımı + devre kesiciyle (ADR-037) |
 | `runtime.ts` | "şimdi" + config; dev ofseti ve `T` (Redis `lokale:runtime`); `fixedRuntime` (test) |

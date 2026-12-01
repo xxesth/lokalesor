@@ -215,3 +215,14 @@ Redis hızlandırıcıdır (anlık yayın, tam zamanında süre işi). Doğruluk
 - `REDIS_URL` production'da da isteğe bağlıdır; yoksa servisler uyarıp yukarıdaki yavaş yolla çalışır. realtime Redis'siz anlamsızdır, o kurulumda çalıştırılmaz.
 - Denendi (2026-12-01, gerçek Postgres + Redis): Redis kapalıyken ve donmuşken soru kaydedildi, istek beklemedi (devre kesiciden sonra 5-11 ms), worker 5 sn aralıkla soruyu sıradaki lokale geçirdi, Redis gelince yeniden bağlandı.
 Gerekçe: Hocanın ölçek ve dayanıklılık beklentisi. Postgres de tek hata noktasıdır; ikisinin yedekli kurulumu yayın önerisi olarak rapora yazılır (`architecture.md` → Yayın önerisi), proje kapsamında kurulmaz.
+
+## ADR-038 — Tekrar güvenliği (idempotency): `Idempotency-Key` + sonuç işle aynı transaction'da
+Kabul · 2026-12-01
+Sorun: Çift tıklama ya da ağ hatası sonrası tekrar deneme, `POST /api/questions`'ta iki soru açıp iki lokalin kapasitesini harcıyordu; cevap, değerlendirme ve "Bilmiyorum" tekrarında ilk istek başarılıyken istemci hata görüyordu.
+- İstemci her yeni yazma işlemi için bir anahtar (UUID) üretir, `Idempotency-Key` başlığında yollar, tekrar denemede **aynı** anahtarı kullanır. Başlık isteğe bağlıdır; yoksa istek her seferinde işlenir.
+- Sunucu anahtarı (kullanıcı + anahtar) ve işin sonucunu **işle aynı transaction'da** `idempotency_keys` tablosuna yazar. Bunun için `withTx` iç içe çağrıda dıştaki transaction'a katılır (AsyncLocalStorage). Sonuç: "iş yapıldı ama anahtar kaydedilmedi" ara durumu yok; iş hata verirse anahtar da geri alınır ve tekrar deneme işi baştan yapar.
+- Aynı anahtar tekrar gelirse iş yapılmaz, saklanan sonuç döner (`idempotent-replayed: true`); yayın ve süre işi de tekrar gitmez. Aynı anahtar farklı gövdeyle gelirse `IDEMPOTENCY_KEY_REUSED` (422).
+- Aynı anahtarla eşzamanlı istekler: ikincisi Postgres'in benzersizlik kilidinde ilkini bekler, commit'ten sonra saklanan sonucu alır. Bu yüzden ayrı bir "işleniyor" durumu ve 409 gerekmez.
+- Kapsam: soru sor, cevapla, havuzdan cevapla, değerlendir, cevabı düzenle, "Bilmiyorum", şikâyet, ayarlar. Engelle/engeli kaldır, okundu işaretle, oturum ve avatar silme zaten doğası gereği tekrar güvenli. Avatar yükleme kapsam dışı (son yükleme kazanır).
+- Anahtarlar 24 saat saklanır, worker saatte bir siler.
+Gerekçe: Stripe'ın yaygın deseni; ama ayrı "işleniyor/bitti" durumları yerine tek transaction kullandığımız için çökme anında tutarsızlık kalmaz.

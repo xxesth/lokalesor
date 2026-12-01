@@ -384,15 +384,19 @@ export interface DemoControls {     // sadece geliştirme ortamında / mock'ta
 export type RepoErrorCode =
   | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND"
   | "VALIDATION" | "CAPACITY_FULL" | "ASSIGNMENT_EXPIRED" | "ASSIGNMENT_CLOSED" | "ALREADY_RATED"
-  | "QUESTION_CLOSED"; // açık havuzdaki soruyu başka lokal önce cevapladı
+  | "QUESTION_CLOSED" // açık havuzdaki soruyu başka lokal önce cevapladı
+  | "IDEMPOTENCY_KEY_REUSED"; // aynı Idempotency-Key farklı gövdeyle (ADR-038)
   // ASSIGNMENT_CLOSED: cevap/decline gönderilirken atama artık "pending" değil
 export class RepoError extends Error {
   constructor(public code: RepoErrorCode, message?: string) { super(message ?? code); }
 }
 export const HTTP_STATUS: Record<RepoErrorCode, number> = {
   UNAUTHENTICATED: 401, FORBIDDEN: 403, NOT_FOUND: 404, VALIDATION: 400,
-  CAPACITY_FULL: 409, ASSIGNMENT_EXPIRED: 409, ASSIGNMENT_CLOSED: 409, ALREADY_RATED: 409, QUESTION_CLOSED: 409,
+  CAPACITY_FULL: 409, ASSIGNMENT_EXPIRED: 409, ASSIGNMENT_CLOSED: 409, ALREADY_RATED: 409, QUESTION_CLOSED: 409, IDEMPOTENCY_KEY_REUSED: 422,
 };
+// Tekrar güvenliği (ADR-038): yazma isteklerinde `Idempotency-Key: <8-128 karakter, harf/rakam/-/_>` (api.ts →
+// IDEMPOTENCY_HEADER, idempotencyKey). İstemci her yeni işlemde UUID üretir, tekrar denemede aynısını yollar.
+// Tekrarda cevap aynıdır ve `idempotent-replayed: true` başlığı gelir.
 // Hata cevabının gövdesi: { code: RepoErrorCode, message: string }
 // HttpAdapter bu gövdeyi tekrar RepoError'a çevirir. Mock ile http aynı hatayı fırlatır.
 ```

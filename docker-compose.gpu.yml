@@ -1,0 +1,12 @@
+# NVIDIA ekran kartı olan makinelerde Ollama'yı kartla çalıştırır (ADR-039). Gerekenler: nvidia-container-toolkit
+# ve `sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`.
+# Kullanım: docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ai up -d
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

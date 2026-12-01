@@ -54,7 +54,7 @@ Veri seti Claude ile taslak olarak hazırlandı; etiketleri ekip gözden geçire
 Benchmark ürünün kendi kodunu (`packages/core/src/rag`) gerçek Postgres + pgvector üzerinde çalıştırır. Ayrı bir kopya ölçülmez.
 
 ### 3.3 Ortam
-Tek dizüstü bilgisayar, sadece işlemci: AMD Ryzen 5 5600H, 13 GB bellek. Ekran kartının sürücüsü ölçüm sırasında çalışmıyordu. Dil modeli süreleri ekran kartıyla birkaç kat kısalır.
+Tek dizüstü bilgisayar: AMD Ryzen 5 5600H, 13 GB bellek, NVIDIA RTX 3060 Laptop (6 GB). Getirme benchmark'ı ve 4 modelli karşılaştırma sadece işlemciyle yapıldı (o sırada ekran kartı sürücüsü çalışmıyordu); seçilen modelin son ölçümü ekran kartıyla.
 
 ## 4. Sonuçlar
 
@@ -97,7 +97,24 @@ Dört yerel model, aynı kaynaklardan özet yazdı. Örneklem 30 sorgu: 15 ilgil
 - **qwen3:4b alakasız kaynakta bile her seferinde özet yazdı.** "Diş hekimi" sorusuna Kadıköy'deki lokanta cevaplarını özetlemek, ürün için en tehlikeli davranış. Özet yazma oranının yüksek olması tek başına iyi bir işaret değil.
 - **qwen2.5:3b ilgili sorularda da çoğunlukla çekindi.** Ayrıca serbest metin istendiğinde kaynak numaralarını yanlış yere koyuyordu; çıktıyı JSON şemasıyla istememizin sebebi buydu.
 - **Hakem önyargısı.** qwen2.5:7b kendi özetlerini değerlendirdiği hâlde düşük puan aldı. Literatürde hakemin kendi çıktısını kayırdığı bildiriliyor (Zheng vd., 2023); burada tersi görüldü. Yine de hakem sonuçları elle puanlamayla doğrulanmalı.
-- **Örneklem küçük.** 20 pozitif sorgunun sadece 10'unda liste eşiği (0,60) geçildi, özet ancak bunlarda üretilebildi. Yani model başına yaklaşık 10 özet değerlendirildi. Seçilen modelin bütün 59 sorguyla tekrar koşusu bellek yetersizliği yüzünden yarıda kaldı ve tekrar edilecek; elle puanlama formu da o koşudan çıkacak.
+- **Örneklem küçük.** 20 pozitif sorgunun sadece 10'unda liste eşiği (0,60) geçildi, özet ancak bunlarda üretilebildi. Yani karşılaştırmada model başına yaklaşık 10 özet değerlendirildi. Seçilen model bu yüzden bütün 59 sorguyla ayrıca ölçüldü:
+
+**gemma3:4b, bütün sorgular** (59 sorgu; 37 pozitif sorgunun kaynağı var; 35 özet hakemden geçti):
+
+| Ölçü | Değer |
+|---|---|
+| Özet yazdı (kaynağı olan pozitif sorgu) | %94,6 |
+| Alakasız kaynakta çekindi | %100 (12/12) |
+| Cümle sadakati (hakem) | %91,2 |
+| Tamamen kaynaklı özet (hakem) | %82,9 |
+| Süre p50 / p95, ekran kartı (RTX 3060 Laptop, 6 GB) | **1,3 / 3,4 sn** |
+| Süre p50 / p95, sadece işlemci (Ryzen 5 5600H) | 9,1 / 20,2 sn |
+
+Ekran kartı özeti yaklaşık 7 kat hızlandırıyor ve kullanılabilir hâle getiriyor. Yayında ekran kartlı bir sunucu öneriyoruz.
+
+Modelin sıcaklık değeri düşük (0,1) olsa da sonuçlar koşudan koşuya biraz oynuyor. Aynı ayarla işlemcide yapılan koşuda çekinme %91,7, ekran kartında %100 çıktı; işlemci ile ekran kartı arasındaki sayısal farklar küçük sapmalara yol açabiliyor.
+
+**Elle puanlama formu:** `bench/rag/results/summary-manual-gemma3-4b-all-2026-12-01.csv`. 35 özet; ekip `insan_sadakat` (0/1) ve `insan_fayda` (1-5) sütunlarını doldurur, hakemle uyum buraya eklenir.
 
 ## 5. Mimari
 
@@ -114,12 +131,13 @@ Dört yerel model, aynı kaynaklardan özet yazdı. Örneklem 30 sorgu: 15 ilgil
   - Gerçek kullanım verisi.
   - Genel karşılaştırma için STSb-TR (Beken Fikri vd., 2021) gibi açık bir Türkçe benzerlik veri seti.
 - **Veri setini aynı kişi yazdı.** Yinelenen sorular, arşivdeki sorularla aynı yazım tarzını taşıyabilir.
-- **Süre.** Dil modeli işlemcide yavaş. Yayında ekran kartlı bir sunucu ya da daha küçük bir model gerekir. Özet listeden sonra ayrı bir istekle yüklendiği için listeyi bekletmez.
+- **Süre.** Özet ekran kartıyla 1-3 sn, sadece işlemciyle 9-20 sn. Yayında ekran kartlı sunucu gerekir. Özet listeden sonra ayrı bir istekle yüklendiği için listeyi bekletmez.
 - **Elle puanlama.** Hakem modelin önyargısını ölçmek için özetlerin ekip tarafından puanlanması gerekiyor (`SAMPLE=all` koşusu `bench/rag/results/summary-manual-*.csv` formunu üretir).
 
 ## 7. Nasıl tekrarlanır
 ```bash
 docker compose --profile ai up -d               # Postgres (pgvector), Ollama, modeller (ilk seferde ~4 GB)
+# NVIDIA kartı varsa: docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ai up -d
 pnpm --filter @lokale/bench rag:retrieval       # getirme benchmark'ı
 pnpm --filter @lokale/bench rag:summary         # özet benchmark'ı (işlemcide uzun sürer)
 ```

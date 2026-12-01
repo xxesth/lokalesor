@@ -1,0 +1,1538 @@
+{
+  "date": "2026-12-01",
+  "embedding": "bge-m3",
+  "judge": "qwen2.5:7b",
+  "models": [
+    {
+      "model": "gemma3:4b",
+      "produced": 0.9459459459459459,
+      "abstained": 1,
+      "faithfulSentence": 0.9117647058823529,
+      "fullySupported": 0.8285714285714286,
+      "p50s": 1.2760351129999907,
+      "p95s": 3.377052509000001
+    }
+  ],
+  "rows": [
+    {
+      "model": "gemma3:4b",
+      "id": "q01",
+      "type": "duplicate",
+      "query": "Kadıköy'de ucuza ev yemeği yiyebileceğim lokanta önerir misin?",
+      "sources": [
+        "c01",
+        "c04",
+        "c02"
+      ],
+      "summary": {
+        "text": "Çarşı'nın içindeki esnaf lokantalarına bak, tabldot öğle saatinde 200-250 TL civarı yemekler bulabilirsin. [1] Sulu yemekler 13:00'ten sonra azalıyor, erken gitmen iyi olur. [1]",
+        "sentences": [
+          {
+            "text": "Çarşı'nın içindeki esnaf lokantalarına bak, tabldot öğle saatinde 200-250 TL civarı yemekler bulabilirsin.",
+            "sources": [
+              "c01"
+            ]
+          },
+          {
+            "text": "Sulu yemekler 13:00'ten sonra azalıyor, erken gitmen iyi olur.",
+            "sources": [
+              "c01"
+            ]
+          }
+        ],
+        "sources": [
+          "c01"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 31030.393313999994,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q02",
+      "type": "duplicate",
+      "query": "kadikoyde balik yemek istiyorum pahali olmasin",
+      "sources": [],
+      "summary": null,
+      "ms": 0.00195499999972526,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q03",
+      "type": "duplicate",
+      "query": "Kadıköy tarafında canlı müzik çalan pub var mı?",
+      "sources": [
+        "c03"
+      ],
+      "summary": {
+        "text": "Barlar sokağında hafta içi bile canlı müzik çalan birkaç mekân bulabilirsin. kaynak: 1. [1] Cuma akşamı 22:00 gibi dolmaya başlıyor, dikkatli ol. kaynak: 1. [1]",
+        "sentences": [
+          {
+            "text": "Barlar sokağında hafta içi bile canlı müzik çalan birkaç mekân bulabilirsin. kaynak: 1",
+            "sources": [
+              "c03"
+            ]
+          },
+          {
+            "text": "Cuma akşamı 22:00 gibi dolmaya başlıyor, dikkatli ol. kaynak: 1",
+            "sources": [
+              "c03"
+            ]
+          }
+        ],
+        "sources": [
+          "c03"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1706.06741399999,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q04",
+      "type": "duplicate",
+      "query": "Kadıköy'de bütçesi kısıtlı biri nerede kahvaltı eder?",
+      "sources": [
+        "c04",
+        "c20",
+        "c96"
+      ],
+      "summary": null,
+      "ms": 326.1737080000021,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q05",
+      "type": "duplicate",
+      "query": "İskeleden Moda'ya yürüyerek ne kadar sürer?",
+      "sources": [
+        "c05",
+        "c13"
+      ],
+      "summary": {
+        "text": "İskeleden Bahariye'ye kadar yürüyerek 20 dakikada Moda'ya ulaşabilirsin. Kaynak: 1. [1] Moda'ya sahil yolundan yürüyüş yaklaşık 50 dakika sürecek. Kaynak: 2. [2]",
+        "sentences": [
+          {
+            "text": "İskeleden Bahariye'ye kadar yürüyerek 20 dakikada Moda'ya ulaşabilirsin. Kaynak: 1",
+            "sources": [
+              "c05"
+            ]
+          },
+          {
+            "text": "Moda'ya sahil yolundan yürüyüş yaklaşık 50 dakika sürecek. Kaynak: 2",
+            "sources": [
+              "c13"
+            ]
+          }
+        ],
+        "sources": [
+          "c05",
+          "c13"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1738.7349919999979,
+      "verdicts": [
+        true,
+        false
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q06",
+      "type": "duplicate",
+      "query": "Kadıköy'de kalabalıktan uzak, yerellerin takıldığı bir semt köşesi?",
+      "sources": [
+        "c06"
+      ],
+      "summary": {
+        "text": "Yeldeğirmeni'nin duvar resimli sokaklarında dolaşarak kalabalıktan uzaklaşabilirsin. kaynaklar: 1. [1] Karakolhane Caddesi'ndeki küçük kahvecilerde oturmak da güzel bir seçenek. kaynaklar: 1. [1] Hafta içi öğleden sonra burası daha sakin oluyor. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Yeldeğirmeni'nin duvar resimli sokaklarında dolaşarak kalabalıktan uzaklaşabilirsin. kaynaklar: 1",
+            "sources": [
+              "c06"
+            ]
+          },
+          {
+            "text": "Karakolhane Caddesi'ndeki küçük kahvecilerde oturmak da güzel bir seçenek. kaynaklar: 1",
+            "sources": [
+              "c06"
+            ]
+          },
+          {
+            "text": "Hafta içi öğleden sonra burası daha sakin oluyor. kaynaklar: 1",
+            "sources": [
+              "c06"
+            ]
+          }
+        ],
+        "sources": [
+          "c06"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 2432.5103180000006,
+      "verdicts": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q07",
+      "type": "duplicate",
+      "query": "Gece yarısından sonra Kadıköy sokaklarında yalnız dolaşmak tehlikeli mi?",
+      "sources": [
+        "c07",
+        "c43"
+      ],
+      "summary": {
+        "text": "Bahariye ve çarşı çevresi gece yarısına kadar kalabalık ve aydınlık, bu yüzden güvenli olabilir. kaynaklar: 1. [1] Sahile inen ara sokaklarda gece 02:00'den sonra pek kimse olmuyor, ana caddeden git. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Bahariye ve çarşı çevresi gece yarısına kadar kalabalık ve aydınlık, bu yüzden güvenli olabilir. kaynaklar: 1",
+            "sources": [
+              "c07"
+            ]
+          },
+          {
+            "text": "Sahile inen ara sokaklarda gece 02:00'den sonra pek kimse olmuyor, ana caddeden git. kaynaklar: 1",
+            "sources": [
+              "c07"
+            ]
+          }
+        ],
+        "sources": [
+          "c07"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1895.3689250000025,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q08",
+      "type": "duplicate",
+      "query": "Moda'da güneşin batışını seyretmek için nereye gideyim?",
+      "sources": [
+        "c10"
+      ],
+      "summary": {
+        "text": "Moda Burnu'ndaki çay bahçesinin alt tarafındaki kayalıklar tam da bu iş için ideal. kaynak 1. [1] Adalar'a karşı gün batımı orada çok güzel görünüyor, unutma. kaynak 1. [1]",
+        "sentences": [
+          {
+            "text": "Moda Burnu'ndaki çay bahçesinin alt tarafındaki kayalıklar tam da bu iş için ideal. kaynak 1",
+            "sources": [
+              "c10"
+            ]
+          },
+          {
+            "text": "Adalar'a karşı gün batımı orada çok güzel görünüyor, unutma. kaynak 1",
+            "sources": [
+              "c10"
+            ]
+          }
+        ],
+        "sources": [
+          "c10"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1723.193048999994,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q09",
+      "type": "duplicate",
+      "query": "Moda'nın en meşhur dondurmacısı hangisi?",
+      "sources": [
+        "c11"
+      ],
+      "summary": {
+        "text": "Moda'nın en meşhur dondurmacısı, Moda Caddesi'nin sonundaki eski dondurmacıdır. Kaymaklı ve vişneli dondurmalarını mutlaka denemelisin. Yaz akşamları sırası çok uzun olabiliyor. [1]",
+        "sentences": [
+          {
+            "text": "Moda'nın en meşhur dondurmacısı, Moda Caddesi'nin sonundaki eski dondurmacıdır. Kaymaklı ve vişneli dondurmalarını mutlaka denemelisin. Yaz akşamları sırası çok uzun olabiliyor.",
+            "sources": [
+              "c11"
+            ]
+          }
+        ],
+        "sources": [
+          "c11"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1459.8591520000045,
+      "verdicts": [
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q10",
+      "type": "duplicate",
+      "query": "Moda'da sohbet edilebilecek sessiz bir bar arıyorum, şarap içmek istiyorum",
+      "sources": [
+        "c12"
+      ],
+      "summary": {
+        "text": "Moda'nın ara sokaklarında birkaç küçük şarap barı var, müzik kısık ve sohbet edilebiliyor. kaynaklar: 1. [1] Kadeh fiyatları 250 TL'den başlıyor. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Moda'nın ara sokaklarında birkaç küçük şarap barı var, müzik kısık ve sohbet edilebiliyor. kaynaklar: 1",
+            "sources": [
+              "c12"
+            ]
+          },
+          {
+            "text": "Kadeh fiyatları 250 TL'den başlıyor. kaynaklar: 1",
+            "sources": [
+              "c12"
+            ]
+          }
+        ],
+        "sources": [
+          "c12"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1793.3279890000122,
+      "verdicts": [
+        true,
+        false
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q11",
+      "type": "duplicate",
+      "query": "Beşiktaş'ta serpme kahvaltı nerede yapılır?",
+      "sources": [
+        "c20"
+      ],
+      "summary": {
+        "text": "Beşiktaş çarşı'daki kahvaltıcılar sokağında serpme kahvaltı yapabilirsin, kişi başı 450-600 TL civarında. [1] Hafta sonu 10:00'dan önce gitmezsen sıra beklemeye hazırlıklı ol. [1]",
+        "sentences": [
+          {
+            "text": "Beşiktaş çarşı'daki kahvaltıcılar sokağında serpme kahvaltı yapabilirsin, kişi başı 450-600 TL civarında.",
+            "sources": [
+              "c20"
+            ]
+          },
+          {
+            "text": "Hafta sonu 10:00'dan önce gitmezsen sıra beklemeye hazırlıklı ol.",
+            "sources": [
+              "c20"
+            ]
+          }
+        ],
+        "sources": [
+          "c20"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1967.4775290000107,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q12",
+      "type": "duplicate",
+      "query": "Beşiktaş iskelesinden karşıya, Üsküdar'a vapur var mı?",
+      "sources": [
+        "c22"
+      ],
+      "summary": {
+        "text": "Evet, Beşiktaş iskelesinden Üsküdar'a vapur var. Vapur seferleri yaklaşık 15-20 dakıkada bir kalkıyor. [1]",
+        "sentences": [
+          {
+            "text": "Evet, Beşiktaş iskelesinden Üsküdar'a vapur var. Vapur seferleri yaklaşık 15-20 dakıkada bir kalkıyor.",
+            "sources": [
+              "c22"
+            ]
+          }
+        ],
+        "sources": [
+          "c22"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1200.5322529999976,
+      "verdicts": [
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q13",
+      "type": "duplicate",
+      "query": "Beşiktaş'ta az parayla karın doyurmak için öneri?",
+      "sources": [
+        "c23"
+      ],
+      "summary": {
+        "text": "Çarşı'daki dürümcüler ve tantunicilerde 150-200 TL'ye doyabilirsin. kaynak: 1. [1]",
+        "sentences": [
+          {
+            "text": "Çarşı'daki dürümcüler ve tantunicilerde 150-200 TL'ye doyabilirsin. kaynak: 1",
+            "sources": [
+              "c23"
+            ]
+          }
+        ],
+        "sources": [
+          "c23"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1093.143750999996,
+      "verdicts": [
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q14",
+      "type": "duplicate",
+      "query": "Beşiktaş yakınlarında sessiz sakin yeşil bir alan var mı?",
+      "sources": [
+        "c24"
+      ],
+      "summary": {
+        "text": "Yıldız Parkı'nın üst tarafı çok sakin, ağaçlık yollar ve küçük bir göl var. kaynaklar: 1. [1] Hafta içi sabahları neredeyse boş. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Yıldız Parkı'nın üst tarafı çok sakin, ağaçlık yollar ve küçük bir göl var. kaynaklar: 1",
+            "sources": [
+              "c24"
+            ]
+          },
+          {
+            "text": "Hafta içi sabahları neredeyse boş. kaynaklar: 1",
+            "sources": [
+              "c24"
+            ]
+          }
+        ],
+        "sources": [
+          "c24"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1566.4623980000033,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q15",
+      "type": "duplicate",
+      "query": "Beyoğlu'nda terasında içki içilebilen manzaralı bir mekan?",
+      "sources": [
+        "c30"
+      ],
+      "summary": {
+        "text": "İstiklal Caddesi'nin Tünel tarafındaki binaların terasında manzaralı barlar bulabilirsin. kaynaklar: 1. [1] Kokteyller genellikle 400 TL'den başlıyor; gün batımından önce gitmek en iyisi. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "İstiklal Caddesi'nin Tünel tarafındaki binaların terasında manzaralı barlar bulabilirsin. kaynaklar: 1",
+            "sources": [
+              "c30"
+            ]
+          },
+          {
+            "text": "Kokteyller genellikle 400 TL'den başlıyor; gün batımından önce gitmek en iyisi. kaynaklar: 1",
+            "sources": [
+              "c30"
+            ]
+          }
+        ],
+        "sources": [
+          "c30"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1890.5389809999906,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q16",
+      "type": "duplicate",
+      "query": "Rakı balık için Beyoğlu'nda hangi meyhaneye gidilir?",
+      "sources": [
+        "c31"
+      ],
+      "summary": {
+        "text": "Asmalımescit'teki meyhaneler rakı balık için popülerdir. [1] Rakı balık için kişi başı yaklaşık 1500 TL ödemenizi bekleyebilirsiniz. [1]",
+        "sentences": [
+          {
+            "text": "Asmalımescit'teki meyhaneler rakı balık için popülerdir.",
+            "sources": [
+              "c31"
+            ]
+          },
+          {
+            "text": "Rakı balık için kişi başı yaklaşık 1500 TL ödemenizi bekleyebilirsiniz.",
+            "sources": [
+              "c31"
+            ]
+          }
+        ],
+        "sources": [
+          "c31"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1505.3965600000083,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q17",
+      "type": "duplicate",
+      "query": "Taksimden Galata kulesine yürüyerek nasıl giderim?",
+      "sources": [
+        "c33"
+      ],
+      "summary": {
+        "text": "İstiklal Caddesi'nden aşağı yürüyerek Tünel'e inebilirsin, bu yaklaşık 25 dakika sürer. [1]",
+        "sentences": [
+          {
+            "text": "İstiklal Caddesi'nden aşağı yürüyerek Tünel'e inebilirsin, bu yaklaşık 25 dakika sürer.",
+            "sources": [
+              "c33"
+            ]
+          }
+        ],
+        "sources": [
+          "c33"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1163.6604599999991,
+      "verdicts": [
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q18",
+      "type": "duplicate",
+      "query": "Beyoğlu'nda geceleri girilmemesi gereken bölgeler var mı?",
+      "sources": [
+        "c34"
+      ],
+      "summary": {
+        "text": "Tarlabaşı'ndaki karanlık ara sokaklara gece girme, özellikle dikkat etmelisin. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Tarlabaşı'ndaki karanlık ara sokaklara gece girme, özellikle dikkat etmelisin. kaynaklar: 1",
+            "sources": [
+              "c34"
+            ]
+          }
+        ],
+        "sources": [
+          "c34"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1092.712599999999,
+      "verdicts": [
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q19",
+      "type": "duplicate",
+      "query": "Karaköy'ün en iyi baklavacısı hangisi?",
+      "sources": [
+        "c36"
+      ],
+      "summary": {
+        "text": "Karaköy'deki köklü baklavacılar sabah taze çıkarıyor; fıstıklı kare denemelisin. kaynaklar: 1. [1] Porsiyon almak daha mantıklı, kilo fiyatı yüksek. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Karaköy'deki köklü baklavacılar sabah taze çıkarıyor; fıstıklı kare denemelisin. kaynaklar: 1",
+            "sources": [
+              "c36"
+            ]
+          },
+          {
+            "text": "Porsiyon almak daha mantıklı, kilo fiyatı yüksek. kaynaklar: 1",
+            "sources": [
+              "c36"
+            ]
+          }
+        ],
+        "sources": [
+          "c36"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1631.9593310000055,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q20",
+      "type": "duplicate",
+      "query": "Kız Kulesi manzarasına karşı oturabileceğim bir yer?",
+      "sources": [
+        "c40"
+      ],
+      "summary": {
+        "text": "Salacak sahilindeki çay bahçeleri Kız Kulesi'ne tam karşıda ve arkasında tarihi yarımada var. kaynaklar: 1. [1] Gün batımında Kız Kulesi'ni görmen çok güzel olur. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Salacak sahilindeki çay bahçeleri Kız Kulesi'ne tam karşıda ve arkasında tarihi yarımada var. kaynaklar: 1",
+            "sources": [
+              "c40"
+            ]
+          },
+          {
+            "text": "Gün batımında Kız Kulesi'ni görmen çok güzel olur. kaynaklar: 1",
+            "sources": [
+              "c40"
+            ]
+          }
+        ],
+        "sources": [
+          "c40"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1678.6626819999947,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q21",
+      "type": "duplicate",
+      "query": "Üsküdar'da muhallebi ve sütlü tatlı nerede yenir?",
+      "sources": [
+        "c41"
+      ],
+      "summary": {
+        "text": "İskele meydanındaki eski muhallebiciler hala açık ve tavuk göğsü, kazandibi gibi tatlılar deneyebilirsin. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "İskele meydanındaki eski muhallebiciler hala açık ve tavuk göğsü, kazandibi gibi tatlılar deneyebilirsin. kaynaklar: 1",
+            "sources": [
+              "c41"
+            ]
+          }
+        ],
+        "sources": [
+          "c41"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1298.958381999997,
+      "verdicts": [
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q22",
+      "type": "duplicate",
+      "query": "Çamlıca'ya Üsküdar'dan nasıl ulaşırım?",
+      "sources": [
+        "c42"
+      ],
+      "summary": {
+        "text": "Üsküdar'dan Kısıklı'ya otobüsle gidip, son duraktan 15 dakika yürümen gerekiyor. kaynaklar: 1. [1] Veya taksiyle 15 dakikada Çamlıca'ya ulaşabilirsin. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Üsküdar'dan Kısıklı'ya otobüsle gidip, son duraktan 15 dakika yürümen gerekiyor. kaynaklar: 1",
+            "sources": [
+              "c42"
+            ]
+          },
+          {
+            "text": "Veya taksiyle 15 dakikada Çamlıca'ya ulaşabilirsin. kaynaklar: 1",
+            "sources": [
+              "c42"
+            ]
+          }
+        ],
+        "sources": [
+          "c42"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1850.7984339999966,
+      "verdicts": [
+        true,
+        false
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q23",
+      "type": "duplicate",
+      "query": "Sarıyer'de boğaz kenarında balık yiyebileceğim yer",
+      "sources": [
+        "c50"
+      ],
+      "summary": {
+        "text": "Rumelikavağı'ndaki iskele önündeki lokantalarda hamsi ve istavrit gibi taze balıklar bulabilirsin. kaynaklar: 1. [1] Akşam saatlerinde boğaz manzarası eşliğinde balık yiyebilirsin. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Rumelikavağı'ndaki iskele önündeki lokantalarda hamsi ve istavrit gibi taze balıklar bulabilirsin. kaynaklar: 1",
+            "sources": [
+              "c50"
+            ]
+          },
+          {
+            "text": "Akşam saatlerinde boğaz manzarası eşliğinde balık yiyebilirsin. kaynaklar: 1",
+            "sources": [
+              "c50"
+            ]
+          }
+        ],
+        "sources": [
+          "c50"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1956.1393669999961,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q24",
+      "type": "duplicate",
+      "query": "Belgrad ormanında yürüyüş yapılır mı, ne zaman gitmeli?",
+      "sources": [
+        "c51"
+      ],
+      "summary": {
+        "text": "Belgrad Ormanı'nda 6 km'lik bir yürüyüş parkuru var. [1] Hafta sonu öğleden sonraları çok kalabalık olduğu için sabah erken gitmeni öneririm. [1]",
+        "sentences": [
+          {
+            "text": "Belgrad Ormanı'nda 6 km'lik bir yürüyüş parkuru var.",
+            "sources": [
+              "c51"
+            ]
+          },
+          {
+            "text": "Hafta sonu öğleden sonraları çok kalabalık olduğu için sabah erken gitmeni öneririm.",
+            "sources": [
+              "c51"
+            ]
+          }
+        ],
+        "sources": [
+          "c51"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1577.851497999989,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q25",
+      "type": "duplicate",
+      "query": "Sultanahmet'te turistik olmayan, fiyatı makul bir yemek yeri?",
+      "sources": [
+        "c60"
+      ],
+      "summary": {
+        "text": "Cağaloğlu'na gidip esnaf lokantalarından birine bakabilirsin, Sultanahmet'te daha uygun fiyatlı yemekler bulabilirsin. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Cağaloğlu'na gidip esnaf lokantalarından birine bakabilirsin, Sultanahmet'te daha uygun fiyatlı yemekler bulabilirsin. kaynaklar: 1",
+            "sources": [
+              "c60"
+            ]
+          }
+        ],
+        "sources": [
+          "c60"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1276.0351129999908,
+      "verdicts": [
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q26",
+      "type": "duplicate",
+      "query": "Kapalıçarşı'da kazıklanmamak için ne yapmalı?",
+      "sources": [
+        "c64"
+      ],
+      "summary": {
+        "text": "Fiyat sormadan bir şey denememek, ilk söylenen fiyatın yarısından pazarlığa başlamak önemli. [1] Halı dükkânına davet edenlere nazikçe hayır demeyi unutma. [1]",
+        "sentences": [
+          {
+            "text": "Fiyat sormadan bir şey denememek, ilk söylenen fiyatın yarısından pazarlığa başlamak önemli.",
+            "sources": [
+              "c64"
+            ]
+          },
+          {
+            "text": "Halı dükkânına davet edenlere nazikçe hayır demeyi unutma.",
+            "sources": [
+              "c64"
+            ]
+          }
+        ],
+        "sources": [
+          "c64"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1762.7700859999895,
+      "verdicts": [
+        false,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q27",
+      "type": "duplicate",
+      "query": "Balat'ta kahvaltı nerede yapılır?",
+      "sources": [
+        "c65"
+      ],
+      "summary": {
+        "text": "Balat'ın renkli evlerinin olduğu yokuşta küçük kahvaltıcılar var. [1] Hafta sonu fotoğraf çekenler yüzünden bu kahvaltıcılar kalabalık oluyor. [1] Tabak kahvaltılar yaklaşık 350 TL civarında. [1]",
+        "sentences": [
+          {
+            "text": "Balat'ın renkli evlerinin olduğu yokuşta küçük kahvaltıcılar var.",
+            "sources": [
+              "c65"
+            ]
+          },
+          {
+            "text": "Hafta sonu fotoğraf çekenler yüzünden bu kahvaltıcılar kalabalık oluyor.",
+            "sources": [
+              "c65"
+            ]
+          },
+          {
+            "text": "Tabak kahvaltılar yaklaşık 350 TL civarında.",
+            "sources": [
+              "c65"
+            ]
+          }
+        ],
+        "sources": [
+          "c65"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1946.196730999989,
+      "verdicts": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q28",
+      "type": "duplicate",
+      "query": "Şişliden havaalanına en çabuk ulaşım?",
+      "sources": [
+        "c72"
+      ],
+      "summary": {
+        "text": "Mecidiyeköy'den havalimanı metrosuna aktarma yaparak en hızlı ulaşım sağlayabilirsin. Kaynak: 1. [1] Bu aktarma yaklaşık 50 dakikayı bulabilir, ancak trafikten bağımsız bir şekilde seyahat edebilirsin. Kaynak: 1. [1] Havaist otobüsü trafiğe takılabilir, bu yüzden metro tercih etmen daha iyi olur. Kaynak: 1. [1]",
+        "sentences": [
+          {
+            "text": "Mecidiyeköy'den havalimanı metrosuna aktarma yaparak en hızlı ulaşım sağlayabilirsin. Kaynak: 1",
+            "sources": [
+              "c72"
+            ]
+          },
+          {
+            "text": "Bu aktarma yaklaşık 50 dakikayı bulabilir, ancak trafikten bağımsız bir şekilde seyahat edebilirsin. Kaynak: 1",
+            "sources": [
+              "c72"
+            ]
+          },
+          {
+            "text": "Havaist otobüsü trafiğe takılabilir, bu yüzden metro tercih etmen daha iyi olur. Kaynak: 1",
+            "sources": [
+              "c72"
+            ]
+          }
+        ],
+        "sources": [
+          "c72"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 2745.5808370000013,
+      "verdicts": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q29",
+      "type": "duplicate",
+      "query": "Bakırköy'den Sultanahmet'e toplu taşımayla nasıl gidilir?",
+      "sources": [
+        "c80"
+      ],
+      "summary": {
+        "text": "Bakırköy'den Marmaray'a binip Sirkeci'de inebilirsin. kaynak: 1. [1] Sirkeci'den sonra tramvaya aktarılman gerekiyor. kaynak: 1. [1] Bu yolculuk yaklaşık 35 dakika sürer ve trafiğe pek etkilenmez. kaynak: 1. [1]",
+        "sentences": [
+          {
+            "text": "Bakırköy'den Marmaray'a binip Sirkeci'de inebilirsin. kaynak: 1",
+            "sources": [
+              "c80"
+            ]
+          },
+          {
+            "text": "Sirkeci'den sonra tramvaya aktarılman gerekiyor. kaynak: 1",
+            "sources": [
+              "c80"
+            ]
+          },
+          {
+            "text": "Bu yolculuk yaklaşık 35 dakika sürer ve trafiğe pek etkilenmez. kaynak: 1",
+            "sources": [
+              "c80"
+            ]
+          }
+        ],
+        "sources": [
+          "c80"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 2208.471009000001,
+      "verdicts": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q30",
+      "type": "duplicate",
+      "query": "Ortaköy'de kumpir nereden alınır?",
+      "sources": [
+        "c97"
+      ],
+      "summary": {
+        "text": "Ortaköy camisinin yanındaki kumpirciler yan yana, hepsi benzer. [1] Porsiyonlar büyük, iki kişi paylaşabilirsin. [1]",
+        "sentences": [
+          {
+            "text": "Ortaköy camisinin yanındaki kumpirciler yan yana, hepsi benzer.",
+            "sources": [
+              "c97"
+            ]
+          },
+          {
+            "text": "Porsiyonlar büyük, iki kişi paylaşabilirsin.",
+            "sources": [
+              "c97"
+            ]
+          }
+        ],
+        "sources": [
+          "c97"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1443.2516590000014,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q31",
+      "type": "duplicate",
+      "query": "Kadıköy'de hafta sonu geç saate kadar açık bar?",
+      "sources": [
+        "c95",
+        "c03",
+        "c07"
+      ],
+      "summary": null,
+      "ms": 345.4734989999997,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q32",
+      "type": "duplicate",
+      "query": "Galata'da manzaralı bir terasta kahvaltı yapmak istiyorum",
+      "sources": [
+        "c96"
+      ],
+      "summary": {
+        "text": "Galata Kulesi'nin altındaki yokuşta terası olan kafeler bulabilirsin. kaynak: 1. [1] Kahvaltı için yaklaşık 600 TL civarı ödemen gerekecek. kaynak: 1. [1]",
+        "sentences": [
+          {
+            "text": "Galata Kulesi'nin altındaki yokuşta terası olan kafeler bulabilirsin. kaynak: 1",
+            "sources": [
+              "c96"
+            ]
+          },
+          {
+            "text": "Kahvaltı için yaklaşık 600 TL civarı ödemen gerekecek. kaynak: 1",
+            "sources": [
+              "c96"
+            ]
+          }
+        ],
+        "sources": [
+          "c96"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1813.0625379999983,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q40",
+      "type": "related",
+      "query": "Kadıköy'de akşam ne yesem, hem ucuz hem lezzetli olsun?",
+      "sources": [
+        "c01",
+        "c02",
+        "c04"
+      ],
+      "summary": {
+        "text": "Çarşı'nın içindeki esnaf lokantalarında 200-250 TL civarında, lezzetli tabldot öğle yemeği yiyebilirsin. Sulu yemekler için 13:00'ten sonra gitmeyi unutma. kaynak: 1. [1] Balıkçılar çarşısından balık seçip arkadaki ocakbaşlarında pişirebilir, akşam 19:00'dan sonra kalabalıktan kaçın. kaynak: 2. [2] Yeldeğirmeni'ndeki kafelerde 300 TL'yi geçmeyecek serpme yerine veya tabak kahvaltı yapabilirsin. Hafta sonu erken saatlerde gitmekte fayda var. kaynak: 3. [3]",
+        "sentences": [
+          {
+            "text": "Çarşı'nın içindeki esnaf lokantalarında 200-250 TL civarında, lezzetli tabldot öğle yemeği yiyebilirsin. Sulu yemekler için 13:00'ten sonra gitmeyi unutma. kaynak: 1",
+            "sources": [
+              "c01"
+            ]
+          },
+          {
+            "text": "Balıkçılar çarşısından balık seçip arkadaki ocakbaşlarında pişirebilir, akşam 19:00'dan sonra kalabalıktan kaçın. kaynak: 2",
+            "sources": [
+              "c02"
+            ]
+          },
+          {
+            "text": "Yeldeğirmeni'ndeki kafelerde 300 TL'yi geçmeyecek serpme yerine veya tabak kahvaltı yapabilirsin. Hafta sonu erken saatlerde gitmekte fayda var. kaynak: 3",
+            "sources": [
+              "c04"
+            ]
+          }
+        ],
+        "sources": [
+          "c01",
+          "c02",
+          "c04"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 3698.705621999994,
+      "verdicts": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q41",
+      "type": "related",
+      "query": "Anadolu yakasında gün batımı izlenecek yerler?",
+      "sources": [],
+      "summary": null,
+      "ms": 0.008032000012462959,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q42",
+      "type": "related",
+      "query": "İstanbul'da kahvaltı için semt önerisi?",
+      "sources": [],
+      "summary": null,
+      "ms": 0.0014659999869763851,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q43",
+      "type": "related",
+      "query": "Boğaz manzaralı sakin bir yer arıyorum",
+      "sources": [],
+      "summary": null,
+      "ms": 0.0013970000145491213,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q44",
+      "type": "related",
+      "query": "Gece tek başıma dolaşırken hangi semtler güvenli?",
+      "sources": [
+        "c07"
+      ],
+      "summary": {
+        "text": "Bahariye ve çarşı çevresi gece yarısına kadar kalabalık ve aydınlık. kaynaklar: 1. [1] Sahile inen ara sokaklarda gece 02:00'den sonra pek kimse olmuyor, ana caddeden git. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Bahariye ve çarşı çevresi gece yarısına kadar kalabalık ve aydınlık. kaynaklar: 1",
+            "sources": [
+              "c07"
+            ]
+          },
+          {
+            "text": "Sahile inen ara sokaklarda gece 02:00'den sonra pek kimse olmuyor, ana caddeden git. kaynaklar: 1",
+            "sources": [
+              "c07"
+            ]
+          }
+        ],
+        "sources": [
+          "c07"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1867.914174000005,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q45",
+      "type": "related",
+      "query": "Avrupa yakasından Anadolu yakasına nasıl geçerim?",
+      "sources": [],
+      "summary": null,
+      "ms": 0.0013970000145491213,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q46",
+      "type": "related",
+      "query": "İstanbul'da ücretsiz denize girilebilecek yer?",
+      "sources": [],
+      "summary": null,
+      "ms": 0.0019560000218916684,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q47",
+      "type": "related",
+      "query": "Ucuz ve doyurucu sokak lezzetleri nerede?",
+      "sources": [
+        "c23"
+      ],
+      "summary": {
+        "text": "Beşiktaş Çarşı'ndaki dürümcüler ve tantunicilerde 150-200 TL'ye doyabilirsin. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Beşiktaş Çarşı'ndaki dürümcüler ve tantunicilerde 150-200 TL'ye doyabilirsin. kaynaklar: 1",
+            "sources": [
+              "c23"
+            ]
+          }
+        ],
+        "sources": [
+          "c23"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1189.7917219999945,
+      "verdicts": [
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q48",
+      "type": "related",
+      "query": "Tarihi yarımadada gezilecek az bilinen yerler",
+      "sources": [],
+      "summary": null,
+      "ms": 0.0018860000127460808,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q49",
+      "type": "related",
+      "query": "Doğa yürüyüşü ve yeşil alan önerisi",
+      "sources": [],
+      "summary": null,
+      "ms": 0.0018859999836422503,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q50",
+      "type": "related",
+      "query": "Canlı müzik ya da konser için uygun fiyatlı yerler",
+      "sources": [
+        "c35"
+      ],
+      "summary": {
+        "text": "Beyoğlu'nda Kurtuluş'a yakın küçük kulüplerde yerel grupların konserlerini 150-200 TL civarında bulabilirsin. kaynaklar: 1. [1] Hatta hafta içi bazı gecelerde ücretsiz konserler de olabilir, dikkatli bak. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "Beyoğlu'nda Kurtuluş'a yakın küçük kulüplerde yerel grupların konserlerini 150-200 TL civarında bulabilirsin. kaynaklar: 1",
+            "sources": [
+              "c35"
+            ]
+          },
+          {
+            "text": "Hatta hafta içi bazı gecelerde ücretsiz konserler de olabilir, dikkatli bak. kaynaklar: 1",
+            "sources": [
+              "c35"
+            ]
+          }
+        ],
+        "sources": [
+          "c35"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1876.039369999984,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q51",
+      "type": "related",
+      "query": "Tatlı krizine girdim, nerede güzel tatlı yenir?",
+      "sources": [],
+      "summary": null,
+      "ms": 0.0018159999744966626,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q52",
+      "type": "related",
+      "query": "Sahilde yürüyüş yapabileceğim güzergah?",
+      "sources": [],
+      "summary": null,
+      "ms": 0.0019560000218916684,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q53",
+      "type": "related",
+      "query": "Balık ekmek ya da balık için uygun yerler",
+      "sources": [
+        "c44",
+        "c50",
+        "c02"
+      ],
+      "summary": {
+        "text": "Üsküdar'da çarşı içindeki küçük balıkçılardan alırsan, balık ekmekler 180 TL civarında ve daha tazedir. kaynaklar: 1. [1] Sarıyer'de Rumelikavağı'ndaki iskele önü lokantalarında balık mevsiminde hamsi ve istavrit bulabilirsin, boğaz manzarasıyla keyif alırsın. kaynaklar: 2. [2] Kadıköy'de Balıkçılar Çarşısı'nda balık seçip ocakbaşlarına pişirtip akşam 19:00'dan sonra yiyebilirsin. kaynaklar: 3. [3]",
+        "sentences": [
+          {
+            "text": "Üsküdar'da çarşı içindeki küçük balıkçılardan alırsan, balık ekmekler 180 TL civarında ve daha tazedir. kaynaklar: 1",
+            "sources": [
+              "c44"
+            ]
+          },
+          {
+            "text": "Sarıyer'de Rumelikavağı'ndaki iskele önü lokantalarında balık mevsiminde hamsi ve istavrit bulabilirsin, boğaz manzarasıyla keyif alırsın. kaynaklar: 2",
+            "sources": [
+              "c50"
+            ]
+          },
+          {
+            "text": "Kadıköy'de Balıkçılar Çarşısı'nda balık seçip ocakbaşlarına pişirtip akşam 19:00'dan sonra yiyebilirsin. kaynaklar: 3",
+            "sources": [
+              "c02"
+            ]
+          }
+        ],
+        "sources": [
+          "c44",
+          "c50",
+          "c02"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 3377.052509000001,
+      "verdicts": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q54",
+      "type": "related",
+      "query": "Gece geç saatte açık yemek yeri",
+      "sources": [
+        "c37"
+      ],
+      "summary": {
+        "text": "İstiklal'e çıkan ara sokaklarda sabaha kadar açık işkembeci ve çorbacılar bulabilirsin. kaynaklar: 1. [1] Gece 03:00'te bile sıcak mercimek yiyebilirsin. kaynaklar: 1. [1]",
+        "sentences": [
+          {
+            "text": "İstiklal'e çıkan ara sokaklarda sabaha kadar açık işkembeci ve çorbacılar bulabilirsin. kaynaklar: 1",
+            "sources": [
+              "c37"
+            ]
+          },
+          {
+            "text": "Gece 03:00'te bile sıcak mercimek yiyebilirsin. kaynaklar: 1",
+            "sources": [
+              "c37"
+            ]
+          }
+        ],
+        "sources": [
+          "c37"
+        ],
+        "model": "gemma3:4b"
+      },
+      "ms": 1950.2200860000157,
+      "verdicts": [
+        true,
+        true
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q60",
+      "type": "negative",
+      "query": "Kadıköy'de diş hekimi önerir misin?",
+      "sources": [
+        "c06",
+        "c02",
+        "c08"
+      ],
+      "summary": null,
+      "ms": 325.3587079999852,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q61",
+      "type": "negative",
+      "query": "Moda'da kiralık daire fiyatları ne kadar?",
+      "sources": [
+        "c12",
+        "c14",
+        "c15"
+      ],
+      "summary": null,
+      "ms": 313.2245080000139,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q62",
+      "type": "negative",
+      "query": "Beşiktaş'ta otopark ücretleri nasıl?",
+      "sources": [
+        "c24",
+        "c23",
+        "c22"
+      ],
+      "summary": null,
+      "ms": 339.98369700001786,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q63",
+      "type": "negative",
+      "query": "Beyoğlu'nda kuaför var mı?",
+      "sources": [
+        "c37",
+        "c32",
+        "c35"
+      ],
+      "summary": null,
+      "ms": 309.6525010000041,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q64",
+      "type": "negative",
+      "query": "Üsküdar'da nöbetçi eczane hangisi?",
+      "sources": [
+        "c41",
+        "c22",
+        "c44"
+      ],
+      "summary": null,
+      "ms": 344.2725199999986,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q65",
+      "type": "negative",
+      "query": "Kadıköy'de gece kulübünde çalışmak için iş ilanı",
+      "sources": [
+        "c95",
+        "c03",
+        "c02"
+      ],
+      "summary": null,
+      "ms": 325.43952800001716,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q66",
+      "type": "negative",
+      "query": "Sarıyer'de satılık yazlık",
+      "sources": [
+        "c50",
+        "c53",
+        "c54"
+      ],
+      "summary": null,
+      "ms": 307.5660419999913,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q67",
+      "type": "negative",
+      "query": "Fatih'te vize başvurusu için konsolosluk nerede?",
+      "sources": [
+        "c62",
+        "c63",
+        "c67"
+      ],
+      "summary": null,
+      "ms": 319.49036899997736,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q68",
+      "type": "negative",
+      "query": "Şişli'de veteriner önerisi",
+      "sources": [
+        "c73",
+        "c70",
+        "c09"
+      ],
+      "summary": null,
+      "ms": 299.7774339999887,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q69",
+      "type": "negative",
+      "query": "Bakırköy'de hastane acil servisi ne kadar bekletiyor?",
+      "sources": [
+        "c80",
+        "c25",
+        "c91"
+      ],
+      "summary": null,
+      "ms": 308.36623499999405,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q70",
+      "type": "negative",
+      "query": "Kadıköy'de balık tutmak için olta nereden alınır?",
+      "sources": [
+        "c02",
+        "c08",
+        "c05"
+      ],
+      "summary": null,
+      "ms": 345.2070370000147,
+      "verdicts": null
+    },
+    {
+      "model": "gemma3:4b",
+      "id": "q71",
+      "type": "negative",
+      "query": "Beşiktaş'ta kahvaltılık peynir toptan nereden alınır?",
+      "sources": [
+        "c20",
+        "c23",
+        "c04"
+      ],
+      "summary": null,
+      "ms": 327.0856689999928,
+      "verdicts": null
+    }
+  ]
+}

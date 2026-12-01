@@ -97,6 +97,13 @@ interface Row {
 }
 const rows: Row[] = [];
 
+/** Modeli Ollama'nın belleğinden hemen çıkar: 13 GB'lık makinede özet modeli, hakem ve embedding aynı anda sığmıyor. */
+async function unload(model: string): Promise<void> {
+  await fetch(new URL("/api/generate", OLLAMA), { method: "POST", body: JSON.stringify({ model, keep_alive: 0 }) }).catch(() => {});
+}
+await unload(EMBEDDING_MODEL);
+
+// 1. aşama: her model sırayla bütün özetleri yazar, sonra bellekten çıkar.
 for (const model of MODELS) {
   const generator = ollamaGenerator({ baseUrl: OLLAMA, model, timeoutMs: 600_000, think: model.startsWith("qwen3") ? false : undefined });
   process.stdout.write(`${model}: `);
@@ -105,11 +112,22 @@ for (const model of MODELS) {
     const t = performance.now();
     const s = sources.length ? await summarizeAnswers(core.ctx, generator, { question: q.query, answerIds: sources }) : null;
     const ms = performance.now() - t;
-    rows.push({ model, id: q.id, type: q.type, query: q.query, sources, summary: s, ms, verdicts: s ? await judgeSummary(s) : null });
+    rows.push({ model, id: q.id, type: q.type, query: q.query, sources, summary: s, ms, verdicts: null });
     process.stdout.write(s ? "." : "·");
   }
   process.stdout.write("\n");
+  await unload(model);
 }
+
+// 2. aşama: hakem bütün özetleri değerlendirir (tek model bellekte).
+process.stdout.write(`hakem ${JUDGE_MODEL}: `);
+for (const r of rows) {
+  if (!r.summary) continue;
+  r.verdicts = await judgeSummary(r.summary);
+  process.stdout.write(r.verdicts ? "." : "x");
+}
+process.stdout.write("\n");
+await unload(JUDGE_MODEL);
 
 const p = (x: number | null) => (x === null || Number.isNaN(x) ? "—" : `%${(100 * x).toFixed(1)}`);
 const summaryRows = MODELS.map((model) => {
@@ -129,7 +147,7 @@ const summaryRows = MODELS.map((model) => {
   };
 });
 
-console.log(`\nÖrneklem: ${sample.length} sorgu · embedding: ${EMBEDDING_MODEL} · hakem: ${JUDGE_MODEL} (işlemci, ekran kartı yok)`);
+console.log(`\nÖrneklem: ${sample.length} sorgu · embedding: ${EMBEDDING_MODEL} · hakem: ${JUDGE_MODEL} (${process.env.HARDWARE ?? "işlemci, ekran kartı yok"})`);
 console.log("| Model | Özet üretti (pozitif) | Alakasızda çekindi | Cümle sadakati (hakem) | Tamamen kaynaklı özet | Süre p50 / p95 |");
 console.log("|---|---|---|---|---|---|");
 for (const r of summaryRows) {

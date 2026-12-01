@@ -106,8 +106,8 @@ Bağımlılıklar:
   - api: bütün POST/PATCH/DELETE uçlarında tek eklenti (plugin). web http adapter'ı anahtarı üretir ve tekrar denemede aynısını yollar.
   - Test: aynı anahtarla iki istek → tek soru, aynı cevap; farklı gövde → 422; eşzamanlı iki istek → tek işlem.
 - [~] **RAG / LLM** (ADR-039, `docs/rapor/rag.md`): anlamsal arama (bge-m3 + pgvector, iki indeks), "bu soru daha önce soruldu" uyarısı, kaynaklı otomatik özet (yerel Ollama), benchmark (`bench/rag`). Arka uç, mock, testler bitti (2026-12-01).
-  - [~] Özet benchmark'ı (4 yerel model) → sonuca göre `SUMMARY_MODEL` varsayılanı ve `rag.md` 4.2
-  - [ ] Elle puanlama: 30 özet (`bench/rag/results/summary-manual-*.csv`), ekip doldurur; hakemle uyum `rag.md`'ye
+  - [x] Özet benchmark'ı: 4 yerel model karşılaştırıldı, gemma3:4b seçildi; bütün sorgularla ekran kartında ölçüldü (sadakat %91,2, çekinme %100, p50 1,3 sn)
+  - [ ] Elle puanlama: 35 özet (`bench/rag/results/summary-manual-gemma3-4b-all-2026-12-01.csv`), ekip doldurur; hakemle uyum `rag.md`'ye
   - [ ] Veri seti etiketlerini ekipten biri gözden geçirsin (`bench/rag/queries.json`)
   - [ ] BM ve EM'ye haber: özet, brief'teki "LLM yok" maddesinden sapma (ADR-039)
 - [ ] **Eşleştirme sorgusunu lokal sayısından bağımsız yapmak** (yük testi darboğazı, `docs/rapor/yuk-testi.md`). Bugün her soruda şehirdeki bütün lokaller okunuyor, her biri için medyan süre ve günlük atama sayısı alt sorguyla yeniden hesaplanıyor (1000 lokalde: 1-2 api kopyasında api CPU'su, 4 kopyada Postgres doyuyor).

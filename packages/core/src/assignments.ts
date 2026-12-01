@@ -80,15 +80,28 @@ async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Cand
   });
 }
 
-/** Sıralı adaylardan ilk kilitlenebilen ve kilit altında kapasitesi hâlâ olanı seçer. */
+/**
+ * Sıralı adaylardan ilk kilitlenebilen ve kilit altında kapasitesi hâlâ olanı seçer.
+ * Kilit ve sayım AYRI sorgulardır. READ COMMITTED'da her sorgu başladığı anın görüntüsünü okur. Sayım kilitle aynı
+ * sorguda olursa, kilidi o arada bırakan transaction'ın eklediği atamayı görmez ve limit aşılır (k6 yük testinde
+ * bulundu, 2026-12-01). Kilit alındıktan sonra başlayan ikinci sorgu, kilidi önceki sahibinin commit'ini görür.
+ * Atama eklemek için bu kilit şarttır (tek yol assignNext), bu yüzden sayım kilit süresince doğru kalır.
+ * Sayımda üst sınır (`<= now`) YOK: `tx.now` transaction başında alınır. Önce başlayıp kilide sonra ulaşan transaction,
+ * kendisinden sonra başlayıp önce commit eden kopyanın atamasını "gelecekte" görüp saymazdı (kopyalar arası saat farkı da aynı).
+ */
 async function lockFirstAvailable(tx: Tx, ranked: Candidate[]): Promise<Candidate | null> {
   for (const c of ranked) {
-    const [row] = await tx.db
-      .select({ id: users.id, dailyLimit: users.dailyLimit, assignedToday: assignedTodaySql(tx) })
+    const [locked] = await tx.db
+      .select({ dailyLimit: users.dailyLimit })
       .from(users)
       .where(eq(users.id, c.user.id))
       .for("update", { skipLocked: true });
-    if (row && Number(row.assignedToday) < row.dailyLimit) return c;
+    if (!locked) continue;
+    const [{ n } = { n: 0 }] = await tx.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(assignments)
+      .where(and(eq(assignments.localId, c.user.id), sql`${assignments.assignedAt} >= ${dayStart(tx)}`));
+    if (Number(n) < locked.dailyLimit) return c;
   }
   return null;
 }

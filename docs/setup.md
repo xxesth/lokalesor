@@ -43,6 +43,18 @@ pnpm --filter @lokale/db migrate      # tabloları oluşturur
 
 Bir PR'ı birleştirmeden önce `pnpm lint && pnpm typecheck && pnpm test` geçmeli.
 
+## Yük testi
+Sonuçlar ve yorum: `docs/rapor/yuk-testi.md`. api, realtime ve Redis açık olmalı (`LOKALE_DEMO_AUTH=true`, demo kullanıcıları seed edilmiş).
+```bash
+psql "$DATABASE_URL" -f load/seed.sql            # İstanbul'a 1000 lokal
+docker run --rm -i --network host -e BASE_URL=http://127.0.0.1:4000 -e PEAK_RPS=200 grafana/k6 run - < load/ask.js
+psql "$DATABASE_URL" -f load/check.sql           # bütün "ihlal" satırları 0 olmalı
+# SSE: tek realtime kopyasına 1000 bağlantı
+REALTIME_URL=http://127.0.0.1:4001 REALTIME_TOKEN_SECRET=… CONNECTIONS=1000 pnpm --filter @lokale/realtime exec tsx scripts/sse-load.ts
+```
+- Birden fazla api kopyasını denemek için kopyaları farklı portlarda aç ve `Caddyfile`'ı `API_UPSTREAMS="127.0.0.1:4101 127.0.0.1:4102"` ile çalıştır; `BETTER_AUTH_URL` her kopyada Caddy'nin adresi olmalı.
+- Testi tekrar koşmadan önce soruları temizle: `truncate questions, assignments, answers, system_messages, notifications cascade`.
+
 ## Uçtan uca test
 Testler `apps/web/e2e/` içinde. Gerçek tarayıcıda (Chromium) iki boyutta çalışır: telefon (390 px) ve masaüstü (1440 px).
 

@@ -156,6 +156,7 @@ Gerekçe: Rule #7 (commit sonrası yayın) kodla zorlanır. Mock'taki "zamanı i
 ## ADR-030 — Kapasite yarışı: aday başına `FOR UPDATE SKIP LOCKED`
 Kabul · 2026-11-17
 Adaylar `domain.rankCandidates` ile sıralanır, sonra sırayla tek tek kilitlenir. Kilitli aday beklenmez, sıradakine geçilir. Kapasite kilit altında yeniden sayılır. Böylece şehrin bütün lokalleri kilitlenmez, iki eşzamanlı soru da son kapasiteyi alamaz (test: `core/assignments.test.ts`). Bir soruda aynı anda tek bekleyen atama olmasını kısmi benzersiz index garanti eder.
+- **Düzeltme (2026-12-01, k6 yük testinde bulundu):** sayım kilitten **sonra, ayrı bir sorguda** ve **üst sınırsız** (`assigned_at >= gün başı`) yapılır. Aynı sorguda sayım kilitten önceki görüntüyü okuyordu; `<= now` sınırı da sonradan başlayıp önce bitiren transaction'ın atamasını dışarıda bırakıyordu. İkisi de birden fazla api kopyasında limit aşımına yol açtı (bkz. `docs/rapor/yuk-testi.md`).
 
 ## ADR-031 — Yazı ölçeği token'ları genişletildi, Tailwind'in varsayılan boyutları kapatıldı
 Kabul · 2026-11-29 · Ökkeş (önerir; tasarım sahibinin onayıyla kesinleşir)

@@ -98,7 +98,8 @@ Bağımlılıklar:
 - [x] `apps/realtime`: `GET /events`, JWT doğrulama (`jose`), kanal yetkisi, hub, Redis aboneliği, heartbeat (2026-12-01)
 - [x] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan (2026-12-01)
 - [ ] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile uçtan uca senaryo
-- [ ] Yük testi (k6): eşzamanlı soru sorma, kapasite yarışı, 1000 SSE bağlantısı
+- [x] Yük testi (2026-12-01): k6 ile eşzamanlı soru sorma + kapasite yarışı (1/2/4 api kopyası, Caddy arkasında), 1000 ve 5000 SSE bağlantısı. Sonuçlar `docs/rapor/yuk-testi.md`. Bulunan kapasite yarışı hatası düzeltildi.
+- [ ] Eşleştirme sorgusunu lokal sayısından bağımsız yapmak (yük testi darboğazı): medyan `local_stats`'tan, günlük sayaç `users`'ta, SQL ön eleme. `local_stats` Fatih'te, ondan sonra
 - [x] `Caddyfile` (production) (2026-12-01)
 - [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
 - [ ] Code review: Fatih'in `feat/backend` dalı

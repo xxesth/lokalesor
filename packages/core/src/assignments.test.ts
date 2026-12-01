@@ -143,6 +143,45 @@ describe.skipIf(!ok)("assignments (gerçek Postgres)", () => {
     expect(locals).toContain("mert");
   });
 
+  it("yarış: çok sayıda eşzamanlı soru, birden fazla api kopyası, hiçbir lokal günlük limitini aşmaz", async () => {
+    // k6 yük testinde bulundu (2026-12-01): kilit ve sayım aynı sorgudayken sayım kilitten önceki görüntüyü okuyordu.
+    // Ayrı havuzlar ayrı api kopyalarını taklit eder: aynı anda çok sayıda transaction aynı lokalleri kilitlemeye çalışır.
+    await t.handle.db.execute(sql`update users set daily_limit = 1`);
+    for (let i = 0; i < 20; i++) await insertUser(t, { id: `yuk${i}`, district: "kadikoy", interests: ["local_food"], dailyLimit: 1 });
+    await insertUser(t, { id: "ali", city: "ankara" });
+    // Kopyaların saatleri biraz farklı (gerçekte de öyle): önce başlayan transaction sonradan gelen atamayı da saymalı.
+    const instances = Array.from({ length: 8 }, (_, k) => {
+      const inst = createTestCore();
+      inst.clock.set({ now: T0 + k * 1_000 });
+      return inst;
+    });
+    // Pencere dar: tek turda yakalanma olasılığı ~%25 idi, 5 tur ile hatalı kod büyük olasılıkla kırmızı yanar.
+    try {
+      for (let round = 0; round < 5; round++) {
+        await t.handle.db.execute(sql`truncate questions, assignments, system_messages, notifications cascade`);
+        const asks = Array.from({ length: 400 }, (_, i) => {
+          const inst = instances[i % instances.length]!;
+          return withTx(inst.ctx, async (tx) => {
+            const id = newId();
+            await tx.db.insert(questions).values({
+              id, touristId: i % 2 ? "efe" : "ali", city: "istanbul", district: "kadikoy", text: `Eşzamanlı soru ${i}, Kadıköy?`, topic: "local_food", budget: "low",
+            });
+            return assignNext(tx, id, null);
+          });
+        });
+        await Promise.all(asks);
+        const over = await t.handle.db.execute<{ local_id: string; n: number }>(
+          sql`select a.local_id, count(*)::int as n from assignments a join users u on u.id = a.local_id group by a.local_id, u.daily_limit having count(*) > u.daily_limit`,
+        );
+        expect(over.rows, `tur ${round + 1}`).toEqual([]);
+        // 23 lokal (3 senaryo + 20) × limit 1 = 23 atama, kalanlar havuza
+        expect((await t.handle.db.select().from(assignments)).length).toBe(23);
+      }
+    } finally {
+      for (const inst of instances) await inst.close();
+    }
+  }, 60_000);
+
   it("yarış: aynı süre işi iki worker'da aynı anda çalışınca tek kez işlenir", async () => {
     const { id, result } = await ask();
     const aid = (result as { assignment: { id: string } }).assignment.id;

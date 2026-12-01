@@ -15,6 +15,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docker/postgres-init.sql     # ilk açılışta lokale_test veritabanını oluşturur
 ├─ docker/seaweedfs-s3.json     # S3 kimlikleri: api yazar, anonim sadece lokale-avatars'ı okur (ADR-034)
 ├─ Caddyfile                    # production proxy: /events → realtime, /api/* → api, diğerleri → web (ADR-021)
+├─ load/                        # yük testi: ask.js (k6), seed.sql (1000 lokal), check.sql (tutarlılık kontrolleri)
 ├─ .github/workflows/ci.yml     # her PR'da lint, typecheck, test (Postgres + Redis servisli) ve Playwright e2e
 ├─ claude-design-prompts.md
 ├─ docs/setup.md                # kurulum ve komutlar
@@ -22,7 +23,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docs/
 │  ├─ brief.md                  # ürün brief'i (EM). Görsel kimlik bölümü geçersiz → handoff
 │  ├─ memory/                   # ekip hafızası
-│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, ara-rapor-guncelleme.md
+│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, ara-rapor-guncelleme.md, yuk-testi.md
 │  └─ handoff/                  # Claude Design teslimi (salt okunur referans)
 │     ├─ README.md · design/ (tokens.css, fonts) · data/seed.json · screens/*.html · screenshots/*.png
 ├─ apps/
@@ -221,6 +222,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `hub.ts` | Bellek içi kanal → bağlantı haritası, `dispatch`, `resyncAll`, yavaş istemciyi kapatma (64 KB) |
 | `redis-subscriber.ts` | `evt:*` aboneliği → `hub.dispatch()`; Redis kopup gelince `resyncAll` |
 | `realtime.test.ts` | Kanal yetkisi, hub, gerçek HTTP üzerinden SSE akışı |
+| `../scripts/sse-load.ts` | SSE yük testi: N bağlantı, Redis'ten olay, iletim oranı ve gecikme |
 
 ## `apps/worker/src/` — BullMQ
 | Dosya | İçerik |

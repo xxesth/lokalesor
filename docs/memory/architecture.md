@@ -34,7 +34,7 @@ Tarayıcı ───────►│  /        /api            /events        
 | `web` | Sadece arayüz. Veriye `HttpAdapter` üzerinden ulaşır. | 3000 | CDN veya kopya sayısı |
 | `api` | Doğrulama → `core` use-case'i → JSON. Auth ve realtime token'ı da burada. | 4000 | Yatay (state tutmaz) |
 | `realtime` | SSE bağlantılarını tutar, Redis'ten gelen sinyali ilgili bağlantılara iletir. | 4001 | Yatay (her kopya Redis'e abone) |
-| `worker` | BullMQ işleri: atama süresi, yedek tarama, ileride istatistik yenileme. | — | Genelde 1, gerekirse daha fazla (`SKIP LOCKED`) |
+| `worker` | Atama süresi (BullMQ), yedek tarama (15 sn), `local_stats` yenileme (5 dk), anlamsal indeks (10 sn), tekrar güvenliği anahtarlarının temizliği (1 sa). | — | Birden fazla kopya güvenli (`SKIP LOCKED`, advisory kilit) |
 | Postgres | Tek doğru kaynak | 5432 | Dikey + okuma replikası, ileride şehre göre sharding |
 | Redis | Pub/sub + iş kuyruğu | 6379 | Tek instance |
 
@@ -89,14 +89,14 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 | Konu | Yaklaşım |
 |---|---|
 | Kritik yazmalar | Tek transaction ile atomik. Aktör her zaman oturumdan alınır. |
-| Kapasite yarışı | `SELECT … FOR UPDATE SKIP LOCKED` |
+| Kapasite yarışı | Aday başına `SELECT … FOR UPDATE SKIP LOCKED`, sonra ayrı sorguda koşullu sayaç artışı (`users.assigned_today`; ADR-030, ADR-040) |
 | Süre takibi | BullMQ ile tam zamanında. Yedek tarama worker'ın kendi döngüsünde (15 sn), kısmi index kullanır: `assignments(deadline) WHERE status='pending'` |
-| Eşleştirme | Index'ler: `users(home_city)`, `interests` üzerinde GIN; günlük sayaç ayrı kolonda |
-| İstatistik | `local_stats` materialized view; `worker` 5 dk'da bir yeniler. Local Score değerlendirme anında artımlı güncellenir. |
-| Benzer cevap arama | Postgres full-text search (`tsvector` + GIN, Türkçe sözlük) |
+| Eşleştirme | SQL'de ön eleme (kapasite, engel, denenmiş) ve domain puanıyla ön sıralama, en iyi 50 aday (sayfalı); kesin sıralama domain'de (ADR-040). Index'ler: `users(home_city)`, `interests` üzerinde GIN |
+| İstatistik | `local_stats` materialized view (medyan yanıt süresi, yanıt oranı); `worker` 5 dk'da bir `CONCURRENTLY` yeniler |
+| Benzer cevap arama | Anlamsal arama: bge-m3 + pgvector (HNSW), iki indeks; model yoksa Postgres tam metin (`tsvector` + GIN) (ADR-039) |
 | Listeler | Cursor tabanlı sayfalama |
 | Realtime | Sadece sinyal yayını; token doğrulaması DB'ye gitmez; kanallar filtreli |
-| Ön yüz | Route bazlı code splitting. Sayfalar server component, `"use client"` sadece yaprak bileşenlerde. |
+| Ön yüz | Route bazlı code splitting. Veri TanStack Query önbelleğinde; realtime sinyali gelince sadece ilgili sorgu yeniden çekilir |
 | Gözlemlenebilirlik | pino JSON log + her istekte `requestId` |
 | Test edilebilirlik | Zaman (`now`) enjekte edilir. Mock'ta "zamanı ileri sar" özelliği var. |
 

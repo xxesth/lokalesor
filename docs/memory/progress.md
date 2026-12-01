@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-01 · Fatih (Codex ile) · Faz 2 arka uç teslimi tamamlandı. Çekirdek iş akışları, demo verisi ve SDD veri tasarımı `main`'de. PostgreSQL ve Redis kullanan CI testleri, lint, tip kontrolü ve mock Playwright kontrolleri `a4ae477` üzerinde geçti.
 - 2026-12-01 · Fatih (Codex ile) · SDD veri tasarımı bölümü yazıldı. PostgreSQL ilişkileri, veri bütünlüğü, indeksler ve OpenAPI sözleşmesi iki ER diyagramıyla belgelendi.
 - 2026-12-01 · Fatih (Codex ile) · PostgreSQL demo kurulumu ve `/dev` sıfırlaması ortak demo verisini yükler. Arşiv, açık havuz ve lokal geçmişi mock ile ortak. Sıfırlama günlük atama sayaçlarını da temizler.
 - 2026-12-01 · Mali (Claude ile) · Eşleştirme iyileştirmesi (ADR-040): medyan `local_stats`'tan (worker 5 dk'da bir yeniler, `refreshLocalStats`), günlük sayaç `users.assigned_today` (`0007`, kilit altında koşullu artış), SQL ön eleme + ön sıralama (en iyi 50, sayfalı), kesin sıralama domain'de. Testler: SQL–domain sıra eşdeğerliği, sayfalama, yenileme kilidi. Yük testi aynı makinede: 1 kopya 67,6 → 127,6, 4 kopya 128,5 → 272,9 soru/sn; p95 2,38 sn → 16,6 ms. Fatih'in `loadCandidates` maddesi de bununla kapandı. · Kalan: yok.

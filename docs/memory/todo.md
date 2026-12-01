@@ -141,15 +141,15 @@ Bağımlılıklar:
 - [x] Soruyu soran kişinin cevabı değerlendirmesi ve güncel Lokal Skorun dönmesi.
 - [x] Lokal profillerini getirme ve şehre göre müsait lokalleri listeleme.
 - [x] `POST /api/realtime/token` dahil ortak REST tablosundaki 25 uç noktanın kaydedilmesi.
-- [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
+- [x] `apps/api/routes/dev.ts`: demo sıfırlama, `T` ayarı, zamanı ileri sarma, zamanlayıcı ve atama durumu.
 - [x] `apps/web/src/data/http/http-auth.ts`: HTTP kimlik doğrulama adaptörü ve tarayıcıda oturum önizlemesi.
-- [ ] `apps/web/src/data/http/http-repository.ts`: İş uçları için `ROUTES`, `fetch` ve `RepoError` eşlemesi.
+- [x] `apps/web/src/data/http/http-repository.ts`: İş uçları için `ROUTES`, `fetch` ve `RepoError` eşlemesi.
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
 - [x] PostgreSQL'in Türkçe sözlüğüyle arşivde tam metin araması.
 - [x] ADR-033/034: `updateAnswer`, ad ve renk güncelleme, `POST`/`DELETE /api/me/avatar`. Metin düzenleme için `edited_at` geçişi Mali'de.
-- [ ] `http-repository.ts`: `findSimilarAnswers` yeni şekli (`SimilarAnswers`), `summarizeAnswers` (`POST /api/answers/summary`, 204 → `null`) (ADR-039)
-- [ ] `http-repository.ts`: yazma isteklerinde `Idempotency-Key` (her yeni işlemde `crypto.randomUUID()`, ağ hatası sonrası otomatik tekrar denemede AYNI anahtar; ADR-038)
-- [ ] `http-repository.ts` → `subscribe`: `createRealtimeClient({ fetchToken: () => POST ROUTES.realtimeToken })` (`event-source.ts` hazır); oturum kapanınca `close()`
+- [x] `http-repository.ts`: `findSimilarAnswers` yeni şekli (`SimilarAnswers`), `summarizeAnswers` (`POST /api/answers/summary`, 204 → `null`) (ADR-039).
+- [x] `http-repository.ts`: her yazma isteğinde `Idempotency-Key`, ağ hatası sonrası güvenli otomatik tekrarda aynı anahtar (ADR-038).
+- [x] `http-repository.ts`: gerçek zamanlı abonelik ve oturum kapanınca bağlantıyı kapatma.
 - [x] ADR-037 uyumu: api production'da Redis'siz de açılır; `attachCore` ile `createCore` tek uygulamada (merge, 2026-12-01)
 - [x] api: `API_HOST`, düzgün kapanış (SIGTERM), `dev` script'i `tsx watch` (merge, 2026-12-01)
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)

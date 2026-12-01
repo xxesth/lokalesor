@@ -2,6 +2,7 @@
 import type { User } from "@lokale/contracts";
 import { TOPIC_LABELS, cityName, districtName, locativeSuffix } from "@lokale/domain";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getAuth, isHttpMode } from "@/data";
 import { qk } from "@/data/query-keys";
@@ -10,7 +11,6 @@ import { Tag } from "@/components/ui/chip";
 import { ErrorNote, Loading } from "@/components/ui/misc";
 import { VerifiedSeal } from "@/components/ui/verified";
 import { useSession } from "./session-provider";
-import { DemoSessionPanel } from "./demo-session-panel";
 
 /** Pilot şehir İstanbul: İstanbullular lokal, diğerleri turist olarak gelir. */
 const isLocal = (u: User) => u.homeCity === "istanbul";
@@ -22,8 +22,12 @@ function describe(u: User): string {
 }
 
 export function DemoUserPicker() {
-  const { session, loading, loadError, refresh } = useSession();
+  const { session, role, loading, loadError, refresh } = useSession();
+  const router = useRouter();
   const retry = useMutation({ mutationFn: refresh });
+  useEffect(() => {
+    if (isHttpMode && session) router.replace(role === "local" ? "/lokal/gelen-kutusu" : "/ana-sayfa");
+  }, [router, role, session]);
 
   if (isHttpMode) {
     if (loading || retry.isPending) return <main id="icerik"><Loading label="Oturumun kontrol ediliyor…" /></main>;
@@ -34,7 +38,7 @@ export function DemoUserPicker() {
         </main>
       );
     }
-    if (session) return <DemoSessionPanel session={session} />;
+    if (session) return <main id="icerik"><Loading /></main>;
   }
 
   return <DemoUserList />;
@@ -58,7 +62,7 @@ function DemoUserList() {
           Kim olarak devam etmek istersin?
         </h1>
         {isHttpMode ? (
-          <p className="text-ui text-ink-2 lg:text-lead lg:leading-6.5">Girişi ve oturum ayarlarını denemek için bir demo hesabı seç.</p>
+          <p className="text-ui text-ink-2 lg:text-lead lg:leading-6.5">Soru sormak veya cevap vermek için bir demo hesabı seç.</p>
         ) : (
           <>
             <p className="text-ui text-ink-2 lg:text-lead lg:leading-6.5">Bir kişi seç, uygulamayı onun gözünden dene. Turistler soru sorar, lokaller cevaplar.</p>

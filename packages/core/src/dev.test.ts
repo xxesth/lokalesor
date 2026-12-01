@@ -1,0 +1,52 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { configureDev, getDevState, resetDevDemo } from "./dev";
+import { askQuestion } from "./questions";
+import { RUNTIME_KEY } from "./runtime";
+import { seedDemoUsers } from "./sessions";
+import { createTestCore, dbAvailable, resetDb, T0, type TestCore } from "./test/harness";
+
+describe.skipIf(!(await dbAvailable()))("demo runtime controls", () => {
+  let t: TestCore;
+  beforeAll(async () => {
+    await resetDb();
+    t = createTestCore();
+    await seedDemoUsers(t.handle.db, T0);
+  });
+  afterAll(async () => { await t?.close(); });
+
+  it("changes new deadlines, sweeps an expired assignment after advancing time, and clears the offsets on reset", async () => {
+    const initial = await t.ctx.runtime.load();
+    const fiveMinutes = 5 * 60_000;
+    const redis = {
+      status: "ready" as const,
+      hset: vi.fn(async () => {
+        t.clock.set({ cfg: { ...initial.cfg, reassignAfterMinutes: 5 } });
+        return 1;
+      }),
+      hincrby: vi.fn(async () => {
+        t.clock.set({ now: T0 + fiveMinutes, offsetMs: fiveMinutes });
+        return fiveMinutes;
+      }),
+      del: vi.fn(async () => {
+        t.clock.set({ ...initial, offsetMs: 0 });
+        return 1;
+      }),
+    };
+    const core = { ctx: t.ctx, redis };
+    await configureDev(core, { reassignAfterMinutes: 5 });
+    expect(redis.hset).toHaveBeenCalledWith(RUNTIME_KEY, "reassignAfterMinutes", 5);
+    const asked = await askQuestion(t.ctx, "efe", {
+      city: "istanbul", district: null, topic: "local_food", budget: "low", text: "Uygun fiyatlı yemek için nereye gidebilirim?",
+    });
+    expect(asked.currentAssignment?.deadline).toBe(T0 + fiveMinutes);
+    await configureDev(core, { advanceMs: fiveMinutes });
+    expect(redis.hincrby).toHaveBeenCalledWith(RUNTIME_KEY, "offsetMs", fiveMinutes);
+    const state = await getDevState(t.ctx);
+    expect(state.offsetMs).toBe(fiveMinutes);
+    expect(state.assignments).toContainEqual(expect.objectContaining({ id: asked.currentAssignment?.id, status: "expired" }));
+    expect(state.assignments).toContainEqual(expect.objectContaining({ attempt: 2, status: "pending" }));
+    await resetDevDemo(core);
+    expect(redis.del).toHaveBeenCalledWith(RUNTIME_KEY);
+    expect(await getDevState(t.ctx)).toMatchObject({ offsetMs: 0, assignments: [] });
+  });
+});

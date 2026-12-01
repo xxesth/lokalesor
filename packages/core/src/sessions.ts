@@ -1,30 +1,49 @@
 import { RepoError, type SessionPatch } from "@lokale/contracts";
 import { sessions, users, type Db } from "@lokale/db";
 import { DAY, DEMO_PEOPLE } from "@lokale/domain";
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { toUser } from "./mappers";
 
 export const DEMO_START_CITY = "istanbul";
 const demoEmail = (id: string) => `${id}@demo.local`;
 const demoEmails = DEMO_PEOPLE.map(({ user }) => demoEmail(user.id));
 
-export async function seedDemoUsers(db: Db, now = Date.now()): Promise<void> {
-  await db.insert(users).values(DEMO_PEOPLE.map(({ user }) => ({
+export function isDemoAccount(id: string, email: string): boolean {
+  return email === demoEmail(id) && demoEmails.includes(email);
+}
+
+export function demoAccountFilter() {
+  return sql`(${inArray(users.email, demoEmails)} and ${users.email} = ${users.id} || '@demo.local')`;
+}
+
+export async function seedDemoUsers(db: Pick<Db, "insert">, now = Date.now(), restore = false): Promise<void> {
+  const insert = db.insert(users).values(DEMO_PEOPLE.map(({ user }) => ({
     ...user,
     email: demoEmail(user.id),
     createdAt: new Date(now - 120 * DAY),
-  }))).onConflictDoNothing({ target: users.id });
+  })));
+  if (!restore) {
+    await insert.onConflictDoNothing({ target: users.id });
+    return;
+  }
+  await insert.onConflictDoUpdate({
+    target: users.id,
+    set: {
+      name: sql`excluded.name`, color: sql`excluded.color`, image: null, homeCity: sql`excluded.home_city`,
+      homeDistrict: sql`excluded.home_district`, interests: sql`excluded.interests`, verified: sql`excluded.verified`,
+      dailyLimit: sql`excluded.daily_limit`, updatedAt: new Date(now),
+    },
+  });
 }
 
 export async function listDemoUsers(db: Db) {
-  const rows = await db.select().from(users).where(inArray(users.email, demoEmails));
+  const rows = await db.select().from(users).where(demoAccountFilter());
   const order = ["efe", "nevin", "mert"];
   const rank = (id: string) => {
     const index = order.indexOf(id);
     return index === -1 ? order.length : index;
   };
-  return rows.filter(({ id, email }) => demoEmail(id) === email)
-    .map(toUser).sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name, "tr"));
+  return rows.map(toUser).sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name, "tr"));
 }
 
 export async function findDemoUser(db: Db, id: string) {

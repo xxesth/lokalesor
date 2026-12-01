@@ -24,7 +24,7 @@ export function redisRuntime(redis: Redis, opts: { cfg: Config; tz: string; devO
       // Sadece geliştirme: Redis yoksa /dev ayarları yok sayılır, istek yine çalışır.
       const o = await readDevOverrides(redis).catch((): DevOverrides => ({ offsetMs: 0, reassignAfterMinutes: null }));
       const cfg = o.reassignAfterMinutes ? { ...opts.cfg, reassignAfterMinutes: o.reassignAfterMinutes } : opts.cfg;
-      return { now: Date.now() + o.offsetMs, cfg, tz: opts.tz };
+      return { now: Date.now() + o.offsetMs, offsetMs: o.offsetMs, cfg, tz: opts.tz };
     },
   };
 }
@@ -36,17 +36,17 @@ export async function readDevOverrides(redis: Redis): Promise<DevOverrides> {
 }
 
 /** DemoControls.advanceTime: ofseti artırır. Ardından sweepExpired çağrılmalı (süresi dolanlar hemen işlensin). */
-export async function advanceDevClock(redis: Redis, ms: number): Promise<void> {
+export async function advanceDevClock(redis: Pick<Redis, "hincrby">, ms: number): Promise<void> {
   await redis.hincrby(RUNTIME_KEY, "offsetMs", Math.round(ms));
 }
 
 /** DemoControls.setReassignAfterMinutes */
-export async function setDevReassignAfterMinutes(redis: Redis, minutes: number): Promise<void> {
+export async function setDevReassignAfterMinutes(redis: Pick<Redis, "hset">, minutes: number): Promise<void> {
   await redis.hset(RUNTIME_KEY, "reassignAfterMinutes", Math.max(1, Math.round(minutes)));
 }
 
 /** DemoControls.resetDemo: ofset ve T sıfırlanır (veri sıfırlama ayrıca seed ile yapılır). */
-export async function resetDevOverrides(redis: Redis): Promise<void> {
+export async function resetDevOverrides(redis: Pick<Redis, "del">): Promise<void> {
   await redis.del(RUNTIME_KEY);
 }
 

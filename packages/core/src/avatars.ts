@@ -20,7 +20,7 @@ async function saveAvatar(ctx: CoreContext, actorId: Id, avatarUrl: string | nul
   });
 }
 
-async function removeObject(ctx: CoreContext, storage: AvatarStorage, actorId: Id, url: string): Promise<void> {
+export async function removeAvatarObject(ctx: CoreContext, storage: AvatarStorage, actorId: Id, url: string): Promise<void> {
   await storage.remove(actorId, url).catch((err: unknown) => {
     ctx.log.warn({ err, actorId }, "Could not remove the avatar object.");
   });
@@ -35,17 +35,17 @@ export async function uploadAvatar(ctx: CoreContext, storage: AvatarStorage, act
     // Confirm the write did not commit before deleting the uploaded object.
     try {
       const [user] = await ctx.db.select({ image: users.image }).from(users).where(eq(users.id, actorId));
-      if (user?.image !== avatarUrl) await removeObject(ctx, storage, actorId, avatarUrl);
+      if (user?.image !== avatarUrl) await removeAvatarObject(ctx, storage, actorId, avatarUrl);
     } catch (err) {
       ctx.log.warn({ err, actorId }, "Could not verify the avatar write after an error.");
     }
     throw error;
   }
-  if (previous && previous !== avatarUrl) await removeObject(ctx, storage, actorId, previous);
+  if (previous && previous !== avatarUrl) await removeAvatarObject(ctx, storage, actorId, previous);
   return { avatarUrl };
 }
 
 export async function removeAvatar(ctx: CoreContext, storage: AvatarStorage, actorId: Id): Promise<void> {
   const previous = await saveAvatar(ctx, actorId, null);
-  if (previous) await removeObject(ctx, storage, actorId, previous);
+  if (previous) await removeAvatarObject(ctx, storage, actorId, previous);
 }

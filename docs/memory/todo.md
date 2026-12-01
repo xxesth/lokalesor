@@ -149,7 +149,7 @@ Bağımlılıklar:
 - [x] `http-repository.ts`: gerçek zamanlı abonelik ve oturum kapanınca bağlantıyı kapatma.
 - [x] ADR-037 uyumu: api production'da Redis'siz de açılır; `attachCore` ile `createCore` tek uygulamada (merge, 2026-12-01)
 - [x] api: `API_HOST`, düzgün kapanış (SIGTERM), `dev` script'i `tsx watch` (merge, 2026-12-01)
-- [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)
+- [x] Rapor: SDD veri tasarımı bölümü (ER diyagramları, indeksler, OpenAPI): `docs/rapor/sdd-veri-tasarimi.md`.
 
 ### Ökkeş — ön yüzü tamamlama
 - [ ] **Benzer cevaplar + özet + yinelenen uyarısı** (ADR-039; sözleşme ve mock hazır): `findSimilarAnswers` artık `{ items, duplicate }` dönüyor (`ask-form.tsx` şimdilik sadece `items`'ı kullanıyor). (1) Liste: tıklanabilir eski sorular. (2) Altında "Otomatik özet": `summarizeAnswers({ question, answerIds })` ayrı istek, yüklenirken iskelet, `null` ise hiç gösterme; her cümlenin kaynağına bağlantı (`sentences[].sources`); `AutoMessage` biçimi, robot ikonu yok (kural 10), insan cevabından ayrı. (3) `duplicate` varsa göndermeden önce "Bu soru daha önce soruldu" + o cevaba bağlantı, yine de gönderebilsin. Mock özeti her cevabın ilk cümlesi.

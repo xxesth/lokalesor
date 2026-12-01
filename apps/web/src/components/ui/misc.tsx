@@ -57,6 +57,19 @@ export function Textarea({ className, maxLength, ref, ...p }: ComponentProps<"te
   );
 }
 
+/** Tek satır metin girdisi. Telefonda yazı 16 px (yakınlaştırma olmasın). */
+export function Input({ className, ...p }: ComponentProps<"input">) {
+  return (
+    <input
+      {...p}
+      className={cn(
+        "h-12 w-full rounded-control border border-line-strong bg-paper px-3.5 text-body placeholder:text-gray focus:border-ink aria-invalid:border-ink",
+        className,
+      )}
+    />
+  );
+}
+
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
@@ -116,10 +129,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-50 flex items-end lg:items-center lg:justify-center" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Kapat" className="absolute inset-0 bg-scrim" onClick={onClose} />
-      <div ref={panel} className="relative max-h-[85vh] w-full overflow-y-auto rounded-t-sheet bg-paper px-4 pb-8 pt-3 shadow-pop">
-        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-strong" />
+      <div ref={panel} className="relative max-h-[85vh] w-full overflow-y-auto rounded-t-sheet bg-paper px-4 pb-8 pt-3 shadow-pop lg:max-w-[560px] lg:rounded-sheet lg:px-6">
+        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-strong lg:hidden" />
         <div className="flex justify-end">
           <button type="button" onClick={onClose} aria-label="Kapat" className="inline-flex h-11 w-11 items-center justify-center">
             <CloseIcon />

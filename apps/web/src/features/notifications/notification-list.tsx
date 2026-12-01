@@ -53,7 +53,7 @@ function useRelated(list: Notification[]) {
 }
 
 function Icon({ n, auto, size }: { n: Notification; auto: boolean; size: number }) {
-  if (n.actor && !auto) return <Avatar name={n.actor.name} color={n.actor.color} size={size} />;
+  if (n.actor && !auto) return <Avatar name={n.actor.name} color={n.actor.color} src={n.actor.avatarUrl} size={size} />;
   return (
     <span aria-hidden style={{ width: size, height: size }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-paper ring-1 ring-inset ring-line-strong">
       <SystemSquareIcon size={14} />

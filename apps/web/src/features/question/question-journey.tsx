@@ -147,7 +147,7 @@ export function QuestionJourneyList({ q, assignments }: { q: Question; assignmen
             <span className="ml-[4px] flex items-stretch gap-4">
               <span className="w-[3px] rounded-full bg-person" style={{ minHeight: 24 + Math.min(40, s.minutes) }} />
               <span className="flex items-center gap-2 py-2 text-small">
-                <Avatar name={s.a.local.name} color={s.a.local.color} size={22} />
+                <Avatar name={s.a.local.name} color={s.a.local.color} src={s.a.local.avatarUrl} size={22} />
                 Lokalde · {s.a.local.name} · {s.live ? "şu an" : `${s.minutes} dk`}
               </span>
             </span>

@@ -85,7 +85,7 @@ function DemoUserList() {
                 onClick={() => selectUser.mutate(u)}
                 className="flex h-full w-full items-start gap-4 rounded-card border border-line bg-paper p-4 text-left transition-colors hover:border-ink disabled:opacity-50"
               >
-                <Avatar name={u.name} color={u.color} size={56} />
+                <Avatar name={u.name} color={u.color} src={u.avatarUrl} size={56} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="flex items-start justify-between gap-2">
                     <span className="text-lead font-bold leading-6 lg:text-lead-l">

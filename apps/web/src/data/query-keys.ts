@@ -7,6 +7,7 @@ export const qk = {
   demoUsers: () => [...qk.all, "demo-users"] as const,
   popular: (q: PopularQuery) => [...qk.all, "popular", q] as const,
   similar: (city: CityId, text: string) => [...qk.all, "similar", city, text] as const,
+  summary: (question: string, answerIds: Id[]) => [...qk.all, "summary", question, answerIds] as const,
   availableLocals: (city: CityId) => [...qk.all, "available-locals", city] as const,
   myQuestions: () => [...qk.all, "my-questions"] as const,
   thread: (id: Id) => [...qk.all, "thread", id] as const,

@@ -26,7 +26,7 @@ function CurrentLocalRow({ a }: { a: AssignmentWithLocal }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="flex min-w-0 items-center gap-2.5">
-        <Avatar name={a.local.name} color={a.local.color} size={40} />
+        <Avatar name={a.local.name} color={a.local.color} src={a.local.avatarUrl} size={40} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-ui font-bold">
             {a.local.name}
@@ -43,7 +43,7 @@ function CurrentLocalRow({ a }: { a: AssignmentWithLocal }) {
 /** En önemli ekran: durum çubuğu, otomatik mesajlar, insan cevabı, değerlendirme. Sayfa yenilenmeden güncellenir. */
 export function QuestionDetail({ id }: { id: Id }) {
   const thread = useQuestionThread(id);
-  const { session } = useSession();
+  const { session, role } = useSession();
   const now = useNow();
   const [sheet, setSheet] = useState(false);
   const [report, setReport] = useState<Id | null>(null);
@@ -70,7 +70,7 @@ export function QuestionDetail({ id }: { id: Id }) {
           <TwoColumn
             main={
               <>
-                <BackLink href="/sorularim">Sorularım</BackLink>
+                <BackLink href="/sorularim">{role === "local" ? "Cevaplarım" : "Sorularım"}</BackLink>
                 <QuestionCard
                   q={t.question}
                   asker={t.asker}
@@ -93,7 +93,7 @@ export function QuestionDetail({ id }: { id: Id }) {
                 {t.currentAssignment && (
                   <section className="hidden flex-col gap-2 rounded-panel border border-line p-4 lg:flex">
                     <div className="flex items-center gap-2 text-small">
-                      <Avatar name={t.currentAssignment.local.name} color={t.currentAssignment.local.color} size={24} />
+                      <Avatar name={t.currentAssignment.local.name} color={t.currentAssignment.local.color} src={t.currentAssignment.local.avatarUrl} size={24} />
                       <span>
                         Soru şu an <b>{t.currentAssignment.local.name}</b> lokalinde
                       </span>

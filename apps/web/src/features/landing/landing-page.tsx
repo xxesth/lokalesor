@@ -39,7 +39,7 @@ export function LandingPage() {
             <h1 className="text-hero-m font-extrabold tracking-hero lg:text-hero-d">Gittiğin şehrin yerlisine sor.</h1>
             <p className="text-lead-l leading-6.75 text-ink-2 lg:text-h3 lg:leading-8">Gerçek insanlardan, dakikalar içinde cevap.</p>
             <div className="flex flex-wrap items-center gap-5">
-              <ButtonLink href="/giris" className="h-14 px-8 text-lead! lg:h-[58px] lg:text-body-l!">
+              <ButtonLink href="/demo" className="h-14 px-8 text-lead! lg:h-[58px] lg:text-body-l!">
                 Demoyu başlat
               </ButtonLink>
               <span className="inline-flex items-center gap-2.5">
@@ -108,7 +108,7 @@ export function LandingPage() {
         </section>
         <section className={`${WRAP} flex flex-wrap items-end justify-between gap-6 py-16 lg:py-24`}>
           <p className="min-w-0 flex-[1_1_480px] text-question-l leading-8.5 font-extrabold tracking-heading lg:text-display lg:leading-13.5 lg:tracking-display">İlk sorunu sor, birkaç dakikada gör.</p>
-          <ButtonLink href="/giris" className="h-14 px-8 text-lead! lg:h-[58px] lg:text-body-l!">
+          <ButtonLink href="/demo" className="h-14 px-8 text-lead! lg:h-[58px] lg:text-body-l!">
             Demoyu başlat
           </ButtonLink>
         </section>

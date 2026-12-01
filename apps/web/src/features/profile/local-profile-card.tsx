@@ -59,7 +59,7 @@ export function LocalProfileCompact({ p }: { p: LocalProfile }) {
       <div className="h-3 bg-person" />
       <div className="flex flex-col gap-4 px-5 pb-5 pt-4">
         <div className="flex items-center gap-3">
-          <Avatar name={p.name} color={p.color} size={56} />
+          <Avatar name={p.name} color={p.color} src={p.avatarUrl} size={56} />
           <div className="flex flex-col">
             <span className="inline-flex items-center gap-1.5 text-body-l font-bold">
               {p.name} {p.verified && <VerifiedSeal />}
@@ -93,7 +93,7 @@ export function LocalProfileFull({ p, actions, own = false }: { p: LocalProfile;
       <div className="mx-auto flex w-full max-w-[1248px] flex-wrap items-start gap-x-14 gap-y-8 px-4 pb-28 lg:px-6 lg:pb-16">
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-7">
           <div className="-mt-14 flex flex-col gap-2.5 lg:-mt-[60px]">
-            <Avatar name={p.name} color={p.color} size={112} ring className="lg:h-[120px] lg:w-[120px]" />
+            <Avatar name={p.name} color={p.color} src={p.avatarUrl} size={112} ring className="lg:h-[120px] lg:w-[120px]" />
             <h1 className="mt-2 text-name-m font-extrabold tracking-heading lg:text-display lg:tracking-display">{p.name}</h1>
             <div className="flex flex-wrap items-center gap-3 text-body text-ink-2 lg:text-body-l">
               {place(p)}

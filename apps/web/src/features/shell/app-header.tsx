@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { personStyle } from "@/lib/person-color";
 import { NotificationBell } from "@/features/notifications";
 import { useSession } from "@/features/session";
-import { NAV } from "./nav";
+import { navFor } from "./nav";
 
 export function Logo() {
   return (
@@ -37,7 +37,7 @@ export function AppHeader({ hideOnMobile }: { hideOnMobile?: boolean }) {
 
   const avatar = (
     <Link href={`/profil/${user.id}`} aria-label={`Profil: ${user.name}`} className="inline-flex h-11 w-11 items-center justify-center">
-      <Avatar name={user.name} color={user.color} size={40} />
+      <Avatar name={user.name} color={user.color} src={user.avatarUrl} size={40} />
     </Link>
   );
 
@@ -69,7 +69,7 @@ export function AppHeader({ hideOnMobile }: { hideOnMobile?: boolean }) {
           </div>
         </div>
         <nav aria-label="Ana menü" className="flex gap-7">
-          {NAV.filter((n) => n.key !== "profile").map((n) => {
+          {navFor(role).filter((n) => n.key !== "profile").map((n) => {
             const active = n.match(path);
             return (
               <Link
@@ -81,7 +81,7 @@ export function AppHeader({ hideOnMobile }: { hideOnMobile?: boolean }) {
                   active ? cn("font-bold", role === "local" ? "border-person" : "border-ink") : "border-transparent font-medium text-gray",
                 )}
               >
-                {n.label}
+                {n.text}
               </Link>
             );
           })}

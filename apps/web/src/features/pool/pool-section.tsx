@@ -3,6 +3,7 @@ import { cityName, messages } from "@lokale/domain";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNote, Loading, useAnnouncer } from "@/components/ui/misc";
+import { ChevronDownIcon } from "@/components/ui/icons";
 import { StatusGlyph } from "@/components/ui/status";
 import { useNow } from "@/data/use-now";
 import { timeAgo } from "@/lib/format";
@@ -41,8 +42,20 @@ export function PoolSection() {
               q={p.question}
               asker={{ name: p.touristName, color: p.touristColor }}
               meta={now ? `havuza düştü · ${timeAgo(p.pooledAt, now)}` : ""}
+              action={
+                !open && (
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(p.question.id)}
+                    aria-label={`${p.touristName} sorusunu cevapla`}
+                    className="-my-2.5 ml-auto inline-flex min-h-11 items-center gap-1 text-small font-bold hover:underline hover:underline-offset-4"
+                  >
+                    Cevapla <ChevronDownIcon size={16} />
+                  </button>
+                )
+              }
             />
-            {open ? (
+            {open && (
               <div className="flex flex-col gap-3 rounded-panel border border-line p-4">
                 <AnswerForm
                   item={p}
@@ -55,10 +68,6 @@ export function PoolSection() {
                   Vazgeç
                 </Button>
               </div>
-            ) : (
-              <Button variant="secondary" size="md" className="self-start" onClick={() => setOpenId(p.question.id)} aria-label={`${p.touristName} sorusunu cevapla`}>
-                Cevapla
-              </Button>
             )}
           </div>
         );

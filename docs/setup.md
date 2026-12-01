@@ -115,7 +115,7 @@ PostgreSQL'i ve API'yi açık bırak. `apps/web/.env.local` dosyası yoksa oluş
 NEXT_PUBLIC_DATA_SOURCE=http
 ```
 
-[Demo girişini aç](http://127.0.0.1:3000/giris) ve Efe'yi seç. Ana sayfada bir soru oluştur. Atanan lokali ayrı bir tarayıcı profiliyle aç, gelen kutusundan soruyu cevapla ve Efe'nin penceresinde cevabı kontrol et. HTTP modunda tarayıcı oturum çerezini kullandığı için tek profildeki sekmeler aynı hesaba bağlıdır.
+[Demo girişini aç](http://127.0.0.1:3000/demo) ve Efe'yi seç. Ana sayfada bir soru oluştur. Atanan lokali ayrı bir tarayıcı profiliyle aç, gelen kutusundan soruyu cevapla ve Efe'nin penceresinde cevabı kontrol et. HTTP modunda tarayıcı oturum çerezini kullandığı için tek profildeki sekmeler aynı hesaba bağlıdır.
 
 HTTP modunda sorular, cevaplar ve diğer işlemler PostgreSQL'e kaydedilir. Next.js geliştirme sunucusu API isteklerini varsayılan olarak `http://127.0.0.1:4000` adresine yönlendirir. API başka bir adresteyse `apps/web/.env.local` içinde `LOKALE_API_ORIGIN` değerini ayarla. Anlık bildirimler için Redis ve realtime servisini aç. Bağlantı kesilirse ekranlar düzenli aralıklarla veriyi yeniler.
 

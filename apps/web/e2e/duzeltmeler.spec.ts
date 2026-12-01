@@ -97,3 +97,141 @@ test.describe("tablet (1024 px)", () => {
     expect(l.x + l.width, "etiket düğmeye değiyor").toBeLessThan(t.x - 4);
   });
 });
+
+test("lokal arşivde cevabı düzenler, 'düzenlendi' işareti görünür", async ({ page }) => {
+  await login(page, "Mert Özçelik");
+  await page.goto("/lokal/arsiv");
+  await page.getByRole("button", { name: /^Cevabı düzenle/ }).first().click();
+  const box = page.getByRole("textbox", { name: "Cevabın" });
+  const text = "Düzenlenmiş cevap: akşam sekizden önce git, kalabalık olmaz.";
+  await box.fill(text);
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByText(/düzenlendi/).first()).toBeVisible();
+});
+
+test("giriş formu: hatalar alanın altında, geçerli gönderimde demo yönlendirmesi", async ({ page }) => {
+  await page.goto("/giris");
+  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await expect(page.getByText("Geçerli bir e-posta adresi yaz.")).toBeVisible();
+  await expect(page.getByLabel("E-posta")).toBeFocused();
+  await page.getByLabel("E-posta").fill("deneme@ornek.com");
+  await page.getByLabel("Şifre", { exact: true }).fill("gizli-sifre");
+  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Giriş henüz açılmadı." })).toBeVisible();
+  await page.getByRole("link", { name: "Şimdilik demo hesabıyla dene" }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+});
+
+test("kayıt formu: zorunlu alanlar, şehir seçilince semtler gelir", async ({ page }) => {
+  await page.goto("/kayit");
+  await page.getByRole("button", { name: "Kayıt ol" }).click();
+  await expect(page.getByText("Adın en az 2 harf olmalı.")).toBeVisible();
+  await expect(page.getByText("En az bir konu seç.")).toBeVisible();
+  await page.getByLabel("Adın").fill("Deniz Yılmaz");
+  await page.getByLabel("E-posta").fill("deniz@ornek.com");
+  await page.getByRole("textbox", { name: /^Şifre/ }).fill("12345678");
+  await page.getByLabel("Yaşadığın şehir").selectOption("istanbul");
+  await expect(page.getByLabel("Semtin")).toBeEnabled();
+  await page.getByRole("button", { name: "Yerel yemek" }).click();
+  await page.getByRole("button", { name: "Kayıt ol" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Kayıt henüz açılmadı." })).toBeVisible();
+});
+
+test("profil düzenleme: ad, renk ve fotoğraf", async ({ page }) => {
+  await login(page, "Efe Genç");
+  await page.goto("/profil/efe");
+  await page.getByRole("link", { name: "Profili düzenle" }).click();
+  await expect(page).toHaveURL(/\/profil\/duzenle$/);
+
+  const name = page.getByRole("textbox", { name: /^Adın/ });
+  await name.fill("E");
+  await expect(page.getByText("Adın en az 2 harf olmalı.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kaydet" })).toBeDisabled();
+  await name.fill("Efe Genç Yeni");
+  await page.getByRole("radio", { name: "Erik" }).check({ force: true });
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await expect(page).toHaveURL(/\/profil\/efe$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Efe Genç Yeni" })).toBeVisible();
+  await page.goto("/profil/duzenle");
+
+  // 1×1 PNG
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.locator('input[type="file"]').setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText("Fotoğrafın güncellendi.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fotoğrafı değiştir" })).toBeVisible();
+  await page.getByRole("button", { name: "Kaldır" }).click();
+  await expect(page.getByRole("button", { name: "Fotoğraf yükle" })).toBeVisible();
+
+  await page.goto("/profil/efe");
+  await expect(page.getByRole("heading", { level: 1, name: "Efe Genç Yeni" })).toBeVisible();
+});
+
+test("profil düzenleme: çok büyük fotoğraf Türkçe hata verir", async ({ page }) => {
+  await login(page, "Efe Genç");
+  await page.goto("/profil/duzenle");
+  await page.locator('input[type="file"]').setInputFiles({ name: "buyuk.jpg", mimeType: "image/jpeg", buffer: Buffer.alloc(1024 * 1024 + 1) });
+  await expect(page.getByRole("alert").filter({ hasText: "Fotoğraf en çok 1 MB olabilir." })).toBeVisible();
+});
+
+test("Cevaplarım: soru detayına gider, düzenleme burada da var", async ({ page }) => {
+  await login(page, "Mert Özçelik");
+  await page.goto("/sorularim");
+  await expect(page.getByRole("heading", { level: 1, name: "Cevaplarım" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Cevabı düzenle/ }).first()).toBeVisible();
+  const first = page.getByRole("heading", { level: 2 }).getByRole("link").first();
+  const title = (await first.textContent())!.trim();
+  await first.click();
+  await expect(page).toHaveURL(/\/soru\//);
+  await expect(page.getByText(title).first()).toBeVisible();
+  await expect(visible(page.getByRole("link", { name: "Cevaplarım" }))).toBeVisible();
+});
+
+test("benzer cevaplar: kart ayrıntı açar, kaynaklı otomatik özet", async ({ page }) => {
+  await login(page, "Efe Genç");
+  await page.goto("/sor");
+  await page.locator("#q-text").fill("Kadıköy'de akşam yemeği için uygun bir yer");
+  const panel = visible(page.locator("section").filter({ has: page.getByRole("heading", { name: "Benzer sorular cevaplanmış" }) }));
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText("Otomatik özet · yukarıdaki cevaplardan")).toBeVisible();
+  const source = panel.getByRole("button", { name: /^Kaynak 1: / });
+  await expect(source).toBeVisible();
+
+  await source.click();
+  const sheet = page.getByRole("dialog", { name: "Daha önce cevaplanmış soru" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Lokalin profilini gör" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+
+  const firstQuestion = panel.getByRole("heading", { level: 3 }).first();
+  const title = (await firstQuestion.innerText()).trim();
+  await firstQuestion.getByRole("button").click();
+  await expect(sheet.getByRole("heading", { name: title })).toBeVisible();
+});
+
+test("yinelenen soru: göndermeden önce uyarı, yine de gönderilebilir", async ({ page }) => {
+  await login(page, "Efe Genç");
+  await page.goto("/sor");
+  await page.locator("#q-text").fill("Kadıköy'de ucuz ve yerel bir akşam yemeği önerisi?");
+  await expect(visible(page.getByRole("heading", { name: "Benzer sorular cevaplanmış" }))).toBeVisible();
+  await page.getByRole("button", { name: "Yerel yemek", exact: true }).click();
+  await page.getByRole("button", { name: "Lokale gönder" }).click();
+  const note = page.getByRole("heading", { name: "Bu soru daha önce soruldu" });
+  await expect(note).toBeVisible();
+
+  await page.getByRole("button", { name: "Cevabı gör" }).click();
+  await expect(page.getByRole("dialog", { name: "Daha önce cevaplanmış soru" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Yine de gönder" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Sorun .+ iletildi$/ })).toBeVisible({ timeout: 20_000 });
+});
+
+test("ayarlar: kaydedince profile döner", async ({ page }) => {
+  await login(page, "Mert Özçelik");
+  await page.goto("/ayarlar");
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await expect(page).toHaveURL(/\/profil\/mert$/);
+});

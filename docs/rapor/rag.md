@@ -84,7 +84,20 @@ Tek dizüstü bilgisayar, sadece işlemci: AMD Ryzen 5 5600H, 13 GB bellek. Ekra
 Liste için cevabın kelimeleri de işe yarıyor; uyarı için ise "aynı **soru** mu" önemli. Bu yüzden her arşiv kaydı için iki vektör saklıyoruz. Sorgu yine tek bir kez vektöre çevriliyor.
 
 ### 4.2 Özet
-*(Benchmark çalışıyor; sonuçlar bu bölüme eklenecek.)*
+Dört yerel model, aynı kaynaklardan özet yazdı. Örneklem 30 sorgu: 15 ilgili, 5 yinelenen ve 10 negatif. Hakem modeli qwen2.5:7b, ekran kartı yok.
+
+| Model | Özet yazdı (kaynağı olan pozitif sorgu) | Alakasız kaynakta çekindi | Cümle sadakati (hakem) | Tamamen kaynaklı özet | Süre p50 / p95 |
+|---|---|---|---|---|---|
+| qwen2.5:3b | %20 | %80 | %75,0 | %50,0 | 3,6 / 17,3 sn |
+| **gemma3:4b** | **%80** | **%90** | **%93,3** | **%87,5** | 11,9 / 28,9 sn |
+| qwen2.5:7b (hakemle aynı model) | %70 | %90 | %63,6 | %57,1 | 7,6 / 32,4 sn |
+| qwen3:4b | %100 | **%0** | %72,2 | %50,0 | 8,9 / 27,0 sn |
+
+- **gemma3:4b seçildi.** Hem en sadık özetleri yazıyor hem de alakasız kaynakta en tutarlı çekiniyor.
+- **qwen3:4b alakasız kaynakta bile her seferinde özet yazdı.** "Diş hekimi" sorusuna Kadıköy'deki lokanta cevaplarını özetlemek, ürün için en tehlikeli davranış. Özet yazma oranının yüksek olması tek başına iyi bir işaret değil.
+- **qwen2.5:3b ilgili sorularda da çoğunlukla çekindi.** Ayrıca serbest metin istendiğinde kaynak numaralarını yanlış yere koyuyordu; çıktıyı JSON şemasıyla istememizin sebebi buydu.
+- **Hakem önyargısı.** qwen2.5:7b kendi özetlerini değerlendirdiği hâlde düşük puan aldı. Literatürde hakemin kendi çıktısını kayırdığı bildiriliyor (Zheng vd., 2023); burada tersi görüldü. Yine de hakem sonuçları elle puanlamayla doğrulanmalı.
+- **Örneklem küçük.** 20 pozitif sorgunun sadece 10'unda liste eşiği (0,60) geçildi, özet ancak bunlarda üretilebildi. Yani model başına yaklaşık 10 özet değerlendirildi. Seçilen modelin bütün 59 sorguyla tekrar koşusu bellek yetersizliği yüzünden yarıda kaldı ve tekrar edilecek; elle puanlama formu da o koşudan çıkacak.
 
 ## 5. Mimari
 
@@ -102,7 +115,7 @@ Liste için cevabın kelimeleri de işe yarıyor; uyarı için ise "aynı **soru
   - Genel karşılaştırma için STSb-TR (Beken Fikri vd., 2021) gibi açık bir Türkçe benzerlik veri seti.
 - **Veri setini aynı kişi yazdı.** Yinelenen sorular, arşivdeki sorularla aynı yazım tarzını taşıyabilir.
 - **Süre.** Dil modeli işlemcide yavaş. Yayında ekran kartlı bir sunucu ya da daha küçük bir model gerekir. Özet listeden sonra ayrı bir istekle yüklendiği için listeyi bekletmez.
-- **Elle puanlama.** Hakem modelin önyargısını ölçmek için 30 özetin ekip tarafından puanlanması gerekiyor (`bench/rag/results/summary-manual-*.csv`).
+- **Elle puanlama.** Hakem modelin önyargısını ölçmek için özetlerin ekip tarafından puanlanması gerekiyor (`SAMPLE=all` koşusu `bench/rag/results/summary-manual-*.csv` formunu üretir).
 
 ## 7. Nasıl tekrarlanır
 ```bash

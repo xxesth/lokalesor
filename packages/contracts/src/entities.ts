@@ -235,7 +235,7 @@ export interface AnswerSummary {
   sentences: { text: string; sources: Id[] }[];
   /** özetin dayandığı cevapların id'leri */
   sources: Id[];
-  /** özeti üreten model (ör. "qwen2.5:7b"), şeffaflık için */
+  /** özeti üreten model (ör. "gemma3:4b"), şeffaflık için */
   model: string;
 }
 

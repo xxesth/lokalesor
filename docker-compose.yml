@@ -90,7 +90,7 @@ services:
     environment:
       OLLAMA_HOST: http://ollama:11434
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
-      SUMMARY_MODEL: ${SUMMARY_MODEL:-qwen2.5:3b}
+      SUMMARY_MODEL: ${SUMMARY_MODEL:-gemma3:4b}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - ollama pull "$$EMBEDDING_MODEL" && ollama pull "$$SUMMARY_MODEL"

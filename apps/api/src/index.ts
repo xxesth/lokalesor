@@ -29,7 +29,7 @@ const ollamaUrl = process.env.OLLAMA_URL?.trim();
 const rag: RagProviders = ollamaUrl
   ? {
       embeddings: ollamaEmbeddings({ baseUrl: ollamaUrl, model: process.env.EMBEDDING_MODEL ?? "bge-m3", timeoutMs: 3_000 }),
-      generator: ollamaGenerator({ baseUrl: ollamaUrl, model: process.env.SUMMARY_MODEL ?? "qwen2.5:7b", timeoutMs: 90_000 }),
+      generator: ollamaGenerator({ baseUrl: ollamaUrl, model: process.env.SUMMARY_MODEL ?? "gemma3:4b", timeoutMs: 90_000 }),
     }
   : {};
 

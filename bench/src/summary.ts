@@ -37,12 +37,17 @@ const embedder = ollamaEmbeddings({ baseUrl: OLLAMA, model: EMBEDDING_MODEL, tim
 const judge = ollamaGenerator({ baseUrl: OLLAMA, model: JUDGE_MODEL, timeoutMs: 600_000, temperature: 0 });
 while ((await indexArchive(core.ctx, embedder, 16)) > 0);
 
-// Dengeli örneklem (CPU'da 7B model özet başına 30-70 sn): 15 ilgili (çok kaynaklı), 5 yinelenen, 10 negatif.
-const sample: BenchQuery[] = [
-  ...benchQueries.filter((q) => q.type === "related").slice(0, 15),
-  ...benchQueries.filter((q) => q.type === "duplicate").slice(0, 5),
-  ...benchQueries.filter((q) => q.type === "negative").slice(0, 10),
-];
+// SAMPLE=balanced (varsayılan; model karşılaştırması, CPU'da 7B model özet başına 30-70 sn): 15 ilgili, 5 yinelenen,
+// 10 negatif. SAMPLE=all: bütün sorgular (seçilen modelin ayrıntılı ölçümü ve elle puanlama formu için).
+const SAMPLE = process.env.SAMPLE ?? "balanced";
+const sample: BenchQuery[] =
+  SAMPLE === "all"
+    ? benchQueries
+    : [
+        ...benchQueries.filter((q) => q.type === "related").slice(0, 15),
+        ...benchQueries.filter((q) => q.type === "duplicate").slice(0, 5),
+        ...benchQueries.filter((q) => q.type === "negative").slice(0, 10),
+      ];
 
 // Kaynaklar bir kez seçilir, bütün modeller aynı kaynaklardan özet çıkarır.
 const sourcesOf = new Map<string, string[]>();
@@ -135,7 +140,7 @@ for (const r of summaryRows) {
 const out = new URL("../rag/results/", import.meta.url);
 mkdirSync(out, { recursive: true });
 const date = new Date().toISOString().slice(0, 10);
-writeFileSync(new URL(`summary-${date}.json`, out), JSON.stringify({ date, embedding: EMBEDDING_MODEL, judge: JUDGE_MODEL, models: summaryRows, rows }, null, 2));
+writeFileSync(new URL(`summary-${SAMPLE}-${date}.json`, out), JSON.stringify({ date, embedding: EMBEDDING_MODEL, judge: JUDGE_MODEL, models: summaryRows, rows }, null, 2));
 
 // Elle puanlama formu (ürün modeli): ekip "insan_sadakat" (1 = her bilgi kaynakta var, 0 = yok) ve "insan_fayda" (1-5) doldurur.
 const csvCell = (s: string) => `"${s.replace(/"/g, '""')}"`;
@@ -155,7 +160,7 @@ const csv = [
     ].join(","),
   ),
 ].join("\n");
-writeFileSync(new URL(`summary-manual-${MANUAL_MODEL.replace(/[:/]/g, "-")}-${date}.csv`, out), csv);
+writeFileSync(new URL(`summary-manual-${MANUAL_MODEL.replace(/[:/]/g, "-")}-${SAMPLE}-${date}.csv`, out), csv);
 console.log(`\nSonuçlar ve elle puanlama formu: ${out.pathname}`);
 await core.close();
 await handle.pool.end();

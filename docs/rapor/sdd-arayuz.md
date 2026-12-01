@@ -31,10 +31,12 @@ Lokale Sor bir **web uygulamasıdır**. Telefon tarayıcısında da bilgisayarda
 | Kullanıcı | Ne yapar | Başlıca ekranları |
 |---|---|---|
 | **Turist** | Gittiği şehirle ilgili soru sorar, cevabı bekler, cevabı değerlendirir. | Ana sayfa, Soru sor, Sorularım, Soru detayı |
-| **Lokal** | Kendi şehrinde gelen soruları süresi içinde cevaplar ya da sıradakine geçirir. Açık havuzdaki soruları gönüllü cevaplar. | Gelen kutusu, Cevapla, Lokal ana sayfa, Profil |
-| **Ziyaretçi** | Giriş yapmamış kişi. Tanıtım sayfasını görür, demoya girer. | Tanıtım, Giriş |
+| **Lokal** | Kendi şehrinde gelen soruları süresi içinde cevaplar ya da sıradakine geçirir. Açık havuzdaki soruları gönüllü cevaplar. Verdiği cevapları düzenler. | Gelen kutusu, Cevapla, Cevaplarım, Lokal ana sayfa, Profil |
+| **Ziyaretçi** | Giriş yapmamış kişi. Tanıtım sayfasını görür, giriş yapar, kayıt olur ya da demoya girer. | Tanıtım, Giriş, Kayıt, Demo girişi |
 
-Demo sürümünde gerçek kayıt yoktur. Giriş ekranında hazır kullanıcılardan biri seçilir (ör. turist Efe Genç, lokal Nevin Arslan).
+Giriş (e-posta ve şifre) ve kayıt ekranları hazırdır ama henüz sunucuya bağlı değildir. Demo sürümünde **Demo girişi** ekranında hazır kullanıcılardan biri seçilir (ör. turist Efe Genç, lokal Nevin Arslan).
+
+Alttaki sekmeler role göre değişir. Turist: Ana sayfa · Soru sor · Sorularım · Profil. Lokal: Ana sayfa · Gelen kutusu · Cevaplarım · Profil. Her rol yalnızca kendi işine yarayan sekmeleri görür.
 
 ---
 
@@ -42,18 +44,22 @@ Demo sürümünde gerçek kayıt yoktur. Giriş ekranında hazır kullanıcılar
 
 | # | Ekran | Adres | Kim kullanır | Ne işe yarar |
 |---|---|---|---|---|
-| 1 | Tanıtım | `/` | Ziyaretçi | Ürünü bir bakışta anlatır: nasıl çalışır, neden güvenilir. "Demoyu başlat" ile girişe gider. |
-| 2 | Giriş | `/giris` | Ziyaretçi | Hazır kullanıcılardan biri seçilerek giriş yapılır. |
-| 3 | Ana sayfa (turist) | `/ana-sayfa` | Turist | Hızlı soru kutusu, bekleyen soruların geri sayımı, şehrin popüler soruları (konu ve bütçe filtresiyle). |
-| 4 | Ana sayfa (lokal) | `/ana-sayfa` | Lokal | Bugünkü kapasite ("Bugün 1/2 soru"), bekleyen sorular, açık havuz özeti. |
-| 5 | Soru sor | `/sor` | Turist | Soru metni, konu, bütçe ve semt seçilir. Yazarken arşivde benzer bir cevap varsa gösterilir. |
-| 6 | Sorularım | `/sorularim` | Turist | Sorduğu bütün sorular ve durumları. |
-| 7 | Soru detayı | `/soru/…` | Turist | En önemli ekran. Sorunun nerede olduğu, kalan süre, otomatik mesajlar, lokalin cevabı ve değerlendirme. |
-| 8 | Gelen kutusu ve Cevapla | `/lokal/gelen-kutusu` | Lokal | Lokale atanmış sorular ve kalan süreleri. Soruya dokununca cevap formu açılır. Altta açık havuz. |
-| 9 | Bildirimler | `/bildirimler` | Herkes | Olan biten her şey. Masaüstünde zile tıklayınca açılan kutu olarak da görünür. |
-| 10 | Profil | `/profil/…` | Herkes | Lokalin profili: ortalama yanıt süresi, yanıt oranı, Local Score, konuları, son cevapları. Turist kendi profilinde kendi istatistiklerini görür. |
-| 11 | Soru arşivim | `/lokal/arsiv` | Lokal | Lokalin yazdığı cevaplar; hangilerinin başkalarına örnek olarak görüneceğini seçer. |
-| 12 | Ayarlar | `/ayarlar` | Herkes | Günlük soru limiti, semt, ilgi alanları, engellenen kişiler, gizlilik bilgisi, çıkış. |
+| 1 | Tanıtım | `/` | Ziyaretçi | Ürünü bir bakışta anlatır: nasıl çalışır, neden güvenilir. "Demoyu başlat" ile demo girişine gider. |
+| 2 | Giriş | `/giris` | Ziyaretçi | E-posta ve şifreyle giriş. Henüz sunucuya bağlı değil; altta "Demo hesabıyla dene" bağlantısı var. |
+| 3 | Kayıt | `/kayit` | Ziyaretçi | Ad, e-posta, şifre, yaşadığı şehir ve semt, ilgi alanları, günlük soru limiti. Henüz sunucuya bağlı değil. |
+| 4 | Demo girişi | `/demo` | Ziyaretçi | Hazır kullanıcılardan biri seçilerek giriş yapılır. Gerçek giriş bağlanınca kalkacak. |
+| 5 | Ana sayfa (turist) | `/ana-sayfa` | Turist | Hızlı soru kutusu, bekleyen soruların geri sayımı, şehrin popüler soruları (konu ve bütçe filtresiyle). |
+| 6 | Ana sayfa (lokal) | `/ana-sayfa` | Lokal | Bugünkü kapasite ("Bugün 1/2 soru"), bekleyen sorular, açık havuz özeti. |
+| 7 | Soru sor | `/sor` | Turist | Soru metni, konu, bütçe ve semt seçilir. Yazarken arşivdeki benzer cevaplar ve bunların otomatik özeti gösterilir. Aynı soru daha önce sorulduysa göndermeden önce uyarır. |
+| 8 | Sorularım | `/sorularim` | Turist | Sorduğu bütün sorular ve durumları. |
+| 9 | Cevaplarım | `/sorularim` | Lokal | Verdiği cevaplar. Soruya gider, cevabı düzenler, arşive ekler ya da kaldırır. |
+| 10 | Soru detayı | `/soru/…` | Turist, cevaplayan lokal | En önemli ekran. Sorunun nerede olduğu, kalan süre, otomatik mesajlar, lokalin cevabı ve değerlendirme. |
+| 11 | Gelen kutusu ve Cevapla | `/lokal/gelen-kutusu` | Lokal | Lokale atanmış sorular ve kalan süreleri. Soruya dokununca cevap formu açılır. Altta açık havuz. |
+| 12 | Bildirimler | `/bildirimler` | Herkes | Olan biten her şey. Masaüstünde zile tıklayınca açılan kutu olarak da görünür. |
+| 13 | Profil | `/profil/…` | Herkes | Lokalin profili: ortalama yanıt süresi, yanıt oranı, Local Score, konuları, son cevapları. Turist kendi profilinde kendi istatistiklerini görür. |
+| 14 | Profili düzenle | `/profil/duzenle` | Herkes | Ad, kişi rengi ve isteğe bağlı fotoğraf. |
+| 15 | Soru arşivim | `/lokal/arsiv` | Lokal | Lokalin yazdığı cevaplar; hangilerinin başkalarına örnek olarak görüneceğini seçer, metni düzenler. |
+| 16 | Ayarlar | `/ayarlar` | Herkes | Günlük soru limiti, semt, ilgi alanları, engellenen kişiler, gizlilik bilgisi, çıkış. |
 | — | Geliştirici paneli | `/dev` | Sadece demo | Sunumda zamanı ileri sarmak, süreyi kısaltmak ve demoyu sıfırlamak için. Gerçek kullanıcılar görmez. |
 
 Her ekranda üç ek durum ayrıca tasarlandı: **yükleniyor**, **hata** ("Tekrar dene" düğmesiyle) ve **boş** (ör. "Şu an sana atanmış soru yok").
@@ -68,6 +74,8 @@ Her ekranda üç ek durum ayrıca tasarlandı: **yükleniyor**, **hata** ("Tekra
 flowchart LR
   A[Turist: Soru sor] --> B{Arşivde benzer cevap var mı?}
   B -- Var, yeterli --> Z[Ana sayfa]
+  B -- Aynı soru sorulmuş --> Y[Uyarı: Bu soru daha önce soruldu]
+  Y -- Yine de gönder --> C
   B -- Yok / Yine de sor --> C[Aranıyor…]
   C --> D[Sorun Mert'e iletildi]
   D --> E[Soru detayı: geri sayım]
@@ -79,7 +87,7 @@ flowchart LR
 ```
 
 Adım adım:
-1. Turist **Soru sor** ekranında sorusunu yazar ve bir konu seçer. Yazarken arşivde benzer bir soru bulunursa "Benzer sorular cevaplanmış" kutusu çıkar. Turist "Bu yeterli" diyerek vazgeçebilir ya da "Yine de sor" ile devam eder.
+1. Turist **Soru sor** ekranında sorusunu yazar ve bir konu seçer. Yazarken arşivde benzer bir soru bulunursa "Benzer sorular cevaplanmış" kutusu çıkar (ayrıntı için bkz. 5.6). Turist "Bu yeterli" diyerek vazgeçebilir ya da "Yine de sor" ile devam eder. Aynı soru daha önce sorulup cevaplandıysa, gönderirken "Bu soru daha önce soruldu" uyarısı çıkar; turist eski cevabı açabilir ya da "Yine de gönder" diyebilir.
 2. Gönderince kısa bir "Senin için uygun lokali arıyoruz…" ekranı, ardından "Sorun Mert Özçelik'e iletildi" ekranı görünür.
 3. **Soru detayı** ekranında turist sorunun hangi lokalde olduğunu, kalan süreyi ve "Mert Özçelik'in cevabı burada görünecek." kutusunu görür.
 4. Lokalin zilinde bildirim belirir. Bildirimdeki **Cevapla** düğmesi doğrudan o sorunun cevap formunu açar. Lokal hazır şablonlardan birine dokunarak ya da kendisi yazarak cevaplar.
@@ -103,7 +111,9 @@ flowchart LR
 ### 4.3 Diğer akışlar
 - **Şikâyet ve engelleme:** Turist, cevap kartının altındaki "Şikâyet et" ile nedeni seçer. İsterse lokali engeller; engellenen kişiyle bir daha eşleşmez. Engel Ayarlar'dan kaldırılabilir.
 - **Şehir değiştirme:** Üst menüdeki "Şu an: İstanbul" seçicisinden şehir değişir. Rol, yeni şehre göre yeniden belirlenir.
-- **Rol değiştirme:** Lokal olmayan biri gelen kutusuna girerse, ekran ne olduğunu açıklar ve "Lokal moduna geç" düğmesi sunar.
+- **Rol değiştirme:** Üst menüdeki Turist/Lokal anahtarıyla rol değişir; alttaki sekmeler de role göre değişir. Biri yanlış roldeki bir ekranın adresine doğrudan girerse ekran ne olduğunu açıklar ve "Lokal moduna geç" düğmesi sunar.
+- **Profil düzenleme:** Kendi profilindeki "Profili düzenle" ile ad, kişi rengi ve fotoğraf değişir. Kaydedince kısa bir "Kaydedildi." notundan sonra profile dönülür. Ayarlar ekranı da aynı şekilde çalışır.
+- **Cevabı düzenleme:** Lokal, Cevaplarım ya da Soru arşivim ekranında cevabının metnini düzeltebilir. Turist soru detayında cevabın yanında "düzenlendi" işaretini görür.
 
 ---
 
@@ -130,6 +140,7 @@ Ekran beş durumda farklı görünür: **iletildi**, **lokalde (bekliyor)**, **y
 - **Telefonda** karta dokununca tam ekran Cevapla açılır. **Masaüstünde** e-posta programı gibi çalışır: solda liste, sağda seçili sorunun cevap formu.
 - Cevap formunda altı hazır şablon vardır (ör. "Şu semte bak: … (neden: …)"). Şablon metne eklenir ve "…" boşlukları doldurulmadan gönderilemez.
 - "Arşive eklensin" kutusu işaretliyse cevap, benzer soru soran diğer turistlere örnek olarak gösterilir.
+- Açık havuzdaki her soru kartının içinde "Cevapla" vardır; dokununca cevap formu kartın altında açılır.
 
 ### 5.3 Bildirimler
 - Bildirimler gün gün gruplanır ("Bugün", "Dün", tarih).
@@ -143,9 +154,22 @@ Ekran beş durumda farklı görünür: **iletildi**, **lokalde (bekliyor)**, **y
 - **Lokalin profili:** kişinin renginde üst bant, ad ve "Doğrulanmış" işareti, üç büyük sayı (ortalama yanıt süresi, yanıt oranı, Local Score), ilgi alanları ve son cevapları. İletişim bilgisi yoktur; ekranda bunun nedeni de yazar.
 - **Turistin kendi profili:** sorduğu, cevaplanan ve bekleyen soru sayısı, soru sorduğu şehirler ve son soruları.
 - Kişi kendi profiline bakarken metinler "sen" diliyle ("Son cevapların"), başkasının profilinde üçüncü şahısla ("Son cevapları") yazılır.
+- **Profili düzenle:** ad (2-60 karakter), beş kişi renginden biri (her rengin yanında adı yazar) ve fotoğraf (JPEG, PNG ya da WebP, en çok 1 MB). Fotoğraf yoksa baş harfler görünür.
 
 ### 5.5 Ayarlar
 Günlük limit, semt, ilgi alanları, engellenen kişiler ve çıkış bu ekrandadır. Ayrıca sade bir **Gizlilik** bölümü vardır: telefon ve e-postanın gösterilmediğini, konumun yalnızca şehir/semt düzeyinde tutulduğunu ve arşive eklenen cevabın adla görüneceğini açıklar.
+
+### 5.6 Soru sor: benzer cevaplar ve otomatik özet
+Turist sorusunu yazarken lokallere gereksiz yük gitmesin diye arşiv taranır:
+- **Benzer cevaplar:** en çok üç eski soru ve lokalin cevabı. Bir karta dokununca ayrıntı paneli açılır (soru, lokalin cevabı, kaç kişinin faydalı bulduğu, lokalin profili).
+- **Otomatik özet:** listenin altında, yalnızca listedeki insan cevaplarından derlenen en çok üç cümle. Otomatik mesaj biçimindedir (gri, kutusuz), insan cevabıyla karışmaz. Her cümlenin sonunda kaynağı gösteren `[1]`, `[2]` bağlantıları vardır. Özet hazırlanırken iskelet görünür; özet çıkmazsa hiç gösterilmez.
+- **Yinelenen soru uyarısı:** neredeyse aynı soru daha önce cevaplandıysa, gönderirken "Bu soru daha önce soruldu" kutusu çıkar (siyah çerçeve; kırmızı yalnızca aciliyet için kullanılır).
+
+### 5.7 Giriş ve kayıt
+- **Giriş:** e-posta ve şifre (göster/gizle düğmesiyle).
+- **Kayıt:** ad, e-posta, şifre, yaşadığı şehir ve semt, ilgi alanları, günlük soru limiti. Ekran, yaşadığı şehirde lokal, başka şehirlerde turist olunacağını açıklar.
+- Hatalar ilgili alanın hemen altında yazılır ve ilk hatalı alana gidilir.
+- İki ekran da henüz sunucuya bağlı değildir; doğru doldurulunca "henüz açılmadı" notu ve demo girişine bağlantı çıkar.
 
 ---
 
@@ -157,14 +181,14 @@ Ekranlar, tekrar tekrar kullanılan küçük parçalardan (bileşen) kurulur. Bi
 | Bileşen | Ne işe yarar |
 |---|---|
 | `Button`, `ButtonLink` | Düğmeler. Üç tür: siyah (ana işlem), çerçeveli (ikincil), altı çizili metin. |
-| `Avatar` | Kişinin baş harfi, kendi renginde bir daire içinde. |
+| `Avatar` | Kişinin fotoğrafı; yoksa baş harfi, kendi renginde bir daire içinde. |
 | `VerifiedSeal`, `VerifiedBadge` | "Doğrulanmış" mührü. |
 | `Chip`, `Tag`, `TopicChips`, `BudgetChips` | Konu ve bütçe seçimi ile etiketler (Yerel yemek, ₺₺ …). |
 | `Countdown`, `ProgressLine` | Büyük geri sayım ve kalan süre çizgisi; son dakikada kırmızı. |
 | `StatusGlyph`, `StatusLabel` | Durum simgeleri: boş daire (İletildi), yarım daire (Lokalde), dolu daire (Cevaplandı), kırmızı halka (Yeniden atandı), kesikli daire (Açık havuz). Durum renkle değil şekille anlatılır. |
 | `EmptyState`, `Loading`, `ErrorNote` | Boş, yükleniyor ve hata durumları. |
-| `FieldLabel`, `Textarea`, `Select` | Form alanları. |
-| `Sheet` | Telefonda alttan açılan panel (ör. lokal profili, şikâyet formu). |
+| `FieldLabel`, `Input`, `Textarea`, `Select`, `LimitSegment` | Form alanları; günlük soru limiti seçici (1-5). |
+| `Sheet` | Telefonda alttan, masaüstünde ortada açılan panel (ör. lokal profili, şikâyet formu, eski cevap ayrıntısı). |
 | `SectionTitle` | Bölüm başlıkları. |
 | Simgeler (`icons.tsx`) | Zil, geri oku, beğen/beğenme, kilit, sistem karesi vb. Hepsi aynı çizgi kalınlığında. |
 
@@ -172,7 +196,7 @@ Ekranlar, tekrar tekrar kullanılan küçük parçalardan (bileşen) kurulur. Bi
 | Bileşen | Ne işe yarar |
 |---|---|
 | `AppHeader` | Üst menü: logo, şehir seçici, rol anahtarı, zil, profil. Telefonda iki satır, masaüstünde tek satır ve sekmeler. |
-| `TabBar` | Telefonda alt sekme çubuğu (Ana sayfa, Soru sor, Sorularım, Gelen kutusu, Profil). |
+| `TabBar` | Telefonda alt sekme çubuğu; role göre: turistte Ana sayfa, Soru sor, Sorularım, Profil; lokalde Ana sayfa, Gelen kutusu, Cevaplarım, Profil. |
 | `CitySelector`, `RoleToggle` | "Şu an: İstanbul" seçicisi ve Turist/Lokal anahtarı. |
 | `FlowHeader`, `BackLink` | Akış ekranlarında geri oku ve başlık. |
 | `Page`, `TwoColumn` | Sayfa kenar boşlukları ve masaüstünde iki sütun düzeni. |
@@ -185,14 +209,17 @@ Ekranlar, tekrar tekrar kullanılan küçük parçalardan (bileşen) kurulur. Bi
 | `QuestionJourneyBar`, `QuestionJourneyList` | Soru detayı | Sorunun yolculuğu: telefonda yatay çubuk, masaüstünde dikey çizelge. |
 | `AutoMessage`, `HumanAnswerCard` | Soru detayı | Otomatik mesaj (gri) ve insan cevabı (kart). Biçimleri bilinçli olarak farklıdır. |
 | `RatingBox`, `ReportForm` | Soru detayı | Değerlendirme (3 × evet/hayır), teşekkür ekranı, şikâyet formu. |
-| `AskForm`, benzer cevap paneli | Soru sor | Soru formu ve "Benzer sorular cevaplanmış" kutusu. |
+| `AskForm`, `SimilarAnswersPanel`, `DuplicateNote`, `SimilarAnswerSheet` | Soru sor | Soru formu, benzer cevaplar ve otomatik özet, "Bu soru daha önce soruldu" uyarısı, eski cevap ayrıntısı. |
 | `InboxItem`, `CapacityMeter`, `AnswerForm` | Gelen kutusu | Soru kartı, günlük kapasite çubuğu, şablonlu cevap formu. |
 | `PoolSection` | Gelen kutusu | Açık havuzdaki sorular. |
 | `NotificationBell`, `NotificationList` | Her ekran | Zil, okunmamış sayısı ve bildirim listesi. |
 | `LocalProfileFull`, `LocalProfileCompact`, `TouristProfile`, `BigStats` | Profil, detay | Profil sayfası, kısa lokal kartı, turist profili, büyük istatistikler. |
 | `ArchiveItem` | Ana sayfa, arşiv | Arşivlenmiş soru-cevap satırı. |
+| `MyAnswerList` | Cevaplarım, Soru arşivim | Lokalin cevapları: düzenle, arşive ekle/kaldır. |
+| `ProfileEditPage` | Profili düzenle | Ad, kişi rengi, fotoğraf. |
 | `PrivacyNote`, `BlockedList` | Ayarlar | Gizlilik bilgisi ve engellenenler listesi. |
-| `DemoUserPicker` | Giriş | Hazır kullanıcı seçimi. |
+| `LoginPage`, `SignupPage` | Giriş, Kayıt | E-posta/şifre formu ve kayıt formu (henüz sunucuya bağlı değil). |
+| `DemoUserPicker` | Demo girişi | Hazır kullanıcı seçimi. |
 
 ### 6.4 Tasarım değerleri (token)
 Renkler, yazı boyutları, boşluklar ve köşe yuvarlaklıkları tek bir dosyada (`apps/web/src/styles/tokens.css`) isimlendirilmiş değerler olarak tutulur. Bileşenler doğrudan sayı ya da renk kodu yazmaz, bu isimleri kullanır (ör. `text-ui` = 15 piksel yazı, `bg-mist` = açık gri zemin). Kural dışı bir değer yazılırsa otomatik test hata verir. Bu sayede tasarımda bir renk değişirse tek satır değiştirmek yeter.
@@ -228,7 +255,7 @@ Açık kalan konu: Gerçek bir ekran okuyucuyla (NVDA, VoiceOver) elle deneme he
 |---|---|---|
 | **Birim testleri** (vitest) | İş kuralları, Türkçe ek fonksiyonları ("Nevin Arslan'ın"), tarih biçimleri, bileşenlerde kural dışı renk/yazı değeri olmaması | Her değişiklikte: `pnpm test` |
 | **Senaryo testi** (vitest) | Ana senaryonun veri tarafı: sor → süre dolar → yeniden atanır → cevap → değerlendirme; açık havuz; engelleme | Her değişiklikte: `pnpm test` |
-| **Uçtan uca test** (Playwright) | Gerçek tarayıcıda, gerçek ekranlarla: turist sorar, lokal bildirimden cevaplar, turist sayfa yenilemeden cevabı görür ve değerlendirir; "Bilmiyorum" ile yeniden atama; üç geçişte açık havuz. Ayrıca her sayfada erişilebilirlik, yatay taşma ve kişisel bilgi kontrolü. Telefon ve masaüstü boyutunda, toplam 28 test (keşif testinde bulunan hataların geri gelmediğini kontrol eden testler dahil). | Yayına almadan önce ve sonra: `pnpm e2e` |
+| **Uçtan uca test** (Playwright) | Gerçek tarayıcıda, gerçek ekranlarla: turist sorar, lokal bildirimden cevaplar, turist sayfa yenilemeden cevabı görür ve değerlendirir; "Bilmiyorum" ile yeniden atama; üç geçişte açık havuz. Ayrıca her sayfada erişilebilirlik, yatay taşma ve kişisel bilgi kontrolü. Telefon ve masaüstü boyutunda, toplam 46 test (keşif testinde bulunan hataların geri gelmediğini kontrol eden testler dahil). | Yayına almadan önce ve sonra: `pnpm e2e` |
 | **Tasarımla karşılaştırma** | Her ekranın yazı boyutları ve düzeni, onaylı tasarım görüntüleriyle ölçülerek karşılaştırıldı (390 ve 1440 piksel). | Ekran değiştikçe, elle |
 
 Uçtan uca test, yayındaki adrese karşı da çalıştırılabilir (`E2E_BASE_URL=<adres> pnpm e2e`). Böylece yayına alınan sürümün temel akışı birkaç dakikada doğrulanır.
@@ -258,24 +285,30 @@ Uçtan uca test, yayındaki adrese karşı da çalıştırılabilir (`E2E_BASE_U
 | Teşekkür ekranı | Soru ve yolculuk gizleniyor | Görünür kalıyor | Soruya sonradan dönen turist ne sorduğunu görebilsin. |
 | Turistin kendi profili | Tasarımı yok | Lokal profilinin düzeniyle yapıldı | Turistin de kendi istatistiklerini görmesi istendi. |
 | Ayarlar ve Soru arşivim | Tasarımı yok | Stil rehberine göre yapıldı | Demo kapsamında gerekli. |
+| Alt sekmeler | İki rolde aynı beş sekme | Role göre dört sekme (turistte Soru sor ve Sorularım, lokalde Gelen kutusu ve Cevaplarım) | Diğer rolün sekmesi yalnızca "moda geç" ekranına götürüyordu; her rol kendi işini görsün. |
+| Giriş | Hazır kullanıcı seçimi | E-posta/şifreli giriş ve kayıt ekranları; hazır kullanıcı seçimi `/demo`'da | Gerçek hesaplara geçişe hazırlık; ekranların tasarımı yok, stil rehberine göre yapıldı. |
+| Profili düzenle, benzer cevap ayrıntısı, yinelenen uyarısı | Tasarımı yok | Stil rehberine göre yapıldı | Sonradan eklenen özellikler (fotoğraf/ad/renk değişikliği, RAG). |
 | Demo isimleri | Elif, Mert, Zeynep | Efe Genç, Mert Özçelik, Nevin Arslan | Demo verisinde (seed) farklı isimler kullanıldı. |
 
 ---
 
 ## Ekler: ekran görüntüleri
 
-Raporun Word/PDF sürümüne eklenecek görüntüler, ana senaryoyu baştan sona oynatan betikle üretilir (`.local-e2e/sunum.mjs`, telefon ve masaüstü için 23'er görüntü). Önerilen şekiller:
+Raporun Word/PDF sürümüne eklenecek görüntüler, ana senaryoyu baştan sona oynatan betikle üretilir (`.local-e2e/sunum.mjs`, telefon ve masaüstü için 29'ar görüntü). Önerilen şekiller:
 
 | Şekil | Görüntü | Gösterdiği |
 |---|---|---|
 | Şekil 1 | `01-tanitim` | Tanıtım sayfası |
-| Şekil 2 | `03-efe-ana` | Turist ana sayfası |
-| Şekil 3 | `04-sor-benzer-cevaplar` | Soru sorarken benzer cevaplar |
-| Şekil 4 | `08-efe-detay-bekliyor` | Soru detayı: lokalde, geri sayım |
-| Şekil 5 | `13-efe-detay-yeniden-atandi` | Soru detayı: yeniden atandı |
-| Şekil 6 | `15-nevin-cevapla` | Lokalin cevap formu |
-| Şekil 7 | `17-efe-detay-cevaplandi` | Cevap ve değerlendirme |
-| Şekil 8 | `18-efe-detay-tesekkur` | Teşekkür ekranı |
-| Şekil 9 | `11-mert-bildirimler` | Bildirimler |
-| Şekil 10 | `19-nevin-profil` | Lokal profili |
-| Şekil 11 | `20-acik-havuz` | Açık havuz |
+| Şekil 2 | `03-kayit` | Kayıt ekranı |
+| Şekil 3 | `05-efe-ana` | Turist ana sayfası |
+| Şekil 4 | `07-sor-benzer-cevaplar` | Soru sorarken benzer cevaplar ve otomatik özet |
+| Şekil 5 | `06-sor-yinelenen-uyari` | "Bu soru daha önce soruldu" uyarısı |
+| Şekil 6 | `12-efe-detay-bekliyor` | Soru detayı: lokalde, geri sayım |
+| Şekil 7 | `18-efe-detay-yeniden-atandi` | Soru detayı: yeniden atandı |
+| Şekil 8 | `20-nevin-cevapla` | Lokalin cevap formu |
+| Şekil 9 | `22-efe-detay-cevaplandi` | Cevap ve değerlendirme |
+| Şekil 10 | `23-efe-detay-tesekkur` | Teşekkür ekranı |
+| Şekil 11 | `15-mert-bildirimler` | Bildirimler |
+| Şekil 12 | `24-nevin-profil` | Lokal profili |
+| Şekil 13 | `25-acik-havuz` | Açık havuz |
+| Şekil 14 | `16-mert-cevaplarim` | Lokalin cevapları |

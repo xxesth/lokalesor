@@ -54,6 +54,12 @@ export function buildSummaryPrompt(question: string, sources: SummarySource[]): 
   return { system, user, schema: SUMMARY_SCHEMA };
 }
 
+/**
+ * Model bazen kaynak numarasını cümlenin içine de yazıyor ("... ulaşabilirsin. Kaynak: 1." ya da "(kaynaklar: 1, 2)").
+ * Kaynaklar zaten ayrı alanda; metindeki bu ekler gösterimde tekrar ve çirkin (elle puanlamada görüldü, 2026-12-01).
+ */
+const INLINE_SOURCE = /[([]?\s*kaynak(?:lar)?\s*:?\s*\d+(?:\s*(?:,|ve|-)\s*\d+)*\s*[)\]]?\.?/giu;
+
 export interface SummarySentence {
   text: string;
   /** geçerli kaynak numaraları (1..n), sıralı */
@@ -83,7 +89,10 @@ export function parseSummary(raw: string, sourceCount: number): ParsedSummary | 
   const valid = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= sourceCount;
   const sentences: SummarySentence[] = [];
   for (const c of data.cumleler.slice(0, SUMMARY_MAX_SENTENCES) as { metin?: unknown; kaynaklar?: unknown }[]) {
-    const text = typeof c?.metin === "string" ? c.metin.replace(/\s*\[\d+\]/g, "").replace(/\s+/g, " ").trim() : "";
+    const text =
+      typeof c?.metin === "string"
+        ? c.metin.replace(/\s*\[\d+\]/g, "").replace(INLINE_SOURCE, "").replace(/\s+/g, " ").replace(/\s+([.,!?])/g, "$1").trim()
+        : "";
     const sources = [...new Set(Array.isArray(c?.kaynaklar) ? c.kaynaklar.filter(valid) : [])].sort((a, b) => a - b);
     if (text && sources.length) sentences.push({ text, sources });
   }

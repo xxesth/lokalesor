@@ -114,7 +114,23 @@ Ekran kartı özeti yaklaşık 7 kat hızlandırıyor ve kullanılabilir hâle g
 
 Modelin sıcaklık değeri düşük (0,1) olsa da sonuçlar koşudan koşuya biraz oynuyor. Aynı ayarla işlemcide yapılan koşuda çekinme %91,7, ekran kartında %100 çıktı; işlemci ile ekran kartı arasındaki sayısal farklar küçük sapmalara yol açabiliyor.
 
-**Elle puanlama formu:** `bench/rag/results/summary-manual-gemma3-4b-all-2026-12-01.csv`. 35 özet; ekip `insan_sadakat` (0/1) ve `insan_fayda` (1-5) sütunlarını doldurur, hakemle uyum buraya eklenir.
+**Elle puanlama** (`bench/rag/results/summary-manual-gemma3-4b-all-2026-12-01.csv`; 35 özet; Mali puanladı, hakem sütunu gizli):
+
+| Ölçü | Sonuç |
+|---|---|
+| İnsana göre kaynağa sadık özet | 32/35 (%91,4) |
+| Hakeme göre kaynağa sadık özet | 29/35 (%82,9) |
+| İnsan–hakem uyumu | 32/35 (%91,4), Cohen's κ = 0,62 |
+| Fayda (1-5) ortalaması | 4,34 (23 özet 5 aldı) |
+
+- **Hakem fazla katı ama hata kaçırmıyor.** İnsanın sadakatsiz bulduğu 3 özetin üçünü de yakaladı. Kaynağı neredeyse kelimesi kelimesine aktaran 3 özete ise haksız yere "sadakatsiz" dedi.
+- **İnsanın bulduğu 3 hatanın türü: çarpıtma.**
+  - Moda–Fenerbahçe yürüyüş süresi, Moda'ya yürüyüş süresi olarak sunulmuş.
+  - "13:00'ten sonra azalıyor, erken git" bilgisi "13:00'ten sonra git" hâline gelmiş.
+  - "19:00'dan sonra kalabalık" bilgisi "19:00'dan sonra yiyebilirsin" hâline gelmiş.
+
+  Özet kaynaktaki kelimeleri kullanıyor ama anlamı değiştiriyor. Literatürde de en sık bildirilen uydurma türü bu (Ji vd., 2023).
+- **Görünüşle ilgili bir hata da bulundu ve düzeltildi.** Model 35 özetin 25'inde cümlenin içine "Kaynak: 1." diye yazıyordu. Kaynak bilgisi zaten ayrı geldiği için denetim artık bunu temizliyor (`domain/summary.ts`, testli).
 
 ## 5. Mimari
 
@@ -130,9 +146,10 @@ Modelin sıcaklık değeri düşük (0,1) olsa da sonuçlar koşudan koşuya bir
   - Ayrı bir test kümesi.
   - Gerçek kullanım verisi.
   - Genel karşılaştırma için STSb-TR (Beken Fikri vd., 2021) gibi açık bir Türkçe benzerlik veri seti.
-- **Veri setini aynı kişi yazdı.** Yinelenen sorular, arşivdeki sorularla aynı yazım tarzını taşıyabilir.
+- **Veri setini aynı kişi yazdı ve test soruları arşivi bilerek yazıldı.** Elle puanlamada da görüldü: sorular cevabı arşivde olacak şekilde seçilmiş gibi. Yinelenen sorular arşivdeki sorularla aynı yazım tarzını taşıyor. Gerçek kullanımda turist arşivde karşılığı olmayan, daha dağınık sorular soracak. Bu yüzden getirme ve özet sonuçları iyimser.
+- **Arşiv küçük (64 kayıt).** Genel sorularda ("İstanbul'da kahvaltı için semt?") özetin dayanacağı içerik az; özet sadık kalsa da cevap sınırlı kalıyor. Arşiv büyüdükçe özetin faydası artar.
+- **Önerilen düzeltme:** Arşivi hiç görmemiş biri (ekipten ya da gerçek kullanıcılardan) bağımsız bir test kümesi yazsın, ölçüm onunla tekrarlansın.
 - **Süre.** Özet ekran kartıyla 1-3 sn, sadece işlemciyle 9-20 sn. Yayında ekran kartlı sunucu gerekir. Özet listeden sonra ayrı bir istekle yüklendiği için listeyi bekletmez.
-- **Elle puanlama.** Hakem modelin önyargısını ölçmek için özetlerin ekip tarafından puanlanması gerekiyor (`SAMPLE=all` koşusu `bench/rag/results/summary-manual-*.csv` formunu üretir).
 
 ## 7. Nasıl tekrarlanır
 ```bash

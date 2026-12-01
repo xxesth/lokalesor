@@ -1,14 +1,15 @@
 import { RepoError, channel } from "@lokale/contracts";
 import { assignments, blocks, idempotencyKeys, questions, reports, users } from "@lokale/db";
-import { and, desc, eq, gte, inArray, not, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, not, or } from "drizzle-orm";
 import { sweepExpired } from "./assignments";
 import { removeAvatarObject, type AvatarStorage } from "./avatars";
 import type { CoreContext } from "./context";
 import { EFFECT_TIMEOUT_MS, withTimeout } from "./create-core";
+import { insertDemoScenario, lockDemoAccounts } from "./demo-seed";
 import type { Redis } from "./infra/redis";
 import { localDayStart } from "./local-day";
 import { advanceDevClock, resetDevOverrides, setDevReassignAfterMinutes } from "./runtime";
-import { demoAccountFilter, isDemoAccount, seedDemoUsers } from "./sessions";
+import { demoAccountFilter } from "./sessions";
 import { withTx } from "./tx";
 
 export class DevClockUnavailable extends Error {
@@ -67,17 +68,13 @@ export async function configureDev({ ctx, redis }: DevCore, action: DevAction): 
 export async function resetDevDemo({ ctx, redis }: DevCore, storage?: AvatarStorage): Promise<void> {
   const previous = await withTx(ctx, async (tx) => {
     // Keep the user check and data reset in the same transaction and block concurrent account writes.
-    await tx.db.execute(sql`lock table ${users} in share row exclusive mode`);
-    const accounts = await tx.db.select({ id: users.id, email: users.email, image: users.image, city: users.homeCity }).from(users);
-    if (accounts.some(({ id, email }) => !isDemoAccount(id, email))) {
-      throw new RepoError("FORBIDDEN", "Demo yalnızca demo hesaplarının bulunduğu veritabanında sıfırlanabilir.");
-    }
+    const accounts = await lockDemoAccounts(tx.db);
     if (redis && redis.status !== "ready") throw new DevClockUnavailable();
     const removed = await tx.db.delete(questions).returning({ id: questions.id, city: questions.city });
     await tx.db.delete(blocks);
     await tx.db.delete(reports);
     await tx.db.delete(idempotencyKeys);
-    await seedDemoUsers(tx.db, Date.now(), true);
+    await insertDemoScenario(tx.db, tx.now - tx.offsetMs, true);
     if (redis) await updateClock(() => resetDevOverrides(redis));
 
     for (const { id, city } of removed) {

@@ -74,7 +74,8 @@ test("bağlantı kopunca soru bir kez yazılır, lokal cevaplar ve turist değer
   expect(replay.request().headers()[IDEMPOTENCY_HEADER.toLowerCase()]).toBe(originalKey);
   expect(replay.headers()[IDEMPOTENCY_REPLAYED_HEADER.toLowerCase()]).toBe("true");
   const mine = await tourist.request.get(ROUTES.listMyQuestions.path);
-  expect((await mine.json() as QuestionSummary[]).map(({ question }) => question.id)).toEqual([created.question.id]);
+  expect((await mine.json() as QuestionSummary[]).filter(({ question }) => question.text === created.question.text)
+    .map(({ question }) => question.id)).toEqual([created.question.id]);
   await streaming;
 
   await login(local, localName);

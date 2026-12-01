@@ -1,19 +1,21 @@
 import { RepoError, type SessionPatch } from "@lokale/contracts";
 import { sessions, users, type Db } from "@lokale/db";
-import { DAY, DEMO_PEOPLE } from "@lokale/domain";
+import { DAY, DEMO_HISTORY_TOURIST_ID, DEMO_PEOPLE } from "@lokale/domain";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { toUser } from "./mappers";
 
 export const DEMO_START_CITY = "istanbul";
 const demoEmail = (id: string) => `${id}@demo.local`;
 const demoEmails = DEMO_PEOPLE.map(({ user }) => demoEmail(user.id));
+export const DEMO_HISTORY_EMAIL = demoEmail(DEMO_HISTORY_TOURIST_ID);
 
 export function isDemoAccount(id: string, email: string): boolean {
-  return email === demoEmail(id) && demoEmails.includes(email);
+  return email === demoEmail(id) && (demoEmails.includes(email) || email === DEMO_HISTORY_EMAIL);
 }
 
-export function demoAccountFilter() {
-  return sql`(${inArray(users.email, demoEmails)} and ${users.email} = ${users.id} || '@demo.local')`;
+export function demoAccountFilter(includeHistory = true) {
+  const emails = includeHistory ? [...demoEmails, DEMO_HISTORY_EMAIL] : demoEmails;
+  return sql`(${inArray(users.email, emails)} and ${users.email} = ${users.id} || '@demo.local')`;
 }
 
 export async function seedDemoUsers(db: Pick<Db, "insert">, now = Date.now(), restore = false): Promise<void> {
@@ -31,13 +33,13 @@ export async function seedDemoUsers(db: Pick<Db, "insert">, now = Date.now(), re
     set: {
       name: sql`excluded.name`, color: sql`excluded.color`, image: null, homeCity: sql`excluded.home_city`,
       homeDistrict: sql`excluded.home_district`, interests: sql`excluded.interests`, verified: sql`excluded.verified`,
-      dailyLimit: sql`excluded.daily_limit`, updatedAt: new Date(now),
+      dailyLimit: sql`excluded.daily_limit`, assignedToday: 0, assignedDay: null, updatedAt: new Date(now),
     },
   });
 }
 
 export async function listDemoUsers(db: Db) {
-  const rows = await db.select().from(users).where(demoAccountFilter());
+  const rows = await db.select().from(users).where(demoAccountFilter(false));
   const order = ["efe", "nevin", "mert"];
   const rank = (id: string) => {
     const index = order.indexOf(id);

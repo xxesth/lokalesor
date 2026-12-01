@@ -61,6 +61,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `countdown.ts` | `remaining()`, `isUrgent()` |
 | `role.ts` | `resolveRole(user, currentCity, override?)` |
 | `demo-people.ts` | Mock ve PostgreSQL için ortak demo profilleri |
+| `demo-seed.ts` | Ortak demo arşivi, açık havuz kayıtları ve lokal istatistiklerine temel olan geçmiş |
 | `matching.ts` | `filterEligible()`, `rankCandidates()`, `pickNextLocal()` |
 | `reassignment.ts` | `isExpired()`, `planNextStep()` → `reassign` / `open_pool` (süre dolması ve decline için ortak) |
 | `messages.ts` | Otomatik mesaj ve bildirim metinleri |
@@ -78,7 +79,6 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `local-stats.ts` | Her kullanıcı için son 30 günün medyan yanıt süresini ve 24 saatlik yanıt oranını tutan `local_stats` görünümü. `local_id` benzersiz indeksi eşzamanlı yenilemeyi sağlar. |
 | `client.ts` | `createDb(url)` → `{ db, pool }`; `Db`, `DbTx` tipleri |
 | `migrate.ts` | `runMigrations(url)`; `pnpm --filter @lokale/db migrate` |
-| `seed.ts` | (F2, Fatih) Demo verisi (mock seed ile aynı) |
 | `../drizzle/` | Migration dosyaları. Şemayı değiştirince `pnpm --filter @lokale/db generate`, elle düzenlenmez |
 
 ## `packages/core/src/`: sadece sunucu, web import edemez
@@ -101,6 +101,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
 | `local-stats.ts` | Profiller ve değerlendirme API'si için oy sayıları ve yanıt oranları |
 | `sessions.ts` | Oturum tercihlerini değiştirme, demo profillerini ekleme ve sorgulama |
+| `demo-seed.ts` | Ortak demo senaryosunu demo veritabanına transaction içinde yazar |
 | `notifications.ts` | Bildirimleri en yeniden en eskiye listeleme ve okundu işaretleme |
 | `infra/redis.ts` | `createRedis(url, "producer" \| "blocking")`: producer bekletmez (ADR-037), blocking BullMQ worker'ı için |
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
@@ -256,7 +257,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `schemas/users.ts` | Ortak kullanıcı ve lokal özeti yanıt şemaları |
 | `schemas/archive.ts` | Ortak arşiv cevabı yanıt şeması |
 | `session.test.ts` | Ayrı PostgreSQL veritabanıyla çalışan oturum entegrasyon testleri |
-| `seed-demo-users.ts` | Yerel demo girişi açıksa demo profillerini ekler |
+| `seed-demo-users.ts` | Yerel demo girişi açıksa demo profillerini ve senaryo kayıtlarını ekler |
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |
 | `routes/questions.ts` · `answers.ts` · `inbox.ts` · `assignments.ts` · `locals.ts` · `archive.ts` · `notifications.ts` · `me.ts` · `reports.ts` | İnce handler: şema → `core` → cevap |
 | `routes/realtime-token.ts` | Oturum açan kullanıcıya kısa ömürlü anlık bağlantı belirteci verir |

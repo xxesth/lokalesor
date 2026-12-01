@@ -11,4 +11,5 @@ export * from "./stats";
 export * from "./similarity";
 export * from "./answer-templates";
 export { DEMO_PEOPLE } from "./demo-people";
+export { buildDemoSeed, DEMO_HISTORY_TOURIST_ID } from "./demo-seed";
 export * from "./summary";

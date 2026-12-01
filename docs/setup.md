@@ -84,6 +84,8 @@ pnpm --filter @lokale/api seed:demo-users
 pnpm --filter @lokale/api dev
 ```
 
+`seed:demo-users` demo profilleriyle birlikte arşivi, açık havuzu ve lokal istatistiklerine temel olan geçmişi yükler. Komut mevcut demo kayıtlarını korur. `/dev` panelindeki sıfırlama aynı başlangıç verisini geri getirir. Her iki işlem de yalnızca demo hesaplarının bulunduğu veritabanında çalışır. Arşiv kartlarındaki örnek okuyucu oyları mock verisine özeldir. HTTP modunda faydalı oy sayısı PostgreSQL'deki değerlendirmelerden gelir.
+
 `5432` portu kullanımdaysa `.env` dosyasına `POSTGRES_PORT=55432` ekle ve `DATABASE_URL` içinde `55432` kullan. Çekirdek entegrasyon testlerini de çalıştıracaksan `TEST_DATABASE_URL` içinde aynı portu kullan. Bilgisayarında zaten bir PostgreSQL sunucusu varsa yerel geliştirme veritabanı oluştur, bağlantı adresini `DATABASE_URL` olarak ayarla ve `migrate` komutundan başla.
 
 API terminalini açık bırak. İşin bittiğinde bu terminalde `Ctrl+C` tuşlarına bas. Compose ile başlattığın veritabanını `docker compose stop postgres` komutuyla durdur.

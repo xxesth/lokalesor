@@ -1,5 +1,6 @@
 import { RepoError, channel, type Answer, type Id, type PoolAnswerInput, type PoolItem } from "@lokale/contracts";
 import { questions, users } from "@lokale/db";
+import { DEMO_HISTORY_TOURIST_ID } from "@lokale/domain";
 import { and, asc, eq, ne, notInArray, sql } from "drizzle-orm";
 import { completeAnswer, insertAnswer } from "./answers";
 import { blockedWith } from "./assignments";
@@ -23,6 +24,7 @@ export function listOpenPool(ctx: CoreContext, actorId: Id): Promise<PoolItem[]>
     }).from(questions).innerJoin(users, eq(users.id, questions.touristId))
       .where(and(
         eq(questions.status, "open_pool"), eq(questions.city, local.homeCity), ne(questions.touristId, actorId),
+        ne(questions.touristId, DEMO_HISTORY_TOURIST_ID),
         blocked.length ? notInArray(questions.touristId, blocked) : undefined,
       )).orderBy(asc(sql`coalesce(${questions.pooledAt}, ${questions.createdAt})`), asc(questions.id));
     return rows.map(({ question, touristName, touristColor }) => ({
@@ -39,7 +41,8 @@ export function answerFromPool(ctx: CoreContext, actorId: Id, input: PoolAnswerI
     if (question.status !== "open_pool") throw new RepoError("QUESTION_CLOSED", "Bu soru artık açık havuzda değil.");
 
     const local = await readLocal(tx, actorId);
-    if (question.touristId === actorId || question.city !== local.homeCity || (await blockedWith(tx, actorId)).includes(question.touristId)) {
+    if (question.touristId === DEMO_HISTORY_TOURIST_ID || question.touristId === actorId
+      || question.city !== local.homeCity || (await blockedWith(tx, actorId)).includes(question.touristId)) {
       throw new RepoError("FORBIDDEN", "Bu soruyu cevaplayamazsın.");
     }
     const answer = await insertAnswer(tx, question.id, actorId, input);

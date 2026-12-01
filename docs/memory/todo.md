@@ -97,7 +97,7 @@ Bağımlılıklar:
 - [ ] worker: `refresh-stats` (Fatih'in `local_stats` görünümü gelince; yedek tarama gibi kendi döngüsünde, `pg_try_advisory_lock` ile tek kopyada)
 - [x] `apps/realtime`: `GET /events`, JWT doğrulama (`jose`), kanal yetkisi, hub, Redis aboneliği, heartbeat (2026-12-01)
 - [x] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan (2026-12-01)
-- [ ] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile uçtan uca senaryo
+- [x] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile PostgreSQL, Redis, realtime ve worker açıkken iki Playwright senaryosu geçti. Soru-cevap, değerlendirme, tekrar güvenliği, SSE, yeniden atama ve açık havuz doğrulandı.
 - [x] Yük testi (2026-12-01): k6 ile eşzamanlı soru sorma + kapasite yarışı (1/2/4 api kopyası, Caddy arkasında), 1000 ve 5000 SSE bağlantısı. Sonuçlar `docs/rapor/yuk-testi.md`. Bulunan kapasite yarışı hatası düzeltildi.
 - [x] **Idempotency** (2026-12-01, ADR-038; plan aşağıda, uygulamada farklar: 409 `REQUEST_IN_PROGRESS` gerekmedi, eşzamanlı tekrarı benzersizlik kilidi çözüyor; kapsam ADR-038'de): yazma uçları tekrarlanan istekte aynı sonucu dönsün. Bugün `POST /api/questions` çift tıklama ya da ağ tekrarında iki soru açıp iki lokalin kapasitesini harcıyor; `submitAnswer` / `rateAnswer` / `answerFromPool` tekrarında ilk istek başarılıyken hata dönüyor.
   - Sözleşme: `Idempotency-Key` başlığı (istemci her yazma isteği için UUID üretir, tekrarda aynısını gönderir); hata kodları `IDEMPOTENCY_KEY_REUSED` (aynı anahtar, farklı gövde → 422) ve `REQUEST_IN_PROGRESS` (aynı anahtar hâlâ işleniyor → 409).

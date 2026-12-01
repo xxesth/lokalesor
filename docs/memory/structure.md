@@ -210,7 +210,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | Dosya | İçerik |
 |---|---|
 | `src/**/*.test.ts` | vitest birim testleri (`pnpm test`); `data/mock/scenario.test.ts` mock senaryosu, `styles/tokens.test.ts` token kuralı |
-| `e2e/*.spec.ts` | Playwright uçtan uca testleri (`pnpm e2e`, ADR-032): `sayfalar` (her sayfa), `senaryo` (iki kullanıcılı akışlar), `duzeltmeler` (keşif testinde bulunan hataların regresyonu); `e2e/helpers.ts` giriş, soru sorma, bildirimden açma |
+| `e2e/*.spec.ts` | Playwright testleri (`pnpm e2e`, ADR-032): mock için `sayfalar`, `senaryo` ve `duzeltmeler`. `E2E_HTTP=1` ile gerçek API için `http-senaryo`. `e2e/helpers.ts` giriş, soru sorma ve bildirimden açma yardımcısı. |
 | `playwright.config.ts` | Telefon + masaüstü projeleri, `E2E_BASE_URL`, sistem Chromium'u |
 
 ### `src/lib/` ve `src/styles/`

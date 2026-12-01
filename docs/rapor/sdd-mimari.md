@@ -303,7 +303,7 @@ Bütün kararlar gerekçeleriyle `docs/memory/decisions.md` dosyasında (ADR: mi
 **Bugünkü kurulum:**
 - **Geliştirme:** Postgres, Redis ve S3 deposu Docker'da çalışır. Servisler tek komutla (`pnpm dev`) açılır, Next.js istekleri ilgili servise yönlendirir.
 - **Yayın:** Caddy tek adres verir, HTTPS sertifikasını kendisi alır ve yükü kopyalara dağıtır (`Caddyfile`).
-- **Sürekli entegrasyon:** Her değişiklikte otomatik olarak kod denetimi, tip kontrolü ve testler çalışır (GitHub Actions). Arka uç testleri gerçek Postgres ve Redis üzerinde koşar. Uçtan uca tarayıcı testleri şimdilik sahte arka uçla çalışır.
+- **Sürekli entegrasyon:** Her değişiklikte otomatik olarak kod denetimi, tip kontrolü ve testler çalışır (GitHub Actions). Arka uç testleri gerçek Postgres ve Redis üzerinde koşar. CI, mock modundaki Playwright testlerini çalıştırır. Gerçek API için ayrı Playwright senaryosu yerel demo ortamında çalıştırılır.
 
 **Öneri (proje kapsamında kurulmadı):** Bugünkü yapıda tek hata noktası olarak Postgres kalıyor; Redis ise kesintide sistemi sadece yavaşlatıyor (7). Gerçek kullanım için:
 - **Yedekli Postgres:** yönetilen bir Postgres hizmeti ya da Patroni ile birincil sunucu, en az bir eşzamanlı kopya ve otomatik devralma. Kopya okumaları da taşır.
@@ -315,7 +315,7 @@ Bütün kararlar gerekçeleriyle `docs/memory/decisions.md` dosyasında (ADR: mi
 ## 11. Bilinen sınırlar
 
 - **Eşleştirme sorgusu** lokal sayısıyla büyüyor (8). İyileştirme planlandı.
-- **Gerçek arka uçla uçtan uca deneme** api'nin son birleştirmesinden sonra yapılacak. Arayüz bugün sahte arka uçla tam çalışıyor. Gerçek arka uç parçaları (api, worker, realtime) ayrı ayrı ve yük testinde birlikte denendi.
+- **Gerçek arka uçla uçtan uca deneme:** API, Postgres, Redis, realtime ve worker açıkken iki Playwright senaryosu geçti. Ayrı turist ve lokal oturumlarıyla soru, cevap, değerlendirme ve bağlantı koptuğunda güvenli tekrar doğrulandı. Demo saati ileri alınarak yeniden atama ve açık havuzdan cevaplama denendi. Tarayıcının SSE üzerinden soru güncellemelerini aldığı doğrulandı.
 - **Parametreler:** Süre (`T`), deneme sınırı ve eşleştirme ağırlıkları için kesin değerler ekipten bekleniyor; şu an varsayılanlar kullanılıyor.
 
 ---

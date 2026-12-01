@@ -3,7 +3,7 @@ import type { CityId, Id, Role, Session } from "@lokale/contracts";
 import { resolveRole } from "@lokale/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getAuth } from "@/data";
+import { closeDataSession, getAuth, syncDataClock } from "@/data";
 
 interface SessionValue {
   session: Session | null;
@@ -57,6 +57,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const signedInUserId = session?.user.id;
+  useEffect(() => signedInUserId ? syncDataClock() : undefined, [signedInUserId]);
+
   const value = useMemo<SessionValue>(() => {
     const role: Role = session ? resolveRole(session.user, session.currentCity, session.roleOverride) : "tourist";
     return {
@@ -66,12 +69,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       role,
       async signIn(userId) {
         const s = await getAuth().signInAsDemoUser(userId);
+        closeDataSession();
         qc.clear();
         setSession(s);
         return s;
       },
       async signOut() {
         await getAuth().signOut();
+        closeDataSession();
         qc.clear();
         setSession(null);
       },

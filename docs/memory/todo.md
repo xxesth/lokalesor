@@ -97,7 +97,7 @@ Bağımlılıklar:
 - [ ] worker: `refresh-stats` (Fatih'in `local_stats` görünümü gelince; yedek tarama gibi kendi döngüsünde, `pg_try_advisory_lock` ile tek kopyada)
 - [x] `apps/realtime`: `GET /events`, JWT doğrulama (`jose`), kanal yetkisi, hub, Redis aboneliği, heartbeat (2026-12-01)
 - [x] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan (2026-12-01)
-- [ ] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile uçtan uca senaryo
+- [x] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile PostgreSQL, Redis, realtime ve worker açıkken iki Playwright senaryosu geçti. Soru-cevap, değerlendirme, tekrar güvenliği, SSE, yeniden atama ve açık havuz doğrulandı.
 - [x] Yük testi (2026-12-01): k6 ile eşzamanlı soru sorma + kapasite yarışı (1/2/4 api kopyası, Caddy arkasında), 1000 ve 5000 SSE bağlantısı. Sonuçlar `docs/rapor/yuk-testi.md`. Bulunan kapasite yarışı hatası düzeltildi.
 - [x] **Idempotency** (2026-12-01, ADR-038; plan aşağıda, uygulamada farklar: 409 `REQUEST_IN_PROGRESS` gerekmedi, eşzamanlı tekrarı benzersizlik kilidi çözüyor; kapsam ADR-038'de): yazma uçları tekrarlanan istekte aynı sonucu dönsün. Bugün `POST /api/questions` çift tıklama ya da ağ tekrarında iki soru açıp iki lokalin kapasitesini harcıyor; `submitAnswer` / `rateAnswer` / `answerFromPool` tekrarında ilk istek başarılıyken hata dönüyor.
   - Sözleşme: `Idempotency-Key` başlığı (istemci her yazma isteği için UUID üretir, tekrarda aynısını gönderir); hata kodları `IDEMPOTENCY_KEY_REUSED` (aynı anahtar, farklı gövde → 422) ve `REQUEST_IN_PROGRESS` (aynı anahtar hâlâ işleniyor → 409).
@@ -141,15 +141,15 @@ Bağımlılıklar:
 - [x] Soruyu soran kişinin cevabı değerlendirmesi ve güncel Lokal Skorun dönmesi.
 - [x] Lokal profillerini getirme ve şehre göre müsait lokalleri listeleme.
 - [x] `POST /api/realtime/token` dahil ortak REST tablosundaki 25 uç noktanın kaydedilmesi.
-- [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
+- [x] `apps/api/routes/dev.ts`: demo sıfırlama, `T` ayarı, zamanı ileri sarma, zamanlayıcı ve atama durumu.
 - [x] `apps/web/src/data/http/http-auth.ts`: HTTP kimlik doğrulama adaptörü ve tarayıcıda oturum önizlemesi.
-- [ ] `apps/web/src/data/http/http-repository.ts`: İş uçları için `ROUTES`, `fetch` ve `RepoError` eşlemesi.
+- [x] `apps/web/src/data/http/http-repository.ts`: İş uçları için `ROUTES`, `fetch` ve `RepoError` eşlemesi.
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
 - [x] PostgreSQL'in Türkçe sözlüğüyle arşivde tam metin araması.
 - [x] ADR-033/034: `updateAnswer`, ad ve renk güncelleme, `POST`/`DELETE /api/me/avatar`. Metin düzenleme için `edited_at` geçişi Mali'de.
-- [ ] `http-repository.ts`: `findSimilarAnswers` yeni şekli (`SimilarAnswers`), `summarizeAnswers` (`POST /api/answers/summary`, 204 → `null`) (ADR-039)
-- [ ] `http-repository.ts`: yazma isteklerinde `Idempotency-Key` (her yeni işlemde `crypto.randomUUID()`, ağ hatası sonrası otomatik tekrar denemede AYNI anahtar; ADR-038)
-- [ ] `http-repository.ts` → `subscribe`: `createRealtimeClient({ fetchToken: () => POST ROUTES.realtimeToken })` (`event-source.ts` hazır); oturum kapanınca `close()`
+- [x] `http-repository.ts`: `findSimilarAnswers` yeni şekli (`SimilarAnswers`), `summarizeAnswers` (`POST /api/answers/summary`, 204 → `null`) (ADR-039).
+- [x] `http-repository.ts`: her yazma isteğinde `Idempotency-Key`, ağ hatası sonrası güvenli otomatik tekrarda aynı anahtar (ADR-038).
+- [x] `http-repository.ts`: gerçek zamanlı abonelik ve oturum kapanınca bağlantıyı kapatma.
 - [x] ADR-037 uyumu: api production'da Redis'siz de açılır; `attachCore` ile `createCore` tek uygulamada (merge, 2026-12-01)
 - [x] api: `API_HOST`, düzgün kapanış (SIGTERM), `dev` script'i `tsx watch` (merge, 2026-12-01)
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)

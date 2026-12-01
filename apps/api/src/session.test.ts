@@ -230,6 +230,8 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect((await productionApp.inject("/api/auth/demo/users")).statusCode).toBe(404);
       expect((await productionApp.inject({ method: "POST", url: "/api/auth/demo/sign-in" })).statusCode).toBe(404);
       expect((await productionApp.inject("/api/auth/get-session")).statusCode).toBe(404);
+      expect((await productionApp.inject("/api/dev/state")).statusCode).toBe(404);
+      expect((await productionApp.inject({ method: "POST", url: "/api/dev/reset" })).statusCode).toBe(404);
     } finally {
       await productionApp.close();
     }
@@ -854,6 +856,51 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       await db.delete(questions).where(eq(questions.id, questionId));
       await ragApp.close();
       await plainApp.close();
+    }
+  });
+
+  it("requires a demo session and resets demo data without touching mixed-account databases", async () => {
+    const state = "/api/dev/state";
+    const config = "/api/dev/config";
+    const reset = "/api/dev/reset";
+    expect((await app.inject(state)).statusCode).toBe(401);
+    expect((await app.inject({ method: "POST", url: reset })).statusCode).toBe(401);
+    const headers = await signin("efe");
+    const unrelatedId = newId();
+    let questionId = "";
+    try {
+      const created = await app.inject({
+        method: "POST", url: "/api/questions", headers,
+        payload: { city: "istanbul", district: null, topic: "local_food", budget: "low", text: "Kadıköy'de nerede yemek yiyebilirim?" },
+      });
+      expect(created.statusCode).toBe(201);
+      const { question, currentAssignment } = created.json<QuestionSummary>();
+      questionId = question.id;
+      const debug = await app.inject({ url: state, headers });
+      expect(debug.statusCode).toBe(200);
+      expect(debug.json()).toMatchObject({ offsetMs: 0, reassignAfterMinutes: 10 });
+      expect((await app.inject({ url: "/api/dev/clock", headers })).json()).toEqual({ offsetMs: 0 });
+      expect(debug.json().assignments).toContainEqual(expect.objectContaining({ id: currentAssignment?.id, status: "pending" }));
+      expect((await app.inject({ method: "POST", url: config, headers, payload: { advanceMs: -1 } })).statusCode).toBe(400);
+      expect((await app.inject({ method: "POST", url: config, headers, payload: { advanceMs: 1_000 } })).statusCode).toBe(503);
+      expect((await app.inject({ method: "POST", url: config, headers, payload: { runScheduler: true } })).statusCode).toBe(204);
+
+      await db.insert(users).values({ id: unrelatedId, email: `${unrelatedId}@test.invalid`, name: "Other account", homeCity: "ankara", color: "deniz" });
+      expect((await app.inject({ method: "POST", url: config, headers, payload: { runScheduler: true } })).statusCode).toBe(403);
+      expect((await app.inject({ method: "POST", url: reset, headers })).statusCode).toBe(403);
+      expect(await db.select().from(questions).where(eq(questions.id, questionId))).toHaveLength(1);
+      await db.delete(users).where(eq(users.id, unrelatedId));
+
+      await app.inject({ method: "PATCH", url: "/api/me/settings", headers, payload: { name: "Efe Demo" } });
+      const cleared = await app.inject({ method: "POST", url: reset, headers });
+      expect(cleared.statusCode).toBe(204);
+      expect(cleared.body).toBe("");
+      expect((await app.inject({ url: state, headers })).json().assignments).toEqual([]);
+      expect((await app.inject({ url: "/api/me/session", headers })).json()).toMatchObject({ user: { id: "efe", name: "Efe Genç" } });
+    } finally {
+      if (questionId) await db.delete(questions).where(eq(questions.id, questionId));
+      await db.delete(users).where(eq(users.id, unrelatedId));
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
     }
   });
 });

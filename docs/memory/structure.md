@@ -115,6 +115,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `context.ts` | `CoreContext`, `EffectSink`, `RuntimeSource`, `Logger` arayüzleri |
 | `create-core.ts` | `createCore(env)`: servis başlangıcında bağlamı kurar, `close()`. `redisUrl` isteğe bağlı; yan etkiler zaman aşımı + devre kesiciyle (ADR-037) |
 | `runtime.ts` | "şimdi" + config; dev ofseti ve `T` (Redis `lokale:runtime`); `fixedRuntime` (test) |
+| `dev.ts` | Demo verisini doğrulayıp sıfırlar, demo saatini yönetir ve atama durumunu okur |
 | `writes.ts` | `addSystemMessage`, `notify`: mesaj/bildirim yazar, kanalı yayına ekler |
 | `mappers.ts` | Satır → sözleşme tipi (Date → epoch ms, e-posta dışarı çıkmaz) |
 | `ids.ts` | `newId()` |
@@ -156,7 +157,7 @@ apps/web/
 | Dosya | İçerik |
 |---|---|
 | `repository.ts` | **Sözleşme.** `Repository`, `AuthPort`, `DemoControls` arayüzleri |
-| `index.ts` | Veri adaptörlerine giriş. `getAuth()`, `NEXT_PUBLIC_DATA_SOURCE` değerine göre mock veya HTTP adaptörünü seçer. |
+| `index.ts` | `NEXT_PUBLIC_DATA_SOURCE` değerine göre oturum, veri ve demo araçları adaptörlerini seçer |
 | `source.ts` | Detects whether the web app is running in HTTP mode |
 | `query-keys.ts` | TanStack Query anahtarlarının hepsi |
 | `use-channel.ts` | `useChannel(channel, keysToInvalidate)` |
@@ -168,7 +169,9 @@ apps/web/
 | `mock/mock-repository.ts` | `Repository` arayüzünün mock uygulaması (`@lokale/domain` fonksiyonlarını çağırır) |
 | `mock/scheduler.ts` | 2 sn'de bir süresi dolan atamaları işler; Web Locks ile sadece bir sekme (lider) çalıştırır |
 | `mock/scenario.test.ts` | Brief 5. bölüm senaryosu uçtan uca (vitest) |
-| `http/http-repository.ts` | (F2) `ROUTES` + fetch |
+| `http/http-repository.ts` | İş uçlarına giden HTTP veri adaptörü ve anlık abonelikler |
+| `http/http-request.ts` | HTTP istekleri, hata eşlemesi ve otomatik tekrarda aynı UUID anahtarı |
+| `http/http-dev-controls.ts` | Demo paneli istekleri ve tarayıcı saatinin demo saatiyle eşitlenmesi |
 | `http/http-auth.ts` | `AuthPort`'un çerez tabanlı HTTP uygulaması |
 | `http/http-auth.test.ts` | Oturum istekleri ve api hata dönüşümü testleri |
 | `http/event-source.ts` | `createRealtimeClient({ fetchToken })`: bütün abonelikler tek `EventSource`'ta, kopunca yeni token + geri çekilme, yeniden açılınca kanalları tazeler (ADR-036) |
@@ -207,7 +210,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | Dosya | İçerik |
 |---|---|
 | `src/**/*.test.ts` | vitest birim testleri (`pnpm test`); `data/mock/scenario.test.ts` mock senaryosu, `styles/tokens.test.ts` token kuralı |
-| `e2e/*.spec.ts` | Playwright uçtan uca testleri (`pnpm e2e`, ADR-032): `sayfalar` (her sayfa), `senaryo` (iki kullanıcılı akışlar), `duzeltmeler` (keşif testinde bulunan hataların regresyonu); `e2e/helpers.ts` giriş, soru sorma, bildirimden açma |
+| `e2e/*.spec.ts` | Playwright testleri (`pnpm e2e`, ADR-032): mock için `sayfalar`, `senaryo` ve `duzeltmeler`. `E2E_HTTP=1` ile gerçek API için `http-senaryo`. `e2e/helpers.ts` giriş, soru sorma ve bildirimden açma yardımcısı. |
 | `playwright.config.ts` | Telefon + masaüstü projeleri, `E2E_BASE_URL`, sistem Chromium'u |
 
 ### `src/lib/` ve `src/styles/`
@@ -255,7 +258,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |
 | `routes/questions.ts` · `answers.ts` · `inbox.ts` · `assignments.ts` · `locals.ts` · `archive.ts` · `notifications.ts` · `me.ts` · `reports.ts` | İnce handler: şema → `core` → cevap |
 | `routes/realtime-token.ts` | Oturum açan kullanıcıya kısa ömürlü anlık bağlantı belirteci verir |
-| `routes/dev.ts` | Sadece geliştirmede: sıfırla, `T` ayarı |
+| `routes/dev.ts` | Geliştirmede demo oturumuyla sıfırlama, saat, süre ve atama uçları |
 
 ## `apps/realtime/src/` — SSE gateway
 | Dosya | İçerik |

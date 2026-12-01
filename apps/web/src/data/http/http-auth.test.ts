@@ -1,4 +1,4 @@
-import { RepoError } from "@lokale/contracts";
+import { IDEMPOTENCY_HEADER, RepoError } from "@lokale/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { httpAuth } from "./http-auth";
 
@@ -21,11 +21,13 @@ describe("HTTP auth adapter", () => {
     await httpAuth.setRoleOverride(null);
     expect(fetch.mock.calls).toEqual([
       ["/api/me/session", {
-        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        method: "PATCH", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", [IDEMPOTENCY_HEADER]: expect.any(String) },
         body: '{"currentCity":"izmir"}',
       }],
       ["/api/me/session", {
-        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        method: "PATCH", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", [IDEMPOTENCY_HEADER]: expect.any(String) },
         body: '{"roleOverride":null}',
       }],
     ]);
@@ -42,7 +44,9 @@ describe("HTTP auth adapter", () => {
     expect(fetch).toHaveBeenNthCalledWith(1, "/api/auth/demo/sign-in", expect.objectContaining({
       method: "POST", credentials: "same-origin", body: '{"userId":"efe"}',
     }));
-    expect(fetch).toHaveBeenNthCalledWith(2, "/api/auth/sign-out", { method: "POST", credentials: "same-origin" });
+    expect(fetch).toHaveBeenNthCalledWith(2, "/api/auth/sign-out", {
+      method: "POST", credentials: "same-origin", headers: { [IDEMPOTENCY_HEADER]: expect.any(String) },
+    });
   });
 
   it("maps known API errors and handles a non-JSON proxy response", async () => {
@@ -52,6 +56,6 @@ describe("HTTP auth adapter", () => {
     vi.stubGlobal("fetch", fetch);
 
     await expect(httpAuth.signInAsDemoUser("missing")).rejects.toEqual(new RepoError("NOT_FOUND", "Kullanıcı bulunamadı."));
-    await expect(httpAuth.getSession()).rejects.toThrow("Oturum isteği başarısız oldu (HTTP 502).");
+    await expect(httpAuth.getSession()).rejects.toThrow("İstek başarısız oldu (HTTP 502).");
   });
 });

@@ -24,6 +24,7 @@ export interface EffectSink {
 }
 
 export interface Runtime {
+  offsetMs?: number;
   /** sunucu "şimdi"si (geliştirmede ileri sarılabilir) */
   now: number;
   cfg: Config;

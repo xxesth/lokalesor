@@ -17,6 +17,7 @@ import { registerArchiveRoutes } from "@/routes/archive";
 import { registerAssignmentRoutes } from "@/routes/assignments";
 import { registerAvatarRoutes } from "@/routes/avatar";
 import { registerBlockRoutes } from "@/routes/blocks";
+import { registerDevRoutes } from "@/routes/dev";
 import { registerInboxRoutes } from "@/routes/inbox";
 import { registerLocalRoutes } from "@/routes/locals";
 import { registerNotificationRoutes } from "@/routes/notifications";
@@ -75,6 +76,7 @@ export function buildServer({ logger = true, auth, core, realtimeTokenSecret, av
       registerBlockRoutes(instance, attached.ctx, sessionReader);
       registerReportRoutes(instance, attached.ctx, sessionReader);
       registerRealtimeTokenRoute(instance, sessionReader, realtimeTokenSecret);
+      if (auth.demo && !auth.production) registerDevRoutes(instance, attached, sessionReader, avatarStorage);
     });
   }
 

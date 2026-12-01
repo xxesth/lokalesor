@@ -113,28 +113,39 @@ Bağımlılıklar:
 - [ ] Eşleştirme sorgusunu lokal sayısından bağımsız yapmak (yük testi darboğazı): medyan `local_stats`'tan, günlük sayaç `users`'ta, SQL ön eleme. `local_stats` Fatih'te, ondan sonra
 - [x] `Caddyfile` (production) (2026-12-01)
 - [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
-- [ ] Code review: Fatih'in `feat/backend` dalı
+- [x] Code review ve merge: Fatih'in `feat/backend` dalı (2026-12-01)
 - [x] `docker-compose.yml`'a S3 uyumlu depo (SeaweedFS) + `lokale-avatars` kovası, `.env.example`'a `S3_*` ve `AVATAR_PUBLIC_BASE_URL` (2026-11-30)
 - [x] Redis'siz mod kararı (ADR-035)
-- [ ] Şema: `answers.edited_at` migration'ı (`feat/backend` merge edildikten sonra, `0001` numarası çakışmasın diye)
+- [x] Şema: `answers.edited_at` migration'ı (`0002_answers_edited_at`, 2026-12-01). Geçici sütun kontrolü (`AnswerEditingUnavailable`, 503) kaldırıldı.
 - [x] Rapor: SDD mimari bölümü: `docs/rapor/sdd-mimari.md` (2026-12-01). `feat/backend` merge'ü ve http modunda uçtan uca denemeden sonra 11. bölüm (bilinen sınırlar) güncellenmeli.
 
 ### Fatih — veritabanı, api, auth
-- [ ] `packages/db`: `seed.ts` (mock seed'in aynısı), `auth-schema.ts` (Better Auth tabloları; `user` modeli `users` tablosuna eşlenir), `local-stats.ts` (materialized view). Şema Mali'de, değişiklik için `generate` ile yeni migration.
+- [x] `packages/db/auth-schema.ts`: Better Auth tabloları, veritabanı geçişi ve kullanıcı modelinin `users` tablosuna bağlanması.
+- [ ] `packages/db`: `seed.ts` (mock seed'in aynısı), `local-stats.ts` (materialized view). Şema Mali'de, değişiklik için `generate` ile yeni migration.
 - [ ] `local_stats` gelince `core/assignments.ts` → `loadCandidates` medyanı oradan okusun
-- [ ] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i
-- [ ] Better Auth + demo kullanıcıları, `plugins/session.ts`, `GET/PATCH /api/me/session`
+- [x] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i
+- [x] Better Auth, demo hesabıyla giriş ve çıkış, `plugins/session.ts` ve `GET/PATCH /api/me/session`.
 - [ ] `packages/core`: `questions.ts`, `answers.ts`, `inbox.ts`, `profiles.ts`, `notifications.ts`, `pool.ts` (`listOpenPool`, `answerFromPool`), `blocks.ts` (transaction'lar `withTx` ile; mesaj/bildirim için `writes.ts`; kurallar mock'taki karşılığıyla aynı)
-- [ ] `apps/api/routes/*` (⚠️ önce `progress.md` → "Backend'in birebir uyması gereken davranışlar" bölümünü oku): `contracts.md`'deki tüm REST uç noktaları + `POST /api/realtime/token`
+- [x] Çekirdekte `askQuestion` ve `listMyQuestions` ile bunlara karşılık gelen oturum gerektiren REST uçları.
+- [x] Çekirdek ve REST API'de soru detayı, lokal gelen kutusu ve atanmış soruya cevap gönderme.
+- [x] Çekirdek ve REST API'de açık havuz listesi ve ilk cevabın kabul edilmesi.
+- [x] Şikâyet, engelleme, engel kaldırma ve engellenenleri listeleme. Tekrarlanan isteklerde kayıt çoğalmaz.
+- [x] Kullanıcının bildirimlerini listeleme, seçili bildirimleri veya tümünü okundu işaretleme.
+- [x] Oturum açan kullanıcının günlük atama limitini, semtini ve ilgi alanlarını güncelleme.
+- [x] Atanan lokalin bekleyen atamasını API üzerinden reddetmesi.
+- [x] Lokalin cevaplarını listeleme ve cevabı yazan kişinin arşiv durumunu değiştirmesi.
+- [x] Soruyu soran kişinin cevabı değerlendirmesi ve güncel Lokal Skorun dönmesi.
+- [x] Lokal profillerini getirme ve şehre göre müsait lokalleri listeleme.
+- [x] `POST /api/realtime/token` dahil ortak REST tablosundaki 25 uç noktanın kaydedilmesi.
 - [ ] `apps/api/routes/dev.ts`: sıfırla, `T` ayarı, zamanı ileri sar (`core/runtime.ts` fonksiyonları + `sweepExpired`)
-- [ ] `apps/web/src/data/http/`: `http-repository.ts` (`ROUTES` + fetch + `RepoError` dönüşümü), `http-auth.ts`
+- [x] `apps/web/src/data/http/http-auth.ts`: HTTP kimlik doğrulama adaptörü ve tarayıcıda oturum önizlemesi.
+- [ ] `apps/web/src/data/http/http-repository.ts`: İş uçları için `ROUTES`, `fetch` ve `RepoError` eşlemesi.
 - [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
-- [ ] Postgres full-text search ile `findSimilar` (Türkçe sözlük)
-- [ ] ADR-033/034: `updateAnswer` (`PATCH /api/answers/:id`, `editedAt`), `updateSettings` ad/renk, `POST`/`DELETE /api/me/avatar` (sharp ile webp'ye yeniden kodla, S3'e yaz, eski nesneyi commit sonrası sil)
+- [x] PostgreSQL'in Türkçe sözlüğüyle arşivde tam metin araması.
+- [x] ADR-033/034: `updateAnswer`, ad ve renk güncelleme, `POST`/`DELETE /api/me/avatar`. Metin düzenleme için `edited_at` geçişi Mali'de.
 - [ ] `http-repository.ts` → `subscribe`: `createRealtimeClient({ fetchToken: () => POST ROUTES.realtimeToken })` (`event-source.ts` hazır); oturum kapanınca `close()`
-- [ ] ADR-037: `apps/api/src/index.ts` → production'da `REDIS_URL` zorunluluğunu kaldır; `attachCore`'u `main`'deki `createCore`'un Redis'siz yoluyla birleştir (`redisUrl` artık isteğe bağlı, rebase'de `create-core.ts` çakışacak)
-- [ ] api: `listen` adresi ortamdan gelsin (`API_HOST`, konteynerde `0.0.0.0`; Caddy başka konteynerden bağlanır)
-- [ ] api `dev` script'i: `node --watch` + `--env-file-if-exists` `.env` yoksa çöküyor; worker/realtime gibi `tsx watch --clear-screen=false --env-file-if-exists=../../.env src/index.ts`
+- [x] ADR-037 uyumu: api production'da Redis'siz de açılır; `attachCore` ile `createCore` tek uygulamada (merge, 2026-12-01)
+- [x] api: `API_HOST`, düzgün kapanış (SIGTERM), `dev` script'i `tsx watch` (merge, 2026-12-01)
 - [ ] Rapor: SDD veri tasarımı bölümü (ER diyagramı, index'ler, OpenAPI)
 
 ### Ökkeş — ön yüzü tamamlama

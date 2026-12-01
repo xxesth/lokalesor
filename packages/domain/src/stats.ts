@@ -8,6 +8,10 @@ export function median(values: number[]): number | null {
   return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
+export function localScoreFromRatings(usefulCount: number, ratedCount: number): number | null {
+  return ratedCount ? Math.round((usefulCount / ratedCount) * 100) : null;
+}
+
 /**
  * Brief 2.2:
  * - Medyan yanıt süresi: son 30 günde cevaplanan atamaların atanma → cevap süresi.
@@ -40,7 +44,7 @@ export function computeLocalStats(
     userId: localId,
     medianResponseMinutes: med === null ? null : Math.round(med),
     responseRate: decided.length ? within.length / decided.length : null,
-    localScore: rated.length ? Math.round((useful.length / rated.length) * 100) : null,
+    localScore: localScoreFromRatings(useful.length, rated.length),
     answeredCount: myAnswerIds.size,
     ratedCount: rated.length,
   };

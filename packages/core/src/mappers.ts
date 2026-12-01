@@ -1,6 +1,6 @@
 // Veritabanı satırı → sözleşme tipi. Zamanlar Date → epoch ms. E-posta hiçbir zaman dışarı çıkmaz.
-import type { Assignment, Question, User } from "@lokale/contracts";
-import type { assignments, questions, users } from "@lokale/db";
+import type { Answer, Assignment, Question, Rating, SystemMessage, User } from "@lokale/contracts";
+import type { answers, assignments, questions, ratings, systemMessages, users } from "@lokale/db";
 
 type UserRow = typeof users.$inferSelect;
 type QuestionRow = typeof questions.$inferSelect;
@@ -51,4 +51,17 @@ export function toAssignment(r: AssignmentRow): Assignment {
     status: r.status,
     resolvedAt: msOrNull(r.resolvedAt),
   };
+}
+
+// Read through JSON while the edited_at migration rolls out independently.
+export function toAnswer(row: typeof answers.$inferSelect): Answer {
+  return { ...row, createdAt: ms(row.createdAt), editedAt: msOrNull(row.editedAt) };
+}
+
+export function toSystemMessage(row: typeof systemMessages.$inferSelect): SystemMessage {
+  return { ...row, createdAt: ms(row.createdAt) };
+}
+
+export function toRating(row: typeof ratings.$inferSelect): Rating {
+  return { ...row, createdAt: ms(row.createdAt) };
 }

@@ -127,6 +127,8 @@ export const answers = pgTable(
     templateId: text(),
     archived: boolean().notNull().default(false),
     createdAt: ts().notNull().defaultNow(),
+    /** metin sonradan düzenlendiyse (ADR-033) */
+    editedAt: ts(),
   },
   (t) => [
     // bir soruya tek cevap: açık havuzda "ilk cevap kazanır" yarışını veritabanı garanti eder

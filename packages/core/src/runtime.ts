@@ -12,8 +12,9 @@ export interface DevOverrides {
   reassignAfterMinutes: number | null;
 }
 
-export function baseConfig(name: string | undefined): Config {
-  return name === "default" ? DEFAULT_CONFIG : DEMO_CONFIG;
+export function baseConfig(name: string | undefined, reassignAfterMinutes?: number): Config {
+  const config = name === "default" ? DEFAULT_CONFIG : DEMO_CONFIG;
+  return reassignAfterMinutes === undefined ? config : { ...config, reassignAfterMinutes };
 }
 
 export function redisRuntime(redis: Redis, opts: { cfg: Config; tz: string; devOverrides: boolean }): RuntimeSource {

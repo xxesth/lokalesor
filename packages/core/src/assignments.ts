@@ -21,25 +21,14 @@ import {
 import { and, asc, eq, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
+import { assignedTodayForUser, localDayStart } from "./local-day";
+import { medianForUserSince, roundedMedian } from "./local-summary";
 import { toAssignment, toQuestion, toUser } from "./mappers";
 import { withTx, type Tx } from "./tx";
 import { addSystemMessage, notify } from "./writes";
 
 export type AssignResult = { action: "assigned"; assignment: Assignment } | { action: "open_pool" };
 export type CloseReason = "expired" | "declined";
-
-/** "Bugün"ün başlangıcı (cfg saat dilimine göre), SQL ifadesi. */
-const dayStart = (tx: Tx) =>
-  sql`(date_trunc('day', ${new Date(tx.now)}::timestamptz AT TIME ZONE ${tx.tz}) AT TIME ZONE ${tx.tz})`;
-
-/**
- * Dış sorgudaki `users` satırı için bugünkü atama sayısı.
- * Dikkat: drizzle `${users.id}`'yi alt sorguda tablo adı olmadan ("id") yazar ve bu `a.id`'ye çözülür;
- * bu yüzden dış kolon açıkça `users.id` diye yazılır.
- */
-const assignedTodaySql = (tx: Tx) =>
-  sql<number>`(select count(*)::int from assignments a
-    where a.local_id = users.id and a.assigned_at >= ${dayStart(tx)} and a.assigned_at <= ${new Date(tx.now)})`;
 
 /** Engel iki yönlü: turistin engellediği ve turisti engelleyen kişiler. */
 export async function blockedWith(tx: Tx, userId: Id): Promise<Id[]> {
@@ -59,9 +48,8 @@ async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Cand
   const rows = await tx.db
     .select({
       user: users,
-      assignedToday: assignedTodaySql(tx),
-      median: sql<number | null>`(select percentile_cont(0.5) within group (order by extract(epoch from (a.resolved_at - a.assigned_at)) / 60)
-        from assignments a where a.local_id = users.id and a.status = 'answered' and a.assigned_at >= ${since})`,
+      assignedToday: assignedTodayForUser(tx.now, tx.tz),
+      median: medianForUserSince(since),
     })
     .from(users)
     .where(and(eq(users.homeCity, q.city), ne(users.id, q.touristId), excluded.length ? notInArray(users.id, excluded) : undefined));
@@ -70,7 +58,7 @@ async function loadCandidates(tx: Tx, q: Question, excluded: Id[]): Promise<Cand
     // Eşleştirme sadece medyan süreyi kullanır; diğer alanlar burada hesaplanmaz.
     const stats: LocalStats = {
       userId: r.user.id,
-      medianResponseMinutes: r.median === null ? null : Math.round(Number(r.median)),
+      medianResponseMinutes: roundedMedian(r.median),
       responseRate: null,
       localScore: null,
       answeredCount: 0,
@@ -100,7 +88,7 @@ async function lockFirstAvailable(tx: Tx, ranked: Candidate[]): Promise<Candidat
     const [{ n } = { n: 0 }] = await tx.db
       .select({ n: sql<number>`count(*)::int` })
       .from(assignments)
-      .where(and(eq(assignments.localId, c.user.id), sql`${assignments.assignedAt} >= ${dayStart(tx)}`));
+      .where(and(eq(assignments.localId, c.user.id), sql`${assignments.assignedAt} >= ${localDayStart(tx.now, tx.tz)}`));
     if (Number(n) < locked.dailyLimit) return c;
   }
   return null;

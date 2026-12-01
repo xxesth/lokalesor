@@ -3,6 +3,19 @@ export type { CoreContext, DeadlineJob, EffectSink, Logger, Runtime, RuntimeSour
 export { withTx, type Tx } from "./tx";
 export { newId } from "./ids";
 export { toAssignment, toQuestion, toUser } from "./mappers";
+export { askQuestion, getQuestionThread, listMyQuestions } from "./questions";
+export { rateAnswer, submitAnswer, updateAnswer } from "./answers";
+export { findSimilarAnswers, listMyArchive, listPopular } from "./archive";
+export { removeAvatar, uploadAvatar, type AvatarStorage } from "./avatars";
+export { getInbox } from "./inbox";
+export { listNotifications, markNotificationsRead } from "./notifications";
+export { getLocalProfile, listAvailableLocals, updateSettings } from "./profiles";
+export { answerFromPool, listOpenPool } from "./pool";
+export { blockUser, listBlocked, unblockUser } from "./blocks";
+export { report } from "./reports";
+export {
+  DEMO_START_CITY, findDemoUser, findSessionUser, listDemoUsers, seedDemoUsers, updateSessionPreferences,
+} from "./sessions";
 export { addSystemMessage, notify } from "./writes";
 export {
   assignNext,
@@ -28,4 +41,13 @@ export {
 export { createRedis, type Redis, type RedisRole } from "./infra/redis";
 export { publish } from "./infra/publish";
 export { QUEUES, createDeadlineQueue, scheduleDeadlines, type AssignmentDeadlineData } from "./infra/queue";
-export { EFFECT_COOLDOWN_MS, EFFECT_TIMEOUT_MS, createCore, withTimeout, type Core, type CoreEnv } from "./create-core";
+export {
+  EFFECT_COOLDOWN_MS,
+  EFFECT_TIMEOUT_MS,
+  attachCore,
+  createCore,
+  withTimeout,
+  type Core,
+  type CoreEnv,
+  type CoreOptions,
+} from "./create-core";

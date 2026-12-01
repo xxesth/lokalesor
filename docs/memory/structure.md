@@ -58,6 +58,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `labels.ts` | `TOPIC_LABELS`, `BUDGET_LABELS`, şehir/semt adları (Türkçe görünen isimler) |
 | `countdown.ts` | `remaining()`, `isUrgent()` |
 | `role.ts` | `resolveRole(user, currentCity, override?)` |
+| `demo-people.ts` | Mock ve PostgreSQL için ortak demo profilleri |
 | `matching.ts` | `filterEligible()`, `rankCandidates()`, `pickNextLocal()` |
 | `reassignment.ts` | `isExpired()`, `planNextStep()` → `reassign` / `open_pool` (süre dolması ve decline için ortak) |
 | `messages.ts` | Otomatik mesaj ve bildirim metinleri |
@@ -70,7 +71,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | Dosya | İçerik |
 |---|---|
 | `schema.ts` | Tablolar, enum'lar, kısmi index'ler, GIN index'leri, Türkçe `search_vector` (Mali) |
-| `auth-schema.ts` | (F2, Fatih) Better Auth'un session/account/verification tabloları |
+| `auth-schema.ts` | Better Auth oturum, hesap ve doğrulama tabloları |
 | `local-stats.ts` | (F2, Fatih) `local_stats` materialized view |
 | `client.ts` | `createDb(url)` → `{ db, pool }`; `Db`, `DbTx` tipleri |
 | `migrate.ts` | `runMigrations(url)`; `pnpm --filter @lokale/db migrate` |
@@ -80,12 +81,24 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ## `packages/core/src/`: sadece sunucu, web import edemez
 | Dosya | İçerik |
 |---|---|
-| `questions.ts` | `askQuestion`, `getThread`, `listMine`, `findSimilar` (full-text) |
+| `questions.ts` | Soru oluşturma, kendi sorularını listeleme ve katılımcılara özel soru detayı |
+| `local-summary.ts` | Herkese açık lokal özeti ve eşleştirme ile soru listelerinde kullanılan medyan yanıt süresi |
+| `questions.test.ts` | Soru, gelen kutusu ve eşzamanlı cevap gönderimi için PostgreSQL testleri |
+| `local-day.ts` | Eşleştirme ve gelen kutusu kapasitesi için yerel gün sınırı ve bugünkü atama sayısı |
+| `pool.ts` | Yaşanılan şehrin açık havuzunu görme ve ilk cevabın kabul edilmesi |
+| `archive.ts` | Lokal cevap geçmişi, arşiv durumu, benzer cevaplar ve sayfalı popüler cevaplar |
+| `pool.test.ts` | Havuz yetkileri, sıralama ve eşzamanlı cevaplar için PostgreSQL testleri |
+| `blocks.ts` | Engellenenleri listeleme, engel yönetimi ve etkilenen şehir havuzlarını yenileme |
+| `reports.ts` | Şikâyet hedefini doğrulama ve tekrar kayıtları önleme |
+| `moderation.test.ts` | Engel görünürlüğü ve eşzamanlı şikâyet tekrarları için PostgreSQL testleri |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
-| `answers.ts` | `submitAnswer`, `rateAnswer`, `updateAnswer` |
+| `answers.ts` | Cevap gönderme, değerlendirme ve cevabı yazan kişinin düzenlemesi |
+| `avatars.ts` | Avatar adresini kaydetme ve önceki nesneyi commit sonrasında silme |
 | `inbox.ts` | `getInbox` |
-| `profiles.ts` | `getLocalProfile`, `listAvailableLocals`, `refreshStats` |
-| `notifications.ts` | Bildirim oluşturma, listeleme, okundu işaretleme |
+| `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
+| `local-stats.ts` | Profiller ve değerlendirme API'si için oy sayıları ve yanıt oranları |
+| `sessions.ts` | Oturum tercihlerini değiştirme, demo profillerini ekleme ve sorgulama |
+| `notifications.ts` | Bildirimleri en yeniden en eskiye listeleme ve okundu işaretleme |
 | `infra/redis.ts` | `createRedis(url, "producer" \| "blocking")`: producer bekletmez (ADR-037), blocking BullMQ worker'ı için |
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
 | `infra/queue.ts` | `QUEUES`, `createDeadlineQueue`, `scheduleDeadlines` (jobId = assignmentId) |
@@ -134,7 +147,8 @@ apps/web/
 | Dosya | İçerik |
 |---|---|
 | `repository.ts` | **Sözleşme.** `Repository`, `AuthPort`, `DemoControls` arayüzleri |
-| `index.ts` | `getRepository()`, `getAuth()`, `getDemoControls()`, `clock`, `onDataReset()`, `startBackgroundJobs()`: `NEXT_PUBLIC_DATA_SOURCE` değerine göre adapter seçer |
+| `index.ts` | Veri adaptörlerine giriş. `getAuth()`, `NEXT_PUBLIC_DATA_SOURCE` değerine göre mock veya HTTP adaptörünü seçer. |
+| `source.ts` | Detects whether the web app is running in HTTP mode |
 | `query-keys.ts` | TanStack Query anahtarlarının hepsi |
 | `use-channel.ts` | `useChannel(channel, keysToInvalidate)` |
 | `use-now.ts` | Tek bir interval ile saniyelik saat |
@@ -146,7 +160,8 @@ apps/web/
 | `mock/scheduler.ts` | 2 sn'de bir süresi dolan atamaları işler; Web Locks ile sadece bir sekme (lider) çalıştırır |
 | `mock/scenario.test.ts` | Brief 5. bölüm senaryosu uçtan uca (vitest) |
 | `http/http-repository.ts` | (F2) `ROUTES` + fetch |
-| `http/http-auth.ts` | (F2) Better Auth istemcisi |
+| `http/http-auth.ts` | `AuthPort`'un çerez tabanlı HTTP uygulaması |
+| `http/http-auth.test.ts` | Oturum istekleri ve api hata dönüşümü testleri |
 | `http/event-source.ts` | `createRealtimeClient({ fetchToken })`: bütün abonelikler tek `EventSource`'ta, kopunca yeni token + geri çekilme, yeniden açılınca kanalları tazeler (ADR-036) |
 
 ### `src/features/`: ekran bazlı özellikler
@@ -154,7 +169,7 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 
 | Klasör | Bileşenler |
 |---|---|
-| `session/` | `SessionProvider`, `useSession()`, `DemoUserPicker` (1-giris) |
+| `session/` | `SessionProvider`, `useSession()`, `DemoUserPicker`, and `DemoSessionPanel` for HTTP mode |
 | `landing/` | `LandingPage` (8-tanitim) |
 | `home/` | `AskBox`, `ActiveQuestions`, `PopularQuestions` (2-ana) |
 | `ask/` | `AskForm`, `SimilarAnswersPanel`, `AskProgress` (3-sor-*) |
@@ -204,12 +219,33 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 ## `apps/api/src/` (F2) — Fastify
 | Dosya | İçerik |
 |---|---|
+| `index.ts` | API'yi `API_PORT` üzerinde başlatır |
 | `server.ts` | Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`) |
-| `auth.ts` | Better Auth (`/api/auth/*`) |
-| `plugins/session.ts` | `request.user`: her korunan route'ta aktör |
-| `plugins/errors.ts` | `RepoError` → HTTP durum kodu |
+| `server.test.ts` | Sağlık kontrolü, OpenAPI, doğrulama ve HTTP hata yanıtları |
+| `auth.ts` | Better Auth yapılandırması ve demo girişi |
+| `avatar-storage.ts` | S3 uyumlu avatar deposu istemcisi |
+| `plugins/session.ts` | Oturum açan kullanıcıyı oturum çerezinden bulur |
+| `routes/session.ts` | Oturum bilgisi, oturum tercihleri, demo hesapları ve çıkış |
+| `routes/questions.ts` | Oturum gerektiren soru oluşturma, listeleme ve detay uçları |
+| `routes/inbox.ts` | Oturum açan lokalin gelen kutusu |
+| `routes/locals.ts` | Lokal profilleri ve şehre göre müsait lokaller |
+| `routes/answers.ts` | Cevap gönderme, değerlendirme ve arşiv durumunu değiştirme |
+| `routes/archive.ts` | Oturum açan lokalin cevapları ve arşivde cevap keşfi |
+| `routes/assignments.ts` | Atanan lokalin bekleyen atamasını reddetmesi |
+| `routes/pool.ts` | Uygun açık havuz sorularını listeleme ve cevaplama |
+| `routes/blocks.ts` | Oturum açan kullanıcının engellerini listeleme, ekleme ve kaldırma |
+| `routes/reports.ts` | Kullanıcı ve cevap şikâyetlerini kaydetme |
+| `routes/notifications.ts` | Oturum açan kullanıcının bildirimlerini listeleme ve güncelleme |
+| `routes/settings.ts` | Oturum açan kullanıcının günlük limitini, semtini ve ilgi alanlarını kaydetme |
+| `routes/avatar.ts` | Profil fotoğrafı yükleme, WebP'ye dönüştürme ve silme |
+| `schemas/questions.ts` | Soru, gelen kutusu, cevap ve açık havuz için OpenAPI yanıt şemaları |
+| `schemas/users.ts` | Ortak kullanıcı ve lokal özeti yanıt şemaları |
+| `schemas/archive.ts` | Ortak arşiv cevabı yanıt şeması |
+| `session.test.ts` | Ayrı PostgreSQL veritabanıyla çalışan oturum entegrasyon testleri |
+| `seed-demo-users.ts` | Yerel demo girişi açıksa demo profillerini ekler |
+| `plugins/errors.ts` | `RepoError` ve HTTP hatalarını ortak JSON biçimine çevirir |
 | `routes/questions.ts` · `answers.ts` · `inbox.ts` · `assignments.ts` · `locals.ts` · `archive.ts` · `notifications.ts` · `me.ts` · `reports.ts` | İnce handler: şema → `core` → cevap |
-| `routes/realtime-token.ts` | `POST /api/realtime/token` |
+| `routes/realtime-token.ts` | Oturum açan kullanıcıya kısa ömürlü anlık bağlantı belirteci verir |
 | `routes/dev.ts` | Sadece geliştirmede: sıfırla, `T` ayarı |
 
 ## `apps/realtime/src/` — SSE gateway
@@ -244,6 +280,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `TEST_DATABASE_URL` | core testleri | `postgres://lokale:lokale@localhost:5432/lokale_test` |
 | `REDIS_URL` | api, worker, realtime | `redis://localhost:6379` |
 | `LOKALE_CONFIG` | api, worker | `demo` (T = 3 dk) / `default` (T = 30 dk) |
+| `LOKALE_REASSIGN_AFTER_MINUTES` | Yerel API | Yeni atamaların süresini dakika cinsinden değiştiren isteğe bağlı ayar |
 | `LOKALE_TZ` | api, worker | `Europe/Istanbul` ("bugün" sınırı) |
 | `BETTER_AUTH_SECRET` | api | — |
 | `REALTIME_TOKEN_SECRET` | api, realtime | — |

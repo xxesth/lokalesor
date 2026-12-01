@@ -1,24 +1,20 @@
-// Veri kaynağı seçimi: NEXT_PUBLIC_DATA_SOURCE=mock | http (Faz 2).
-// UI sadece buradan import eder; adapter'ları doğrudan import etmez (CLAUDE.md #2).
+// Browser features access data adapters through this module (CLAUDE.md #2).
 import type { AuthPort, Clock, DemoControls, Repository } from "./repository";
+import { httpAuth } from "./http/http-auth";
 import { mockAuth } from "./mock/mock-auth";
 import { mockDemoControls, mockRepository } from "./mock/mock-repository";
 import { startMockScheduler } from "./mock/scheduler";
 import { getStore } from "./mock/store";
+import { isHttpMode } from "./source";
 
-const source = process.env.NEXT_PUBLIC_DATA_SOURCE ?? "mock";
-
-if (source !== "mock") {
-  // Faz 2: data/http/ adapter'ı eklenecek.
-  console.warn(`[data] "${source}" kaynağı henüz yok, mock kullanılıyor.`);
-}
+export { isHttpMode } from "./source";
 
 export function getRepository(): Repository {
   return mockRepository;
 }
 
 export function getAuth(): AuthPort {
-  return mockAuth;
+  return isHttpMode ? httpAuth : mockAuth;
 }
 
 /** Sadece geliştirme / demo. Gerçek arka uçta /api/dev uç noktalarına gider. */

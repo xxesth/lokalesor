@@ -23,7 +23,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docs/
 │  ├─ brief.md                  # ürün brief'i (EM). Görsel kimlik bölümü geçersiz → handoff
 │  ├─ memory/                   # ekip hafızası
-│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, ara-rapor-guncelleme.md, yuk-testi.md
+│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, sdd-mimari.md, ara-rapor-guncelleme.md, yuk-testi.md
 │  └─ handoff/                  # Claude Design teslimi (salt okunur referans)
 │     ├─ README.md · design/ (tokens.css, fonts) · data/seed.json · screens/*.html · screenshots/*.png
 ├─ apps/

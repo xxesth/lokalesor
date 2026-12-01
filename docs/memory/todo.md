@@ -99,6 +99,17 @@ Bağımlılıklar:
 - [x] `apps/web/src/data/http/event-source.ts`: token al → bağlan → yeniden bağlan (2026-12-01)
 - [ ] Entegrasyon: `NEXT_PUBLIC_DATA_SOURCE=http` ile uçtan uca senaryo
 - [x] Yük testi (2026-12-01): k6 ile eşzamanlı soru sorma + kapasite yarışı (1/2/4 api kopyası, Caddy arkasında), 1000 ve 5000 SSE bağlantısı. Sonuçlar `docs/rapor/yuk-testi.md`. Bulunan kapasite yarışı hatası düzeltildi.
+- [ ] **Idempotency** (2026-12-01 açıldı, şimdi): yazma uçları tekrarlanan istekte aynı sonucu dönsün. Bugün `POST /api/questions` çift tıklama ya da ağ tekrarında iki soru açıp iki lokalin kapasitesini harcıyor; `submitAnswer` / `rateAnswer` / `answerFromPool` tekrarında ilk istek başarılıyken hata dönüyor.
+  - Sözleşme: `Idempotency-Key` başlığı (istemci her yazma isteği için UUID üretir, tekrarda aynısını gönderir); hata kodları `IDEMPOTENCY_KEY_REUSED` (aynı anahtar, farklı gövde → 422) ve `REQUEST_IN_PROGRESS` (aynı anahtar hâlâ işleniyor → 409).
+  - db: `idempotency_keys (user_id, key, method, path, request_hash, status_code, response, created_at)`, birincil anahtar `(user_id, key)`, 24 saat sonra temizlenir (worker).
+  - core: anahtarı kaydetme ve işi aynı transaction'da yapar: ya ikisi de olur ya hiçbiri. Aynı anda gelen iki tekrar → biri işler, diğeri bekler ya da 409.
+  - api: bütün POST/PATCH/DELETE uçlarında tek eklenti (plugin). web http adapter'ı anahtarı üretir ve tekrar denemede aynısını yollar.
+  - Test: aynı anahtarla iki istek → tek soru, aynı cevap; farklı gövde → 422; eşzamanlı iki istek → tek işlem.
+- [ ] **RAG / LLM** (2026-12-01 açıldı, sonra): hocanın beklentisi. Ürün vaadi ("cevaplar insandan gelir", brief) korunur: **sadece getirme (retrieval)**, cevap üretme yok.
+  - Arşivdeki insan cevaplarında anlamsal arama: embedding + pgvector (Postgres içinde, ayrı servis yok). Kullanım: soru sormadan önce "bu soruya daha önce verilmiş cevaplar" ve benzer soru tespiti (lokallere giden yükü azaltır).
+  - Embedding modeli: kişisel veri dışarı çıkmasın diye tercihen yerel çok dilli model (worker'da, cevap arşive eklenince hesaplanır).
+  - Benchmark (hoca literatür + benchmark istedi): etiketli Türkçe soru çiftleri üzerinde bugünkü tam metin araması ile embedding aramasını precision@3 / recall / gecikme ile karşılaştır. Literatür özeti rapora.
+  - Üretim (LLM'in cevap yazması) ürün kararı, brief'i değiştirir: BM/EM onayı olmadan yapılmaz.
 - [ ] Eşleştirme sorgusunu lokal sayısından bağımsız yapmak (yük testi darboğazı): medyan `local_stats`'tan, günlük sayaç `users`'ta, SQL ön eleme. `local_stats` Fatih'te, ondan sonra
 - [x] `Caddyfile` (production) (2026-12-01)
 - [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
@@ -106,7 +117,7 @@ Bağımlılıklar:
 - [x] `docker-compose.yml`'a S3 uyumlu depo (SeaweedFS) + `lokale-avatars` kovası, `.env.example`'a `S3_*` ve `AVATAR_PUBLIC_BASE_URL` (2026-11-30)
 - [x] Redis'siz mod kararı (ADR-035)
 - [ ] Şema: `answers.edited_at` migration'ı (`feat/backend` merge edildikten sonra, `0001` numarası çakışmasın diye)
-- [ ] Rapor: SDD mimari bölümü (kesintide davranış tablosu ve yayın önerisi: yedekli Postgres + yedekli Redis, `architecture.md`)
+- [x] Rapor: SDD mimari bölümü: `docs/rapor/sdd-mimari.md` (2026-12-01). `feat/backend` merge'ü ve http modunda uçtan uca denemeden sonra 11. bölüm (bilinen sınırlar) güncellenmeli.
 
 ### Fatih — veritabanı, api, auth
 - [ ] `packages/db`: `seed.ts` (mock seed'in aynısı), `auth-schema.ts` (Better Auth tabloları; `user` modeli `users` tablosuna eşlenir), `local-stats.ts` (materialized view). Şema Mali'de, değişiklik için `generate` ile yeni migration.

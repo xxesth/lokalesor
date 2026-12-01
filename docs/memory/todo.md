@@ -126,7 +126,7 @@ Bağımlılıklar:
 - [x] `loadCandidates` medyanı `local_stats` üzerinden okuyor (Mali, eşleştirme iyileştirmesiyle birlikte, ADR-040).
 - [x] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i
 - [x] Better Auth, demo hesabıyla giriş ve çıkış, `plugins/session.ts` ve `GET/PATCH /api/me/session`.
-- [ ] `packages/core`: `questions.ts`, `answers.ts`, `inbox.ts`, `profiles.ts`, `notifications.ts`, `pool.ts` (`listOpenPool`, `answerFromPool`), `blocks.ts` (transaction'lar `withTx` ile; mesaj/bildirim için `writes.ts`; kurallar mock'taki karşılığıyla aynı)
+- [x] `packages/core`: soru, cevap, gelen kutusu, profil, bildirim, açık havuz ve engelleme iş akışları. İlgili işlemler `withTx` ile yürütülür, otomatik mesaj ve bildirimler ortak `writes.ts` üzerinden yazılır.
 - [x] Çekirdekte `askQuestion` ve `listMyQuestions` ile bunlara karşılık gelen oturum gerektiren REST uçları.
 - [x] Çekirdek ve REST API'de soru detayı, lokal gelen kutusu ve atanmış soruya cevap gönderme.
 - [x] Çekirdek ve REST API'de açık havuz listesi ve ilk cevabın kabul edilmesi.
@@ -141,7 +141,7 @@ Bağımlılıklar:
 - [x] `apps/api/routes/dev.ts`: demo sıfırlama, `T` ayarı, zamanı ileri sarma, zamanlayıcı ve atama durumu.
 - [x] `apps/web/src/data/http/http-auth.ts`: HTTP kimlik doğrulama adaptörü ve tarayıcıda oturum önizlemesi.
 - [x] `apps/web/src/data/http/http-repository.ts`: İş uçları için `ROUTES`, `fetch` ve `RepoError` eşlemesi.
-- [ ] `core` testleri: test veritabanı üzerinde transaction ve yarış durumları
+- [x] `core` PostgreSQL testleri: rollback ve commit sonrası yan etkiler, eşzamanlı atama ve kapasite yarışı, iki worker'ın aynı süre işini yürütmesi, açık havuzda ilk cevabın kabulü ve aynı anahtarla eşzamanlı istekler. `main` CI çalışmasında doğrulandı (`a4ae477`).
 - [x] PostgreSQL'in Türkçe sözlüğüyle arşivde tam metin araması.
 - [x] ADR-033/034: `updateAnswer`, ad ve renk güncelleme, `POST`/`DELETE /api/me/avatar`. Metin düzenleme için `edited_at` geçişi Mali'de.
 - [x] `http-repository.ts`: `findSimilarAnswers` yeni şekli (`SimilarAnswers`), `summarizeAnswers` (`POST /api/answers/summary`, 204 → `null`) (ADR-039).

@@ -20,6 +20,23 @@ test("kişisel sekmenin adı turiste ve lokale göre değişir", async ({ page }
   await expect(mine("Sorularım")).toBeVisible();
 });
 
+test("şablon uyarısı cevap alanında görünür ve boşluklar doldurulunca kalkar", async ({ page }) => {
+  await login(page, "Mert Özçelik");
+  await page.getByRole("button", { name: "Taylan Poyraz Kalfalar sorusunu cevapla" }).click();
+  await page.getByRole("button", { name: "Bütçe dostu alternatif: …" }).click();
+
+  const answer = page.getByRole("textbox", { name: "Cevabın", exact: true });
+  const send = page.getByRole("button", { name: "Gönder", exact: true });
+  const warning = page.getByText("Göndermek için şablondaki “…” boşluklarını doldur.");
+  await expect(warning).toBeVisible();
+  await expect(answer).toHaveAccessibleDescription(/boşluklarını doldur/);
+  await expect(send).toBeDisabled();
+
+  await answer.fill("Bütçe dostu alternatif: Çarşıdaki esnaf lokantaları.");
+  await expect(warning).toBeHidden();
+  await expect(send).toBeEnabled();
+});
+
 test("uzun metin: sınırdan fazlası yazılamaz, sayaç Türkçe ve görünür", async ({ page }) => {
   await login(page, "Efe Genç");
   await page.goto("/sor");

@@ -2,7 +2,7 @@
 import { submitAnswerInput, type Id, type PersonColor, type Question } from "@lokale/contracts";
 import { ANSWER_TEMPLATES, messages } from "@lokale/domain";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ErrorNote, FieldLabel, Textarea } from "@/components/ui/misc";
@@ -43,6 +43,8 @@ export function AnswerForm({
   };
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [archive, setArchive] = useState(true);
+  const templateWarningId = useId();
+  const hasTemplateBlanks = text.includes("…");
 
   const done = (result: AnswerFormResult) => {
     void qc.invalidateQueries({ queryKey: qk.inbox() });
@@ -101,7 +103,26 @@ export function AnswerForm({
 
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor="answer-text">Cevabın</FieldLabel>
-        <Textarea id="answer-text" rows={4} maxLength={submitAnswerInput.shape.text.maxLength ?? undefined} value={text} onChange={(e) => setText(e.target.value)} className="border-ink" placeholder="Bir şablona dokun ya da kendin yaz." />
+        <div>
+          <Textarea
+            id="answer-text"
+            rows={4}
+            maxLength={submitAnswerInput.shape.text.maxLength ?? undefined}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            aria-describedby={hasTemplateBlanks ? templateWarningId : undefined}
+            aria-invalid={hasTemplateBlanks || undefined}
+            className="block border-ink"
+            placeholder="Bir şablona dokun ya da kendin yaz."
+          />
+          <div id={templateWarningId} aria-live="polite">
+            {hasTemplateBlanks && (
+              <p className="mt-2 rounded-control border border-ink bg-mist px-3 py-2.5 text-small font-semibold text-ink">
+                Göndermek için şablondaki “…” boşluklarını doldur.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
 
       <ErrorNote error={submit.error ?? decline.error} />
@@ -114,10 +135,9 @@ export function AnswerForm({
           </span>
         </label>
         <div className="flex flex-col items-center gap-2 lg:flex-row-reverse lg:justify-end lg:gap-6">
-          <Button className="w-full lg:w-auto lg:px-8" disabled={text.trim().length < 5 || text.includes("…") || submit.isPending} onClick={() => submit.mutate()}>
+          <Button className="w-full lg:w-auto lg:px-8" disabled={text.trim().length < 5 || hasTemplateBlanks || submit.isPending} onClick={() => submit.mutate()}>
             Gönder
           </Button>
-          {text.includes("…") && <span className="text-meta text-gray">Şablondaki “…” boşluklarını doldur.</span>}
           {assignmentId && (
             <button
               type="button"

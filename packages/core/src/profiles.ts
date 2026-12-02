@@ -31,7 +31,7 @@ export function getLocalProfile(ctx: CoreContext, localId: Id): Promise<LocalPro
         userId: localId, medianResponseMinutes, responseRate,
         localScore: localScoreFromRatings(useful, rated), answeredCount: answered, ratedCount: rated,
       },
-      recentAnswers: await readLocalAnswers(tx.db, local, true),
+      recentAnswers: await readLocalAnswers(tx.db, local),
     };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }

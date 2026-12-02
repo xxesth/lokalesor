@@ -1,6 +1,6 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { ROUTES, popularQuery, similarQuery, summaryInput } from "@lokale/contracts";
-import { findSimilarAnswers, listMyArchive, listPopular, summarizeAnswers, type CoreContext, type RagProviders } from "@lokale/core";
+import { ROUTES, listPageQuery, listPageResponse, popularQuery, similarQuery, summaryInput } from "@lokale/contracts";
+import { findSimilarAnswers, listMyArchive, listPopular, pageMyArchive, summarizeAnswers, type CoreContext, type RagProviders } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { createSessionReader } from "@/plugins/session";
@@ -18,10 +18,12 @@ export function registerArchiveRoutes(
     url: ROUTES.listMyArchive.path,
     schema: {
       description: "Cevaplarını arşiv durumlarıyla birlikte en yeniden en eskiye listeler.",
-      response: { 200: z.array(archivedAnswer) },
+      querystring: listPageQuery,
+      response: { 200: z.union([listPageResponse(archivedAnswer), z.array(archivedAnswer)]) },
     },
     async handler(request) {
       const { session } = await auth.require(request);
+      if (Object.keys(request.query).length) return pageMyArchive(core, session.user.id, request.query);
       return listMyArchive(core, session.user.id);
     },
   });

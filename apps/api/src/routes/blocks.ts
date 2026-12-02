@@ -1,6 +1,6 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { PERSON_COLORS, ROUTES, blockUserInput, type BlockedUser } from "@lokale/contracts";
-import { blockUser, listBlocked, unblockUser, type CoreContext } from "@lokale/core";
+import { PERSON_COLORS, ROUTES, blockUserInput, listPageQuery, listPageResponse, type BlockedUser } from "@lokale/contracts";
+import { blockUser, listBlocked, pageBlocked, unblockUser, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { createSessionReader } from "@/plugins/session";
@@ -16,9 +16,14 @@ export function registerBlockRoutes(instance: FastifyInstance, core: CoreContext
   app.route({
     method: ROUTES.listBlocked.method,
     url: ROUTES.listBlocked.path,
-    schema: { description: "Engellediğin kullanıcıları listeler.", response: { 200: z.array(blockedUser) } },
+    schema: {
+      description: "Engellediğin kullanıcıları listeler.",
+      querystring: listPageQuery,
+      response: { 200: z.union([listPageResponse(blockedUser), z.array(blockedUser)]) },
+    },
     async handler(request) {
       const { session } = await auth.require(request);
+      if (Object.keys(request.query).length) return pageBlocked(core, session.user.id, request.query);
       return listBlocked(core, session.user.id);
     },
   });

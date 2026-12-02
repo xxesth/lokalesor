@@ -90,6 +90,40 @@ test("bildirimler sayfalanır ve tümünü okundu yapmak yüklenmemiş bildiriml
   await expect(loadMore).toBeHidden();
 });
 
+test("soru geçmişi ve popüler sorular sonraki sayfayı yükler", async ({ page }) => {
+  await login(page, "Efe Genç");
+  await page.evaluate(() => {
+    const key = "lokale:mock:v1";
+    const state = JSON.parse(localStorage.getItem(key)!);
+    const createdAt = Date.now();
+    for (let i = 0; i < 24; i++) {
+      const id = `pagination-question-${String(i).padStart(2, "0")}`;
+      state.questions.push({
+        id, createdAt, touristId: "efe", city: "istanbul", district: null, text: `Sayfalama sorusu ${i + 1}`,
+        topic: "local_food", budget: "low", status: "answered", attemptCount: 0, currentAssignmentId: null,
+      });
+      state.answers.push({
+        id, questionId: id, localId: "mert", createdAt, text: "Pazara yakın bir yer.", archived: true, editedAt: null, templateId: null,
+      });
+      state.usefulBoost[id] = 100;
+    }
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+
+  await page.goto("/sorularim");
+  const mine = page.getByText(/^Sayfalama sorusu \d+$/);
+  await expect(mine).toHaveCount(20);
+  await page.getByRole("button", { name: "Daha eski soruları yükle" }).click();
+  await expect(mine).toHaveCount(24);
+  await expect(page.getByText("Sayfalama sorusu 1", { exact: true })).toHaveCount(1);
+
+  await page.goto("/ana-sayfa");
+  const popular = page.getByText(/^Sayfalama sorusu \d+$/);
+  await expect(popular).toHaveCount(8);
+  await page.getByRole("button", { name: "Daha fazla popüler soru yükle" }).click();
+  await expect(popular).toHaveCount(16);
+});
+
 test("benzer cevap paneli: sayfada tekrar eden id yok", async ({ page }) => {
   await login(page, "Efe Genç");
   await page.goto("/sor");

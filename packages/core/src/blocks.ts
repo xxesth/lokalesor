@@ -1,16 +1,29 @@
-import { RepoError, channel, type BlockedUser, type Id } from "@lokale/contracts";
+import { RepoError, channel, type BlockedUser, type Id, type ListPage, type ListPageQuery } from "@lokale/contracts";
 import { blocks, users } from "@lokale/db";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { CoreContext } from "./context";
+import { cursorDate, descendingPageOrder, makePage, pastCursor, readPageQuery } from "./list-page";
 import { withTx, type Tx } from "./tx";
 
-export async function listBlocked(ctx: CoreContext, actorId: Id): Promise<BlockedUser[]> {
-  const rows = await ctx.db.select({
+async function readBlocks(ctx: CoreContext, actorId: Id, page?: ListPageQuery): Promise<ListPage<BlockedUser>> {
+  const { cursor, limit } = readPageQuery(page);
+  const query = ctx.db.select({
     user: { id: users.id, name: users.name, color: users.color, avatarUrl: users.image },
     blockedAt: blocks.createdAt,
+    cursorDate: cursorDate(blocks.createdAt),
   }).from(blocks).innerJoin(users, eq(users.id, blocks.blockedId))
-    .where(eq(blocks.blockerId, actorId)).orderBy(desc(blocks.createdAt), desc(blocks.blockedId));
-  return rows.map(({ user, blockedAt }) => ({ user, blockedAt: blockedAt.getTime() }));
+    .where(and(eq(blocks.blockerId, actorId), pastCursor(blocks.createdAt, blocks.blockedId, cursor)))
+    .orderBy(...descendingPageOrder(blocks.createdAt, blocks.blockedId));
+  const rows = await (limit === undefined ? query : query.limit(limit + 1));
+  return makePage(rows, limit, ({ user }) => user.id, ({ user, blockedAt }) => ({ user, blockedAt: blockedAt.getTime() }));
+}
+
+export async function listBlocked(ctx: CoreContext, actorId: Id): Promise<BlockedUser[]> {
+  return (await readBlocks(ctx, actorId)).items;
+}
+
+export function pageBlocked(ctx: CoreContext, actorId: Id, page: ListPageQuery): Promise<ListPage<BlockedUser>> {
+  return readBlocks(ctx, actorId, page);
 }
 
 function blockParticipants(tx: Tx, actorId: Id, userId: Id) {

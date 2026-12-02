@@ -1,11 +1,13 @@
 "use client";
 import type { Budget, Topic } from "@lokale/contracts";
-import { cityName, formatEta, isWaiting, locativeSuffix, median } from "@lokale/domain";
+import { cityName, formatEta, locativeSuffix, median } from "@lokale/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { LoadMore } from "@/components/ui/load-more";
+import { useCursorList } from "@/data/use-cursor-list";
 import { BudgetChips, TopicChips } from "@/components/ui/chip";
 import { EmptyState, ErrorNote, Loading, SectionTitle } from "@/components/ui/misc";
 import { Page, TwoColumn } from "@/components/layout/two-column";
@@ -61,8 +63,8 @@ function AskBox() {
 }
 
 function ActiveQuestions() {
-  const mine = useMyQuestions();
-  const active = mine.data?.filter((s) => isWaiting(s.question.status)) ?? [];
+  const mine = useMyQuestions("waiting");
+  const active = mine.data?.pages[0]?.items ?? [];
   return (
     <section className="flex flex-col gap-4">
       <SectionTitle>Aktif sorularım</SectionTitle>
@@ -74,6 +76,7 @@ function ActiveQuestions() {
           <ActiveQuestionCard key={s.question.id} s={s} />
         ))}
       </div>
+      {mine.data?.pages[0]?.nextCursor && <ButtonLink href="/sorularim" variant="secondary">Tüm sorularını gör</ButtonLink>}
     </section>
   );
 }
@@ -83,7 +86,8 @@ function PopularQuestions() {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [budget, setBudget] = useState<Budget | null>(null);
   const query = { city: currentCity, ...(topic && { topic }), ...(budget && { budget }) };
-  const popular = useQuery({ queryKey: qk.popular(query), queryFn: () => getRepository().listPopular(query) });
+  const popular = useCursorList(qk.popular(query), (cursor) => getRepository().listPopular({ ...query, cursor }));
+  const items = [...new Map(popular.items.map((item) => [item.answer.id, item])).values()];
   const name = cityName(currentCity);
   return (
     <section className="flex flex-col gap-4">
@@ -94,18 +98,19 @@ function PopularQuestions() {
       <TopicChips value={topic} onChange={setTopic} withAll scroll />
       <BudgetChips value={budget} onChange={setBudget} />
       {popular.isLoading && <Loading />}
-      <ErrorNote error={popular.error} onRetry={() => void popular.refetch()} />
-      {popular.data?.items.length === 0 &&
+      <ErrorNote error={popular.isFetchNextPageError ? null : popular.error} onRetry={() => void popular.refetch()} />
+      {popular.data && items.length === 0 &&
         (topic || budget ? (
           <EmptyState title="Bu filtreyle henüz arşiv yok">Filtreyi gevşetmeyi dene ya da ilk soran sen ol.</EmptyState>
         ) : (
           <EmptyState title={`${name} için henüz arşiv yok`}>İlk soran sen ol; cevaplar burada birikecek.</EmptyState>
         ))}
       <div className="divide-y divide-line">
-        {popular.data?.items.map((a) => (
+        {items.map((a) => (
           <ArchiveItem key={a.answer.id} item={a} />
         ))}
       </div>
+      <LoadMore list={popular} label="Daha fazla popüler soru yükle" />
     </section>
   );
 }

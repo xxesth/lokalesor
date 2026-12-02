@@ -1,8 +1,8 @@
 import { createHmac } from "node:crypto";
-import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type NotificationPage, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse, type SimilarAnswers } from "@lokale/contracts";
+import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type ListPage, type LocalProfile, type LocalSummary, type NotificationPage, type PoolItem, type PoolPage, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse, type SimilarAnswers } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
 import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "@/server";
@@ -546,6 +546,76 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     } finally {
       await unconfigured.close();
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    }
+  });
+
+  it("pages private lists and the eligible pool without dropping tied rows", async () => {
+    const owner = await signin("efe");
+    const local = await signin("mert");
+    const [waitingA, waitingB, answeredA, answeredB] = Array.from({ length: 4 }, newId) as [string, string, string, string];
+    const ids = [waitingA, waitingB, answeredA, answeredB];
+    const answered = [answeredA, answeredB];
+    const blockedIds = ["nevin", "caglar"];
+    const createdAt = new Date("2026-01-02T03:04:05.123Z");
+    const verifyPages = async <T>(
+      path: string, headers: typeof owner, project: (item: T) => string, status?: "waiting" | "answered",
+    ) => {
+      const legacy = await app.inject({ url: path, headers });
+      expect(legacy.statusCode).toBe(200);
+      const filters = status ? `&status=${status}` : "";
+      const expected = legacy.json<T[]>().filter((item) => !status
+        || ((item as QuestionSummary).question.status === "answered") === (status === "answered")).map(project);
+      const paged: string[] = [];
+      let cursor: string | null = null;
+      for (let i = 0; i < Math.max(1, expected.length); i++) {
+        const response = await app.inject({ url: `${path}?limit=1${filters}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, headers });
+        expect(response.statusCode, response.body).toBe(200);
+        const page: ListPage<T> = response.json();
+        expect(page.items.length).toBeLessThanOrEqual(1);
+        if (path === "/api/pool") expect(response.json<PoolPage>().totalCount).toBe(cursor ? null : expected.length);
+        paged.push(...page.items.map(project));
+        cursor = page.nextCursor;
+        if (!cursor) break;
+      }
+      expect(cursor).toBeNull();
+      expect(paged).toEqual(expected);
+      expect((await app.inject({ url: `${path}?cursor=broken`, headers })).statusCode).toBe(400);
+      const invalidDate = encodeURIComponent(JSON.stringify(["0000-01-01T00:00:00.000000Z", "test"]));
+      expect((await app.inject({ url: `${path}?cursor=${invalidDate}`, headers })).statusCode).toBe(400);
+      return paged;
+    };
+    try {
+      await db.insert(questions).values(ids.map((id): typeof questions.$inferInsert => ({
+        id, createdAt, touristId: "efe", city: "istanbul", text: "Pagination test question",
+        topic: "local_food", budget: "low", status: answered.includes(id) ? "answered" : "open_pool",
+      })));
+      // Both rows map to the same millisecond in JavaScript.
+      await db.update(questions).set({ createdAt: sql`${createdAt.toISOString()}::timestamptz + interval '1 microsecond'` }).where(eq(questions.id, waitingA));
+      await db.insert(answers).values(answered.map((questionId) => ({
+        id: newId(), createdAt, questionId, localId: "mert", text: "Pagination test answer", archived: false,
+      })));
+      await db.insert(blocks).values(blockedIds.map((blockedId) => ({ blockerId: "efe", blockedId, createdAt })));
+
+      const waiting = await verifyPages<QuestionSummary>("/api/questions/mine", owner, ({ question }) => question.id, "waiting");
+      expect(waiting.filter((id) => ids.includes(id))).toEqual([waitingA, waitingB]);
+      const done = await verifyPages<QuestionSummary>("/api/questions/mine", owner, ({ question }) => question.id, "answered");
+      expect(done).toEqual(expect.arrayContaining(answered));
+      expect(await verifyPages<ArchivedAnswer>("/api/me/archive", local, ({ questionId }) => questionId)).toEqual(expect.arrayContaining(answered));
+      const pool = await verifyPages<PoolItem>("/api/pool", local, ({ question }) => question.id);
+      expect(pool.filter((id) => ids.includes(id))).toEqual([waitingB, waitingA]);
+      expect(await verifyPages<{ user: { id: string } }>("/api/me/blocks", owner, ({ user }) => user.id)).toEqual(expect.arrayContaining(blockedIds));
+
+      const statsPath = "/api/questions/mine/stats";
+      expect((await app.inject(statsPath)).statusCode).toBe(401);
+      const stats = await app.inject({ url: statsPath, headers: owner });
+      expect(stats.statusCode).toBe(200);
+      expect(stats.json()).toMatchObject({ asked: waiting.length + done.length, waiting: waiting.length, answered: done.length, cities: expect.arrayContaining(["istanbul"]) });
+    } finally {
+      await db.delete(blocks).where(and(eq(blocks.blockerId, "efe"), inArray(blocks.blockedId, blockedIds)));
+      await db.delete(answers).where(inArray(answers.questionId, ids));
+      await db.delete(questions).where(inArray(questions.id, ids));
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: owner });
+      await app.inject({ method: "POST", url: "/api/auth/sign-out", headers: local });
     }
   });
 

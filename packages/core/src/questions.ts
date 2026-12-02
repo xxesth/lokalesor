@@ -1,10 +1,11 @@
-import { RepoError, channel, type AskQuestionInput, type Id, type QuestionSummary, type QuestionThread, type ThreadItem } from "@lokale/contracts";
+import { RepoError, channel, type AskQuestionInput, type Id, type ListPage, type MyQuestionsQuery, type QuestionSummary, type QuestionThread, type ThreadItem, type TouristStatsResponse } from "@lokale/contracts";
 import { answers, assignments, questions, ratings, systemMessages, users, type Db } from "@lokale/db";
 import { DAY } from "@lokale/domain";
-import { and, asc, desc, eq, exists, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, ne, or, sql } from "drizzle-orm";
 import { assignNext } from "./assignments";
 import type { CoreContext, Runtime } from "./context";
 import { newId } from "./ids";
+import { cursorDate, descendingPageOrder, makePage, pastCursor, readPageQuery } from "./list-page";
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
 import { toAnswer, toAssignment, toQuestion, toRating, toSystemMessage, toUser } from "./mappers";
 import { withTx } from "./tx";
@@ -14,10 +15,13 @@ async function readSummaries(
   actorId: Id,
   runtime: Pick<Runtime, "now" | "cfg">,
   questionId?: Id,
-): Promise<QuestionSummary[]> {
+  page?: MyQuestionsQuery,
+): Promise<ListPage<QuestionSummary>> {
   const since = new Date(runtime.now - runtime.cfg.statsWindowDays * DAY);
-  const rows = await db
-    .select({ question: questions, assignment: assignments, local: users, median: medianForUserSince(since) })
+  const { cursor, limit } = readPageQuery(page);
+  const status = page?.status;
+  const query = db
+    .select({ question: questions, assignment: assignments, local: users, median: medianForUserSince(since), cursorDate: cursorDate(questions.createdAt) })
     .from(questions)
     .leftJoin(assignments, and(
       eq(assignments.id, questions.currentAssignmentId),
@@ -25,10 +29,15 @@ async function readSummaries(
       eq(assignments.status, "pending"),
     ))
     .leftJoin(users, eq(users.id, assignments.localId))
-    .where(and(eq(questions.touristId, actorId), questionId === undefined ? undefined : eq(questions.id, questionId)))
-    .orderBy(desc(questions.createdAt), desc(questions.id));
+    .where(and(
+      eq(questions.touristId, actorId), questionId === undefined ? undefined : eq(questions.id, questionId),
+      status === "waiting" ? ne(questions.status, "answered") : status ? eq(questions.status, status) : undefined,
+      pastCursor(questions.createdAt, questions.id, cursor),
+    ))
+    .orderBy(...descendingPageOrder(questions.createdAt, questions.id));
+  const rows = await (limit === undefined ? query : query.limit(limit + 1));
 
-  return rows.map(({ question, assignment, local, median }) => ({
+  return makePage(rows, limit, ({ question }) => question.id, ({ question, assignment, local, median }) => ({
     question: toQuestion(question),
     currentAssignment: assignment && local
       ? { ...toAssignment(assignment), local: toLocalSummary(toUser(local), roundedMedian(median)) }
@@ -52,14 +61,30 @@ export function askQuestion(ctx: CoreContext, actorId: Id, input: AskQuestionInp
     await assignNext(tx, id, null);
     tx.publish(channel.notifications(actorId));
 
-    const [summary] = await readSummaries(tx.db, actorId, tx, id);
+    const { items: [summary] } = await readSummaries(tx.db, actorId, tx, id);
     if (!summary) throw new Error("The newly created question could not be read.");
     return summary;
   });
 }
 
 export async function listMyQuestions(ctx: CoreContext, actorId: Id): Promise<QuestionSummary[]> {
-  return readSummaries(ctx.db, actorId, await ctx.runtime.load());
+  return (await readSummaries(ctx.db, actorId, await ctx.runtime.load())).items;
+}
+
+export async function pageMyQuestions(ctx: CoreContext, actorId: Id, page: MyQuestionsQuery): Promise<ListPage<QuestionSummary>> {
+  return readSummaries(ctx.db, actorId, await ctx.runtime.load(), undefined, page);
+}
+
+export async function getMyQuestionStats(ctx: CoreContext, actorId: Id): Promise<TouristStatsResponse> {
+  const cities = await ctx.db.select({
+    city: questions.city,
+    asked: sql<number>`count(*)::int`,
+    answered: sql<number>`(count(*) filter (where ${questions.status} = 'answered'))::int`,
+  }).from(questions).where(eq(questions.touristId, actorId))
+    .groupBy(questions.city).orderBy(sql`max(${questions.createdAt}) desc`, asc(questions.city));
+  const asked = cities.reduce((total, city) => total + city.asked, 0);
+  const answered = cities.reduce((total, city) => total + city.answered, 0);
+  return { asked, answered, waiting: asked - answered, cities: cities.map(({ city }) => city) };
 }
 
 export function getQuestionThread(ctx: CoreContext, actorId: Id, questionId: Id): Promise<QuestionThread> {

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getRepository } from "@/data";
 import { qk } from "@/data/query-keys";
 import { useChannel } from "@/data/use-channel";
+import { useCursorList } from "@/data/use-cursor-list";
 
 /** Soru detay: question:{id} kanalını dinler, sayfa yenilenmeden güncellenir. */
 export function useQuestionThread(id: Id) {
@@ -17,11 +18,10 @@ export function useQuestionThread(id: Id) {
   });
 }
 
-export function useMyQuestions() {
-  return useQuery({
-    queryKey: qk.myQuestions(),
-    queryFn: () => getRepository().listMyQuestions(),
-    refetchInterval: (q) => (q.state.data?.some((s) => s.currentAssignment) ? 10_000 : false),
-    refetchOnWindowFocus: true,
-  });
+export function useMyQuestions(status: "waiting" | "answered") {
+  return useCursorList(
+    qk.myQuestionPage(status),
+    (cursor) => getRepository().pageMyQuestions({ cursor, status }),
+    status === "waiting" ? (items) => items.some((item) => item.currentAssignment) ? 10_000 : false : undefined,
+  );
 }

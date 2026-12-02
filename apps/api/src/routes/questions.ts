@@ -1,6 +1,6 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { ROUTES, askQuestionInput } from "@lokale/contracts";
-import { askQuestion, getQuestionThread, listMyQuestions, type CoreContext } from "@lokale/core";
+import { ROUTES, askQuestionInput, listPageResponse, myQuestionsQuery, touristStatsResponse } from "@lokale/contracts";
+import { askQuestion, getMyQuestionStats, getQuestionThread, listMyQuestions, pageMyQuestions, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { runIdempotent } from "@/plugins/idempotency";
@@ -29,11 +29,26 @@ export function registerQuestionRoutes(instance: FastifyInstance, core: CoreCont
     url: ROUTES.listMyQuestions.path,
     schema: {
       description: "Sorduğun soruları en yeniden en eskiye listeler.",
-      response: { 200: z.array(questionSummary) },
+      querystring: myQuestionsQuery,
+      response: { 200: z.union([listPageResponse(questionSummary), z.array(questionSummary)]) },
     },
     async handler(request) {
       const { session } = await auth.require(request);
+      if (Object.keys(request.query).length) return pageMyQuestions(core, session.user.id, request.query);
       return listMyQuestions(core, session.user.id);
+    },
+  });
+
+  app.route({
+    method: ROUTES.getMyQuestionStats.method,
+    url: ROUTES.getMyQuestionStats.path,
+    schema: {
+      description: "Tüm sorularının sayılarını ve soru sorduğun şehirleri getirir.",
+      response: { 200: touristStatsResponse },
+    },
+    async handler(request) {
+      const { session } = await auth.require(request);
+      return getMyQuestionStats(core, session.user.id);
     },
   });
 

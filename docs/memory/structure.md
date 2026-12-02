@@ -104,6 +104,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `account-profile.ts` | Kayıt şehri ve semtini doğrular, doğrulanmamış e-posta hesaplarını eşleştirme dışında tutar |
 | `demo-seed.ts` | Ortak demo senaryosunu demo veritabanına transaction içinde yazar |
 | `notifications.ts` | Bildirimleri en yeniden en eskiye listeleme ve okundu işaretleme |
+| `list-page.ts` | Zaman ve kimlik imlecini okuyup SQL sayfasının bir sonraki imlecini üretir |
 | `infra/redis.ts` | `createRedis(url, "producer" \| "blocking")`: producer bekletmez (ADR-037), blocking BullMQ worker'ı için |
 | `infra/publish.ts` | `publish(channels[])`: sadece commit'ten sonra çağrılır |
 | `infra/queue.ts` | `QUEUES`, `createDeadlineQueue`, `scheduleDeadlines` (jobId = assignmentId) |
@@ -167,6 +168,7 @@ apps/web/
 | `index.ts` | `NEXT_PUBLIC_DATA_SOURCE` değerine göre oturum, veri ve demo araçları adaptörlerini seçer |
 | `source.ts` | Detects whether the web app is running in HTTP mode |
 | `query-keys.ts` | TanStack Query anahtarlarının hepsi |
+| `use-cursor-list.ts` | İmleçli Repository listelerinin sayfalarını TanStack Query ile yükler |
 | `use-channel.ts` | `useChannel(channel, keysToInvalidate)` |
 | `use-now.ts` | Tek bir interval ile saniyelik saat |
 | `mock/clock.ts` | İleri sarılabilen saat |
@@ -212,6 +214,8 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 |---|---|
 | `ui/` | `Button`, `Chip`, `TopicChips`, `BudgetSegment`, `Avatar`, `VerifiedSeal`, `VerifiedBadge`, `StatusGlyph`, `StatusLabel`, `Countdown`, `ProgressLine`, `Sheet`, `EmptyState`, `Input`, `Textarea`, `Select`, `LimitSegment`, `icons.tsx` |
 | `layout/` | `RoleToggle`, `CitySelector`, `FlowHeader` + `BackLink`, `Page` + `TwoColumn` (oturumdan bağımsız görünüm bileşenleri) |
+
+`ui/load-more.tsx`, sonraki sayfa düğmesini ve yeniden deneme durumunu gösterir.
 
 Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.tsx` dosyasında toplanır.
 

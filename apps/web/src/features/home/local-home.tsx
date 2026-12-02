@@ -15,7 +15,7 @@ export function LocalHome() {
   const { user, currentCity } = useMe();
   const inbox = useInbox();
   const data = inbox.data;
-  const poolCount = useOpenPool().data?.length ?? 0;
+  const poolCount = useOpenPool().totalCount;
   const name = cityName(currentCity);
   return (
     <>

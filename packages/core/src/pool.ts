@@ -1,10 +1,11 @@
-import { RepoError, channel, type Answer, type Id, type PoolAnswerInput, type PoolItem } from "@lokale/contracts";
+import { RepoError, channel, type Answer, type Id, type ListPageQuery, type PoolAnswerInput, type PoolItem, type PoolPage } from "@lokale/contracts";
 import { questions, users } from "@lokale/db";
 import { DEMO_HISTORY_TOURIST_ID } from "@lokale/domain";
 import { and, asc, eq, ne, notInArray, sql } from "drizzle-orm";
 import { completeAnswer, insertAnswer } from "./answers";
 import { blockedWith } from "./assignments";
 import type { CoreContext } from "./context";
+import { cursorDate, makePage, pastCursor, readPageQuery } from "./list-page";
 import { toQuestion } from "./mappers";
 import { withTx, type Tx } from "./tx";
 
@@ -15,23 +16,38 @@ async function readLocal(tx: Tx, actorId: Id) {
   return local;
 }
 
-export function listOpenPool(ctx: CoreContext, actorId: Id): Promise<PoolItem[]> {
+function readOpenPool(ctx: CoreContext, actorId: Id, page?: ListPageQuery): Promise<PoolPage> {
+  const { cursor, limit } = readPageQuery(page);
+  const pooledAt = sql`coalesce(${questions.pooledAt}, ${questions.createdAt})`;
   return withTx(ctx, async (tx) => {
     const local = await readLocal(tx, actorId);
     const blocked = await blockedWith(tx, actorId);
-    const rows = await tx.db.select({
-      question: questions, touristName: users.name, touristColor: users.color,
+    const eligible = and(
+      sql`${questions.status} = 'open_pool'`, eq(questions.city, local.homeCity), ne(questions.touristId, actorId),
+      ne(questions.touristId, DEMO_HISTORY_TOURIST_ID),
+      blocked.length ? notInArray(questions.touristId, blocked) : undefined,
+    );
+    const query = tx.db.select({
+      question: questions, touristName: users.name, touristColor: users.color, cursorDate: cursorDate(pooledAt),
     }).from(questions).innerJoin(users, eq(users.id, questions.touristId))
-      .where(and(
-        eq(questions.status, "open_pool"), eq(questions.city, local.homeCity), ne(questions.touristId, actorId),
-        ne(questions.touristId, DEMO_HISTORY_TOURIST_ID),
-        blocked.length ? notInArray(questions.touristId, blocked) : undefined,
-      )).orderBy(asc(sql`coalesce(${questions.pooledAt}, ${questions.createdAt})`), asc(questions.id));
-    return rows.map(({ question, touristName, touristColor }) => ({
+      .where(and(eligible, pastCursor(pooledAt, questions.id, cursor, "asc")))
+      .orderBy(asc(pooledAt), asc(questions.id));
+    const rows = await (limit === undefined ? query : query.limit(limit + 1));
+    const result = makePage(rows, limit, ({ question }) => question.id, ({ question, touristName, touristColor }) => ({
       question: toQuestion(question), touristName, touristColor,
       pooledAt: (question.pooledAt ?? question.createdAt).getTime(),
     }));
+    const totalCount = cursor ? null : result.nextCursor ? await tx.db.$count(questions, eligible) : result.items.length;
+    return { ...result, totalCount };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
+}
+
+export async function listOpenPool(ctx: CoreContext, actorId: Id): Promise<PoolItem[]> {
+  return (await readOpenPool(ctx, actorId)).items;
+}
+
+export function pageOpenPool(ctx: CoreContext, actorId: Id, page: ListPageQuery): Promise<PoolPage> {
+  return readOpenPool(ctx, actorId, page);
 }
 
 export function answerFromPool(ctx: CoreContext, actorId: Id, input: PoolAnswerInput): Promise<Answer> {

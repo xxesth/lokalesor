@@ -1,12 +1,15 @@
 "use client";
-import { cityName, computeTouristStats, districtName, locativeSuffix } from "@lokale/domain";
+import { cityName, districtName, locativeSuffix } from "@lokale/domain";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { getRepository } from "@/data";
+import { qk } from "@/data/query-keys";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, ErrorNote, Loading } from "@/components/ui/misc";
 import { personStyle } from "@/lib/person-color";
-import { ActiveQuestionCard, useMyQuestions } from "@/features/question";
+import { ActiveQuestionCard } from "@/features/question";
 import { useMe } from "@/features/session";
 import { BigStats, ContactNote } from "./local-profile-card";
 
@@ -18,9 +21,10 @@ const RECENT = 3;
  */
 export function TouristProfile({ actions }: { actions?: ReactNode }) {
   const { user, currentCity } = useMe();
-  const mine = useMyQuestions();
-  const stats = mine.data ? computeTouristStats(mine.data.map((s) => s.question)) : null;
-  const recent = mine.data ? [...mine.data].sort((a, b) => b.question.createdAt - a.question.createdAt).slice(0, RECENT) : [];
+  const mine = useQuery({ queryKey: qk.myQuestionPage("recent"), queryFn: () => getRepository().pageMyQuestions({ limit: RECENT }) });
+  const totals = useQuery({ queryKey: qk.myQuestionStats(), queryFn: () => getRepository().getMyQuestionStats() });
+  const stats = totals.data;
+  const recent = mine.data?.items ?? [];
   const now = cityName(currentCity);
   const home = [cityName(user.homeCity), districtName(user.homeDistrict)].filter(Boolean).join(" · ");
 
@@ -41,6 +45,7 @@ export function TouristProfile({ actions }: { actions?: ReactNode }) {
           </div>
           {mine.isLoading && <Loading />}
           <ErrorNote error={mine.error} onRetry={() => void mine.refetch()} />
+          <ErrorNote error={totals.error} onRetry={() => void totals.refetch()} />
           {stats && (
             <BigStats
               items={[
@@ -67,13 +72,13 @@ export function TouristProfile({ actions }: { actions?: ReactNode }) {
         <section className="flex min-w-0 flex-[999_1_520px] flex-col gap-3 lg:pt-8">
           <div className="flex items-end justify-between gap-3 lg:border-b lg:border-ink lg:pb-2.5">
             <h2 className="text-lead font-bold lg:text-h3">Son soruların</h2>
-            {mine.data && mine.data.length > RECENT && (
+            {mine.data?.nextCursor && (
               <Link href="/sorularim" className="-my-2.5 inline-flex min-h-11 items-center text-small font-bold underline underline-offset-4">
                 Tümünü gör
               </Link>
             )}
           </div>
-          {mine.data?.length === 0 && (
+          {mine.data && recent.length === 0 && (
             <EmptyState title="Henüz soru sormadın">
               <p className="mb-4">Gittiğin şehrin yerlisine sor, dakikalar içinde cevap gelsin.</p>
               <ButtonLink href="/sor">Lokale Sor</ButtonLink>

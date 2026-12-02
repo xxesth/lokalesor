@@ -303,12 +303,15 @@ Bütün uç noktalar `/api` altında. Aktör her zaman oturumdan alınır.
 | `listAvailableLocals` | `GET /api/locals/available?city` | `LocalSummary[]` |
 | `askQuestion` | `POST /api/questions` | `QuestionSummary` (201) |
 | `listMyQuestions` | `GET /api/questions/mine` | `QuestionSummary[]` |
+| `pageMyQuestions` | `GET /api/questions/mine?limit&cursor&status` | `ListPage<QuestionSummary>` |
+| `getMyQuestionStats` | `GET /api/questions/mine/stats` | `{ asked, answered, waiting, cities }` |
 | `getQuestionThread` | `GET /api/questions/:id` | `QuestionThread` |
 | `rateAnswer` | `POST /api/answers/:id/rating` | `{ rating, localScore }` |
 | `getInbox` | `GET /api/inbox` | `InboxView` |
 | `submitAnswer` | `POST /api/answers` | `Answer` (201) |
 | `declineAssignment` | `POST /api/assignments/:id/decline` | 204 |
 | `listMyArchive` | `GET /api/me/archive` | `ArchivedAnswer[]` |
+| `pageMyArchive` | `GET /api/me/archive?limit&cursor` | `ListPage<ArchivedAnswer>` |
 | `updateAnswer` | `PATCH /api/answers/:id` `AnswerPatch` | `Answer` |
 | `getLocalProfile` | `GET /api/locals/:id` | `LocalProfile` |
 | `listNotifications` | `GET /api/notifications?cursor=&limit=` | `{ items: NotificationListItem[], nextCursor: string \| null, unreadCount: number }` |
@@ -318,13 +321,17 @@ Bütün uç noktalar `/api` altında. Aktör her zaman oturumdan alınır.
 | `removeAvatar` | `DELETE /api/me/avatar` | 204 |
 | `report` | `POST /api/reports` | 204 |
 | `listOpenPool` | `GET /api/pool` | `PoolItem[]` |
+| `pageOpenPool` | `GET /api/pool?limit&cursor` | `PoolPage` |
 | `answerFromPool` | `POST /api/pool/:questionId/answer` `{ text, templateId, archive }` | `Answer` (201) |
 | `listBlocked` | `GET /api/me/blocks` | `BlockedUser[]` |
+| `pageBlocked` | `GET /api/me/blocks?limit&cursor` | `ListPage<BlockedUser>` |
 | `blockUser` | `POST /api/me/blocks` `{ userId }` | 204 |
 | `unblockUser` | `DELETE /api/me/blocks/:userId` | 204 |
 | (realtime) | `POST /api/realtime/token` | `{ token, expiresAt }` |
 | `AuthPort` | `/api/auth/*` (Better Auth) + `GET /api/me/session`, `PATCH /api/me/session` `{ currentCity?, roleOverride? }` | `Session` |
 | `DemoControls` | `POST /api/dev/reset`, `POST /api/dev/config` (sadece geliştirmede) | 204 |
+
+**Sayfalama.** `ListPage<T>`, `{ items: T[], nextCursor: string | null }` döner. İlk istek `?limit=20` ile yapılır. Sonraki istekte aynı filtrelerle `nextCursor` gönderilir. `limit` 1–50 aralığındadır. Sorular `status=waiting` veya `status=answered` ile süzülebilir. `PoolPage` ilk sayfada uygun soruların tam sayısını `totalCount` olarak döner. Sonraki sayfalarda bu alan `null` olur. Eski parametresiz istekler dizi dönmeye devam eder. Popüler soruların sayfa boyutu 8'dir.
 
 **Realtime:** `GET /events?token=…&channels=a,b` → `event: changed` + `data: ChannelEvent`. Ayrıntılar `architecture.md` → "Realtime protokolü" bölümünde.
 
@@ -340,6 +347,8 @@ export interface Repository {
   listAvailableLocals(city: CityId): Promise<LocalSummary[]>; // AskBox avatarları: bugün kapasitesi olan lokaller
   askQuestion(input: AskQuestionInput): Promise<QuestionSummary>;
   listMyQuestions(): Promise<QuestionSummary[]>;
+  pageMyQuestions(query?: MyQuestionsQuery): Promise<ListPage<QuestionSummary>>;
+  getMyQuestionStats(): Promise<TouristStatsResponse>;
   getQuestionThread(questionId: Id): Promise<QuestionThread>;
   rateAnswer(input: RateAnswerInput): Promise<{ rating: Rating; localScore: number | null }>; // teşekkür ekranı güncel skoru gösterir
 
@@ -348,8 +357,10 @@ export interface Repository {
   submitAnswer(input: SubmitAnswerInput): Promise<Answer>;
   declineAssignment(assignmentId: Id): Promise<void>; // "Bilmiyorum, sıradakine geçsin" → hemen yeniden atar
   listMyArchive(): Promise<ArchivedAnswer[]>;
+  pageMyArchive(query?: ListPageQuery): Promise<ListPage<ArchivedAnswer>>;
   updateAnswer(answerId: Id, patch: AnswerPatch): Promise<Answer>;
   listOpenPool(): Promise<PoolItem[]>;
+  pageOpenPool(query?: ListPageQuery): Promise<PoolPage>;
   answerFromPool(input: PoolAnswerInput): Promise<Answer>;
 
   // Ortak
@@ -361,6 +372,7 @@ export interface Repository {
   removeAvatar(): Promise<void>;
   report(input: ReportInput): Promise<void>;
   listBlocked(): Promise<BlockedUser[]>;
+  pageBlocked(query?: ListPageQuery): Promise<ListPage<BlockedUser>>;
   blockUser(userId: Id): Promise<void>;
   unblockUser(userId: Id): Promise<void>;
 

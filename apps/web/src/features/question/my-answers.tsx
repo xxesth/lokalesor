@@ -4,10 +4,10 @@ import { EmptyState, ErrorNote, Loading } from "@/components/ui/misc";
 import { Page } from "@/components/layout/two-column";
 import { getRepository } from "@/data";
 import { qk } from "@/data/query-keys";
-import { ArchiveItem } from "@/features/archive";
+import { MyAnswerList } from "@/features/archive";
 import { AppHeader } from "@/features/shell";
 
-/** Lokal modunda "Sorularım" sekmesi: verdiğin cevaplar. */
+/** Lokal modunda "Cevaplarım" sekmesi: verdiğin cevaplar; soruya git, düzenle, arşive ekle/kaldır. */
 export function MyAnswers() {
   const list = useQuery({ queryKey: qk.myArchive(), queryFn: () => getRepository().listMyArchive() });
   return (
@@ -18,11 +18,7 @@ export function MyAnswers() {
         {list.isLoading && <Loading />}
         <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
         {list.data?.length === 0 && <EmptyState title="Henüz cevap vermedin">Gelen kutundaki soruları cevapladıkça burada birikir.</EmptyState>}
-        <div className="divide-y divide-line">
-          {list.data?.map((a) => (
-            <ArchiveItem key={a.answer.id} item={a} showLocal={false} />
-          ))}
-        </div>
+        {list.data && list.data.length > 0 && <MyAnswerList items={list.data} linkToQuestion />}
       </Page>
     </>
   );

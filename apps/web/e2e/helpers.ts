@@ -12,7 +12,7 @@ export function visible(l: Locator): Locator {
 }
 
 export async function login(page: Page, name: string) {
-  await page.goto("/giris");
+  await page.goto("/demo");
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(page).toHaveURL(/\/(ana-sayfa|lokal\/gelen-kutusu)/);
 }
@@ -29,6 +29,9 @@ export async function ask(page: Page, text = QUESTION, topic = "Yerel yemek"): P
     await again.click();
     await page.getByRole("button", { name: "Lokale gönder" }).click();
   }
+  // "Bu soru daha önce soruldu" çıkarsa "Yine de gönder".
+  const anyway = page.getByRole("button", { name: "Yine de gönder" });
+  if (await anyway.isVisible().catch(() => false)) await anyway.click();
   const heading = page.getByRole("heading", { level: 1, name: /^Sorun .+ iletildi$/ });
   await expect(heading).toBeVisible({ timeout: 20_000 });
   const localName = (await heading.innerText()).replace(/^Sorun /, "").replace(/'y?[ae] iletildi$/, "");
@@ -40,7 +43,7 @@ export async function ask(page: Page, text = QUESTION, topic = "Yerel yemek"): P
 /** Lokal, bildirimdeki "Cevapla" ile soruyu açar (telefonda Cevapla ekranı, masaüstünde sağ panel). */
 export async function openFromNotification(page: Page) {
   await page.goto("/bildirimler");
-  await visible(page.getByRole("link", { name: "Cevapla" })).click();
+  await visible(page.getByRole("link", { name: "Cevapla", exact: true })).click();
   await expect(page).toHaveURL(/\/lokal\/gelen-kutusu\?soru=/);
   await expect(visible(page.locator("#answer-text"))).toBeVisible();
 }

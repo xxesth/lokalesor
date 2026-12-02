@@ -46,8 +46,8 @@ export function DevPanel() {
     <div className="mx-auto flex max-w-[960px] flex-col gap-8 px-4 py-10 lg:px-6">
       <div className="flex items-center justify-between">
         <h1 className="text-h1-m font-extrabold tracking-heading lg:text-h1-l">Geliştirici paneli</h1>
-        <Link href="/giris" className="text-ui font-bold underline underline-offset-4">
-          Girişe dön
+        <Link href="/demo" className="text-ui font-bold underline underline-offset-4">
+          Demo girişine dön
         </Link>
       </div>
       <p className="text-ui text-ink-2">

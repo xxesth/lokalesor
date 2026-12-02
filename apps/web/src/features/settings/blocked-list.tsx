@@ -25,7 +25,7 @@ export function BlockedList() {
         {list.data?.map((b) => (
           <li key={b.user.id} className="flex items-center justify-between gap-3 py-3">
             <span className="flex min-w-0 items-center gap-3">
-              <Avatar name={b.user.name} color={b.user.color} size={36} />
+              <Avatar name={b.user.name} color={b.user.color} src={b.user.avatarUrl} size={36} />
               <span className="truncate text-body font-semibold">{b.user.name}</span>
             </span>
             <Button variant="secondary" size="md" onClick={() => unblock.mutate(b.user.id)} disabled={unblock.isPending} aria-label={`${b.user.name} engelini kaldır`}>

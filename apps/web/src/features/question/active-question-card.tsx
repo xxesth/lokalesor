@@ -18,7 +18,7 @@ export function ActiveQuestionCard({ s }: { s: QuestionSummary }) {
         {a && (
           <span className="inline-flex min-w-0 items-center gap-1.5 text-small font-semibold">
             <span aria-hidden>·</span>
-            <Avatar name={a.local.name} color={a.local.color} size={22} />
+            <Avatar name={a.local.name} color={a.local.color} src={a.local.avatarUrl} size={22} />
             <span className="truncate">{a.local.name}</span>
           </span>
         )}

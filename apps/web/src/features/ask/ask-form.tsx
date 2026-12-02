@@ -1,10 +1,10 @@
 "use client";
-import { askQuestionInput, type ArchivedAnswer, type Budget, type DistrictId, type QuestionSummary, type Topic } from "@lokale/contracts";
+import { askQuestionInput, type Budget, type DistrictId, type Id, type QuestionSummary, type Topic } from "@lokale/contracts";
 import { CITIES, districtName, locativeSuffix, messages } from "@lokale/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { BudgetSegment, TopicChips } from "@/components/ui/chip";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 import { SystemSquareIcon } from "@/components/ui/icons";
 import { getRepository } from "@/data";
 import { qk } from "@/data/query-keys";
-import { ArchiveItem } from "@/features/archive";
+import { DuplicateNote, SimilarAnswerSheet, SimilarAnswersPanel } from "./similar-panel";
 import { useMe, useSession } from "@/features/session";
 import { AppHeader } from "@/features/shell";
 
@@ -32,35 +32,12 @@ function useDebounced<T>(value: T, ms: number): T {
 function useSimilarAnswers(text: string) {
   const { currentCity } = useMe();
   const q = useDebounced(text.trim(), 400);
-  return useQuery({
+  const res = useQuery({
     queryKey: qk.similar(currentCity, q),
     queryFn: () => getRepository().findSimilarAnswers({ city: currentCity, text: q }),
     enabled: q.length >= 12,
-  }).data?.items;
-}
-
-/** Göndermeden önce arşivde benzer, lokal onaylı cevaplar (brief #12). */
-function SimilarAnswersPanel({ items, onEnough, onDismiss }: { items: ArchivedAnswer[] | undefined; onEnough: () => void; onDismiss: () => void }) {
-  // Panel telefon ve masaüstü yerleşiminde iki kez basılıyor (biri gizli); id tekil olmalı.
-  const titleId = useId();
-  if (!items?.length) return null;
-  return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-3 rounded-panel bg-mist p-4">
-      <div>
-        <h2 id={titleId} className="text-lead font-bold">Benzer sorular cevaplanmış</h2>
-        <p className="text-small text-gray">Belki aradığın cevap zaten burada.</p>
-      </div>
-      {items.map((a) => (
-        <ArchiveItem key={a.answer.id} item={a} variant="card" showTopic={false} />
-      ))}
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" onClick={onEnough}>
-          Bu yeterli
-        </Button>
-        <Button onClick={onDismiss}>Yine de sor</Button>
-      </div>
-    </section>
-  );
+  });
+  return { query: q, items: res.data?.items, duplicate: res.data?.duplicate ?? null };
 }
 
 /**
@@ -102,7 +79,7 @@ function AskProgress({ result }: { result: QuestionSummary | null }) {
       )}
       {result && a && (
         <>
-          <Avatar name={a.local.name} color={a.local.color} size={88} />
+          <Avatar name={a.local.name} color={a.local.color} src={a.local.avatarUrl} size={88} />
           <FocusHeading className="text-h1-m font-extrabold tracking-heading">Sorun {messages.dative(a.local.name)} iletildi</FocusHeading>
           <p className="flex max-w-sm items-start gap-2 text-left text-ui text-ink-2">
             <SystemSquareIcon className="mt-1 shrink-0" />
@@ -137,9 +114,15 @@ export function AskForm() {
   const [showProgress, setShowProgress] = useState(false);
   const [result, setResult] = useState<QuestionSummary | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  /** "Bu soru daha önce soruldu" gösterildi mi, turist "yine de gönder" dedi mi */
+  const [showDuplicate, setShowDuplicate] = useState(false);
+  const [duplicateAck, setDuplicateAck] = useState(false);
+  const [openAnswerId, setOpenAnswerId] = useState<Id | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const topicRef = useRef<HTMLDivElement>(null);
   const similar = useSimilarAnswers(text);
+  const openAnswer =
+    [...(similar.items ?? []), ...(similar.duplicate ? [similar.duplicate] : [])].find((a) => a.answer.id === openAnswerId) ?? null;
   const districts = CITIES.find((c) => c.id === currentCity)?.districts ?? [];
 
   const ask = useMutation({
@@ -154,7 +137,7 @@ export function AskForm() {
   });
 
   /** Eksik alan varsa butonu kilitlemek yerine ne eksik olduğunu söyle ve oraya götür. */
-  function trySubmit() {
+  function trySubmit(ackDuplicate = duplicateAck) {
     if (text.trim().length < 10) {
       setFormError("Sorunu biraz daha aç: en az 10 karakter yaz.");
       textRef.current?.focus();
@@ -167,6 +150,10 @@ export function AskForm() {
       return;
     }
     setFormError(null);
+    if (similar.duplicate && !ackDuplicate) {
+      setShowDuplicate(true);
+      return;
+    }
     setShowProgress(true);
     ask.mutate();
   }
@@ -202,11 +189,15 @@ export function AskForm() {
   const where = district ? districtName(district) : null;
   const similarPanel = !dismissed && (
     <SimilarAnswersPanel
-      items={similar}
+      items={similar.items}
+      question={similar.query}
+      onOpen={setOpenAnswerId}
       onEnough={() => setEnough(true)}
       onDismiss={() => {
+        // Benzerleri gördü ve yine de sormak istiyor: yinelenen uyarısını tekrar göstermeyelim.
         setDismissed(true);
-        trySubmit();
+        setDuplicateAck(true);
+        trySubmit(true);
       }}
     />
   );
@@ -235,12 +226,14 @@ export function AskForm() {
               onChange={(e) => {
                 setText(e.target.value);
                 setDismissed(false);
+                setShowDuplicate(false);
+                setDuplicateAck(false);
               }}
               placeholder="Ör. Kadıköy'de öğrenci bütçesine uygun, turistik olmayan bir akşam yemeği yeri?"
               className="border-ink"
             />
             <p role="status" className="sr-only">
-              {!dismissed && similar?.length ? `Arşivde ${similar.length} benzer cevap var. Göndermeden önce bakabilirsin.` : ""}
+              {!dismissed && similar.items?.length ? `Arşivde ${similar.items.length} benzer cevap var. Göndermeden önce bakabilirsin.` : ""}
             </p>
           </div>
 
@@ -277,9 +270,21 @@ export function AskForm() {
             </div>
           </div>
 
+          {showDuplicate && similar.duplicate && (
+            <DuplicateNote
+              dup={similar.duplicate}
+              sending={ask.isPending}
+              onOpen={() => setOpenAnswerId(similar.duplicate!.answer.id)}
+              onSendAnyway={() => {
+                setDuplicateAck(true);
+                setShowDuplicate(false);
+                trySubmit(true);
+              }}
+            />
+          )}
           <ErrorNote error={ask.error ?? (formError ? new Error(formError) : null)} />
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4 lg:border-t lg:border-line lg:pt-6">
-            <Button type="submit" disabled={ask.isPending} className="w-full lg:w-auto lg:px-8">
+            <Button type="submit" disabled={ask.isPending} className="w-full lg:w-auto lg:shrink-0 lg:px-8">
               Lokale gönder
             </Button>
             <p className="text-center text-small text-gray lg:text-left">
@@ -291,6 +296,20 @@ export function AskForm() {
         </form>
         <aside className="hidden min-w-0 flex-[0_1_400px] empty:hidden lg:block">{similarPanel}</aside>
         </div>
+        <SimilarAnswerSheet
+          item={openAnswer}
+          onClose={() => setOpenAnswerId(null)}
+          footer={
+            <Button
+              onClick={() => {
+                setOpenAnswerId(null);
+                setEnough(true);
+              }}
+            >
+              Bu yeterli
+            </Button>
+          }
+        />
       </Page>
     </>
   );

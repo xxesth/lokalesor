@@ -5,7 +5,7 @@ Kurulum için: [setup.md](setup.md)
 ## Hazırlık
 1. `pnpm dev` ile uygulamayı başlat. Tarayıcıda `http://localhost:3000/dev` adresini aç ve **Demoyu sıfırla**'ya bas.
 2. Aynı tarayıcıda **iki normal pencere** aç. Gizli pencere kullanma, çünkü veri tarayıcının `localStorage`'ında paylaşılıyor.
-3. Sol pencerede `/giris` → **Efe Genç** (Ankara'dan gelen turist). Sağ pencerede `/giris` → **Nevin Arslan** (Moda'da lokal).
+3. Sol pencerede `/demo` → **Efe Genç** (Ankara'dan gelen turist). Sağ pencerede `/demo` → **Nevin Arslan** (Moda'da lokal).
 
 ## Senaryo
 1. Efe: *Soru sor* → "Kadıköy'de öğrenci bütçesine uygun, turistik olmayan bir akşam yemeği yeri?" → konu **Yerel yemek**, semt **Kadıköy** → *Lokale gönder*. Soru **Mert Özçelik**'e gider.

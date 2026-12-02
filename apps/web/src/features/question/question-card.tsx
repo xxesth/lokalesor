@@ -22,12 +22,15 @@ export function QuestionCard({
   asker,
   meta,
   right,
+  action,
   large,
 }: {
   q: Question;
   asker: { name: string; color: PersonColor };
   meta: string;
   right?: ReactNode;
+  /** Etiket satırının sağında, kartın içinde (ör. açık havuzda "Cevapla"). */
+  action?: ReactNode;
   large?: boolean;
 }) {
   return (
@@ -39,7 +42,14 @@ export function QuestionCard({
         {right && <span className="ml-auto">{right}</span>}
       </div>
       <p className={cn("text-body-l font-semibold", large && "lg:text-question-l lg:font-bold lg:leading-9 lg:tracking-title")}>{q.text}</p>
-      <QuestionTags q={q} />
+      {action ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <QuestionTags q={q} />
+          {action}
+        </div>
+      ) : (
+        <QuestionTags q={q} />
+      )}
     </section>
   );
 }

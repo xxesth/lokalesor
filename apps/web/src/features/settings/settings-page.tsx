@@ -7,11 +7,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { LimitSegment } from "@/components/ui/limit-segment";
 import { ErrorNote, FieldLabel, Select } from "@/components/ui/misc";
 import { FlowHeader } from "@/components/layout/flow-header";
 import { Page } from "@/components/layout/two-column";
 import { getRepository } from "@/data";
-import { cn } from "@/lib/cn";
 import { useMe, useSession } from "@/features/session";
 import { AppHeader } from "@/features/shell";
 import { BlockedList } from "./blocked-list";
@@ -31,6 +31,8 @@ export function SettingsPage() {
     onSuccess: async () => {
       await refresh();
       await qc.invalidateQueries();
+      // "Kaydedildi." kısa bir an görünsün, sonra profile dön.
+      setTimeout(() => router.push(`/profil/${user.id}`), 300);
     },
   });
   const districts = CITIES.find((c) => c.id === user.homeCity)?.districts ?? [];
@@ -43,19 +45,7 @@ export function SettingsPage() {
         <h1 className="sr-only lg:not-sr-only text-h1-d font-extrabold tracking-display">Ayarlar</h1>
         <section className="flex flex-col gap-3">
           <FieldLabel hint="Ankette lokallerin %70'i günde 1-2 soru diyor">Günlük soru limiti</FieldLabel>
-          <div role="group" aria-label="Günlük soru limiti" className="inline-flex self-start overflow-hidden rounded-control border border-ink">
-            {[1, 2, 3, 4, 5].map((n, i) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={limit === n}
-                onClick={() => setLimit(n)}
-                className={cn("h-11 w-12 text-small font-bold", i > 0 && "border-l border-ink", limit === n ? "bg-ink text-paper" : "bg-paper")}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          <LimitSegment value={limit} onChange={setLimit} />
         </section>
         <section className="flex flex-col gap-3">
           <FieldLabel htmlFor="home-district">Lokal olduğun yer</FieldLabel>

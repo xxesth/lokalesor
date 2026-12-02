@@ -39,14 +39,14 @@ const VERDICT_LABELS: Record<Key, string> = { useful: "Faydalı", upToDate: "Gü
 const verdict = (x: boolean | null) => (x === null ? "Boş bıraktın" : x ? "Evet" : "Hayır");
 
 /** Değerlendirme sonrası (4-detay-tesekkur): verdiğin cevaplar ve lokalin güncel puanı. */
-function Thanks({ local, rating, score }: { local: { name: string; color: PersonColor }; rating: Record<Key, boolean | null>; score: number | null }) {
+function Thanks({ local, rating, score }: { local: { name: string; color: PersonColor; avatarUrl: string | null }; rating: Record<Key, boolean | null>; score: number | null }) {
   const first = local.name.split(" ")[0] ?? local.name;
   return (
     <div className="flex flex-col gap-4">
       <section aria-live="polite" className="flex flex-col gap-4.5 rounded-panel bg-mist px-4.5 py-5.5">
         <div className="flex items-center gap-3.5">
           <span className="relative shrink-0">
-            <Avatar name={local.name} color={local.color} size={56} />
+            <Avatar name={local.name} color={local.color} src={local.avatarUrl} size={56} />
             <span aria-hidden className="absolute -bottom-1 -right-1.5 inline-flex h-6.5 w-6.5 items-center justify-center rounded-full bg-ink text-paper ring-3 ring-mist">
               <CheckIcon />
             </span>
@@ -92,7 +92,7 @@ export function RatingBox({
   onReport,
 }: {
   answer: Answer;
-  local: { name: string; color: PersonColor };
+  local: { name: string; color: PersonColor; avatarUrl: string | null };
   /** profilden gelen güncel puan; değerlendirme yeni gönderildiyse sunucunun döndürdüğü kullanılır */
   localScore: number | null;
   existing: Rating | null;

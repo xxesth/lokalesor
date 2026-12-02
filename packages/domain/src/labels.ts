@@ -1,4 +1,4 @@
-import type { Budget, CityId, DistrictId, Topic } from "@lokale/contracts";
+import type { Budget, CityId, DistrictId, PersonColor, Topic } from "@lokale/contracts";
 
 export const TOPIC_LABELS: Record<Topic, string> = {
   hidden_gem: "Gizli mekân",
@@ -13,6 +13,15 @@ export const BUDGET_LABELS: Record<Budget, string> = {
   low: "₺",
   mid: "₺₺",
   high: "₺₺₺",
+};
+
+/** Kişi renklerinin adları (ADR-013); renk seçicide rengin yanında yazılır. */
+export const PERSON_COLOR_LABELS: Record<PersonColor, string> = {
+  kobalt: "Kobalt",
+  safran: "Safran",
+  yosun: "Yosun",
+  erik: "Erik",
+  deniz: "Deniz",
 };
 
 export const CITIES: { id: CityId; name: string; districts: { id: DistrictId; name: string }[] }[] = [

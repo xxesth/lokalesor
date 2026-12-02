@@ -142,7 +142,9 @@ apps/web/
 | `layout.tsx` | — | Font (`next/font/local`), `tokens.css`, `Providers` |
 | `fonts/*.woff2` | — | Schibsted Grotesk (handoff'tan, OFL.txt dahil) |
 | `(public)/page.tsx` | `/` | `features/landing` |
-| `(public)/giris/page.tsx` | `/giris` | `DemoUserPicker` |
+| `(public)/giris/page.tsx` | `/giris` | `features/auth` → `LoginPage` (bağlantısız, sözleşme talebi bekliyor) |
+| `(public)/kayit/page.tsx` | `/kayit` | `features/auth` → `SignupPage` (bağlantısız) |
+| `(public)/demo/page.tsx` | `/demo` | `DemoUserPicker` (gerçek giriş bağlanınca kalkacak) |
 | `(app)/layout.tsx` | — | `AppHeader`, `TabBar`, oturum yoksa `/giris`'e yönlendirme |
 | `(app)/ana-sayfa/page.tsx` | `/ana-sayfa` | `features/home` |
 | `(app)/sor/page.tsx` | `/sor` | `features/ask` |
@@ -151,6 +153,7 @@ apps/web/
 | `(app)/lokal/gelen-kutusu/page.tsx` | `/lokal/gelen-kutusu` | `features/inbox` + `features/answer` |
 | `(app)/lokal/arsiv/page.tsx` | `/lokal/arsiv` | `features/archive` |
 | `(app)/profil/[id]/page.tsx` | `/profil/:id` | `features/profile` |
+| `(app)/profil/duzenle/page.tsx` | `/profil/duzenle` | `features/profile` → `ProfileEditPage` (ad, renk, fotoğraf) |
 | `(app)/ayarlar/page.tsx` | `/ayarlar` | `features/settings` |
 | `(app)/bildirimler/page.tsx` | `/bildirimler` | `features/notifications` (telefon görünümü) |
 | `error.tsx`, `not-found.tsx` | beklenmeyen hata ve 404 sayfaları (tüm rotalar) | `components/ui` |
@@ -187,17 +190,18 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 | Klasör | Bileşenler |
 |---|---|
 | `session/` | `SessionProvider`, `useSession()`, `DemoUserPicker`, and `DemoSessionPanel` for HTTP mode |
+| `auth/` | `LoginPage`, `SignupPage`, `AuthShell`, `schema.ts` (geçici form şemaları; talep onaylanınca `contracts`'a taşınır). Tasarımı yok, stil rehberine göre |
 | `landing/` | `LandingPage` (8-tanitim) |
 | `home/` | `AskBox`, `ActiveQuestions`, `PopularQuestions` (2-ana) |
-| `ask/` | `AskForm`, `SimilarAnswersPanel`, `AskProgress` (3-sor-*) |
+| `ask/` | `AskForm`, `AskProgress` (3-sor-*); `similar-panel.tsx`: `SimilarAnswersPanel` (tıklanır kartlar + kaynaklı otomatik özet), `DuplicateNote` ("Bu soru daha önce soruldu"), `SimilarAnswerSheet` (eski soru ayrıntısı) |
 | `question/` | `QuestionCard`, `ActiveQuestionCard`, `QuestionJourney`, `AutoMessage`, `HumanAnswerCard`, `ThreadView`, `MyQuestions` (lokalde `MyAnswers`) (4-detay-*) |
 | `rating/` | `RatingBox` (teşekkür durumu dahil), `ReportForm` (şikâyet) (4-detay-tesekkur) |
 | `inbox/` | `InboxList`, `InboxItem`, `CapacityMeter`, `AnsweredToday`, `InboxEmpty` (5-gelen-*) |
 | `home/` | (yukarıdakine ek) `LocalHome`: lokal rolünün ana sayfası (kapasite, bekleyenler, havuz özeti) |
 | `answer/` | `AnswerForm` (`assignmentId` varsa atamayı cevaplar + "Bilmiyorum, sıradakine geçsin"; yoksa açık havuzdan cevaplar), `AnswerTemplates` (5-cevapla) |
 | `pool/` | `PoolSection` (gelen kutusunun altında açık havuz, yerinde cevap formu), `useOpenPool` (`pool:{şehir}` kanalı). Tasarımı yok, stil rehberine göre |
-| `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok) |
-| `archive/` | `ArchiveItem`, `MyArchivePage` (lokalin arşivi) |
+| `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok); `ProfileEditPage` (tasarımı yok) |
+| `archive/` | `ArchiveItem` (`href` ile başlık bağlantı olur), `MyAnswerList` (düzenle + arşive ekle/kaldır; Cevaplarım ve Soru arşivim ortak), `MyArchivePage` (lokalin arşivi) |
 | `notifications/` | `NotificationBell` (masaüstünde açılır kutu: ilk 4 + "Tüm bildirimleri gör", telefonda `/bildirimler`), `NotificationList` (`variant` page/popover, gün başlıkları, acil kart), `MarkAllReadButton`, `useNotifications` (7-bildirim-*) |
 | `settings/` | `SettingsPage`: günlük limit, semt, ilgi alanları, `BlockedList` (engellenenler), çıkış, `PrivacyNote` (statik gizlilik bilgisi) (tasarımı yok, stil rehberine göre) |
 | `shell/` | `AppHeader`, `TabBar`, `Logo`, `RoleGate` (ekran tek role aitse geçiş butonu), `nav.ts`: oturuma bağlı kabuk (bu yüzden `components/layout`'ta değil) |
@@ -206,7 +210,7 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 ### `src/components/`: ortak, iş mantığından bağımsız
 | Klasör | Bileşenler |
 |---|---|
-| `ui/` | `Button`, `Chip`, `TopicChips`, `BudgetSegment`, `Avatar`, `VerifiedSeal`, `VerifiedBadge`, `StatusGlyph`, `StatusLabel`, `Countdown`, `ProgressLine`, `Sheet`, `EmptyState`, `Textarea`, `Select`, `icons.tsx` |
+| `ui/` | `Button`, `Chip`, `TopicChips`, `BudgetSegment`, `Avatar`, `VerifiedSeal`, `VerifiedBadge`, `StatusGlyph`, `StatusLabel`, `Countdown`, `ProgressLine`, `Sheet`, `EmptyState`, `Input`, `Textarea`, `Select`, `LimitSegment`, `icons.tsx` |
 | `layout/` | `RoleToggle`, `CitySelector`, `FlowHeader` + `BackLink`, `Page` + `TwoColumn` (oturumdan bağımsız görünüm bileşenleri) |
 
 Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.tsx` dosyasında toplanır.

@@ -36,6 +36,9 @@ export function ProfilePage({ id }: { id: Id }) {
           <TouristProfile
             actions={
               <nav aria-label="Profil işlemleri" className="flex flex-wrap gap-2 pt-1">
+                <ButtonLink href="/profil/duzenle" variant="secondary" size="md">
+                  Profili düzenle
+                </ButtonLink>
                 <ButtonLink href="/ayarlar" variant="secondary" size="md">
                   Ayarlar
                 </ButtonLink>
@@ -55,6 +58,9 @@ export function ProfilePage({ id }: { id: Id }) {
             actions={
               own && (
                 <nav aria-label="Profil işlemleri" className="flex flex-wrap gap-2 pt-1">
+                  <ButtonLink href="/profil/duzenle" variant="secondary" size="md">
+                    Profili düzenle
+                  </ButtonLink>
                   <ButtonLink href="/ayarlar" variant="secondary" size="md">
                     Ayarlar
                   </ButtonLink>

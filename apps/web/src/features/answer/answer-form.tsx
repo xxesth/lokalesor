@@ -60,6 +60,8 @@ export function AnswerForm({
   });
   const decline = useMutation({ mutationFn: () => getRepository().declineAssignment(assignmentId!), onSuccess: () => done("declined") });
 
+  const hasBlanks = text.includes("…");
+
   function applyTemplate(id: string, t: string) {
     setTemplateId(id);
     setText(text.trim() ? `${text.trim()} ${t}` : t);
@@ -101,7 +103,12 @@ export function AnswerForm({
 
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor="answer-text">Cevabın</FieldLabel>
-        <Textarea id="answer-text" rows={4} maxLength={submitAnswerInput.shape.text.maxLength ?? undefined} value={text} onChange={(e) => setText(e.target.value)} className="border-ink" placeholder="Bir şablona dokun ya da kendin yaz." />
+        <Textarea id="answer-text" rows={4} maxLength={submitAnswerInput.shape.text.maxLength ?? undefined} value={text} onChange={(e) => setText(e.target.value)} className="border-ink" placeholder="Bir şablona dokun ya da kendin yaz." aria-invalid={hasBlanks} aria-describedby={hasBlanks ? "answer-blanks" : undefined} />
+        {hasBlanks && (
+          <p id="answer-blanks" role="alert" className="text-small font-semibold text-ink">
+            Şablondaki “…” boşluklarını doldur, sonra gönder.
+          </p>
+        )}
       </div>
 
       <ErrorNote error={submit.error ?? decline.error} />
@@ -114,10 +121,9 @@ export function AnswerForm({
           </span>
         </label>
         <div className="flex flex-col items-center gap-2 lg:flex-row-reverse lg:justify-end lg:gap-6">
-          <Button className="w-full lg:w-auto lg:px-8" disabled={text.trim().length < 5 || text.includes("…") || submit.isPending} onClick={() => submit.mutate()}>
+          <Button className="w-full lg:w-auto lg:px-8" disabled={text.trim().length < 5 || hasBlanks || submit.isPending} onClick={() => submit.mutate()}>
             Gönder
           </Button>
-          {text.includes("…") && <span className="text-meta text-gray">Şablondaki “…” boşluklarını doldur.</span>}
           {assignmentId && (
             <button
               type="button"

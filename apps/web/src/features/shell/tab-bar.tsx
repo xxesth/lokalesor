@@ -6,7 +6,7 @@ import { HomeIcon, InboxIcon, ListIcon, PlusIcon, UserIcon } from "@/components/
 import { cn } from "@/lib/cn";
 import { personStyle } from "@/lib/person-color";
 import { useSession } from "@/features/session";
-import { NAV, type NavItem } from "./nav";
+import { navFor, type NavItem } from "./nav";
 
 const ICONS: Record<NavItem["key"], ComponentType<{ active?: boolean }>> = {
   home: HomeIcon,
@@ -24,10 +24,10 @@ export function TabBar() {
   return (
     <nav
       aria-label="Ana menü"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-paper px-0.5 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-paper px-0.5 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden"
       style={personStyle(session.user.color)}
     >
-      {NAV.map((n) => {
+      {navFor(role).map((n) => {
         const active = n.match(path);
         const Icon = ICONS[n.key];
         return (
@@ -42,7 +42,7 @@ export function TabBar() {
           >
             {active && <span aria-hidden className={cn("absolute inset-x-2 top-0 h-[3px]", role === "local" ? "bg-person" : "bg-ink")} />}
             <Icon active={active} />
-            {n.label}
+            {n.text}
           </Link>
         );
       })}

@@ -17,13 +17,13 @@ export function HumanAnswerCard({
   responseMinutes?: number;
   action?: ReactNode;
 }) {
-  const meta = [districtName(local.homeDistrict), formatClock(answer.createdAt), responseMinutes ? `${responseMinutes} dk'da cevapladı` : null]
+  const meta = [districtName(local.homeDistrict), formatClock(answer.createdAt), responseMinutes ? `${responseMinutes} dk'da cevapladı` : null, answer.editedAt !== null ? "düzenlendi" : null]
     .filter(Boolean)
     .join(" · ");
   return (
     <article className="flex flex-col gap-3 rounded-[4px_14px_14px_14px] border border-line bg-paper p-4 lg:p-5">
       <div className="flex items-center gap-2.5">
-        <Avatar name={local.name} color={local.color} size={40} />
+        <Avatar name={local.name} color={local.color} src={local.avatarUrl} size={40} />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="inline-flex flex-wrap items-center gap-2 text-body font-bold">
             {local.name}

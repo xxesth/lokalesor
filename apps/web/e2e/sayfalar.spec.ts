@@ -16,7 +16,9 @@ async function check(page: Page, path: string, heading: RegExp) {
 test("herkese açık sayfalar", async ({ page }) => {
   const errors = collectErrors(page);
   await check(page, "/", /Gittiğin şehrin yerlisine sor/);
-  await check(page, "/giris", /.+/);
+  await check(page, "/giris", /Tekrar hoş geldin/);
+  await check(page, "/kayit", /Hesap oluştur/);
+  await check(page, "/demo", /Kim olarak devam etmek istersin/);
   await page.goto("/olmayan-bir-sayfa");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
@@ -35,6 +37,7 @@ test("turist sayfaları", async ({ page }) => {
   await check(page, "/sorularim", /Sorularım/);
   await check(page, "/bildirimler", /Bildirimler/);
   await check(page, "/ayarlar", /Ayarlar/);
+  await check(page, "/profil/duzenle", /Profili düzenle/);
   await check(page, "/profil/efe", /Efe Genç/);
   await check(page, "/profil/nevin", /Nevin Arslan/);
   expect(errors).toEqual([]);

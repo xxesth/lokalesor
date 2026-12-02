@@ -4,17 +4,17 @@ export { withTx, type Tx } from "./tx";
 export { newId } from "./ids";
 export { validateAccountLocation } from "./account-profile";
 export { toAssignment, toQuestion, toUser } from "./mappers";
-export { askQuestion, getQuestionThread, listMyQuestions } from "./questions";
+export { askQuestion, getMyQuestionStats, getQuestionThread, listMyQuestions, pageMyQuestions } from "./questions";
 export { rateAnswer, submitAnswer, updateAnswer } from "./answers";
-export { findSimilarAnswers, listMyArchive, listPopular } from "./archive";
+export { findSimilarAnswers, listMyArchive, listPopular, pageMyArchive } from "./archive";
 export { removeAvatar, uploadAvatar, type AvatarStorage } from "./avatars";
 export { configureDev, DevClockUnavailable, getDevState, resetDevDemo } from "./dev";
 export { seedDemoData } from "./demo-seed";
 export { getInbox } from "./inbox";
 export { listNotifications, markNotificationsRead } from "./notifications";
 export { getLocalProfile, listAvailableLocals, updateSettings } from "./profiles";
-export { answerFromPool, listOpenPool } from "./pool";
-export { blockUser, listBlocked, unblockUser } from "./blocks";
+export { answerFromPool, listOpenPool, pageOpenPool } from "./pool";
+export { blockUser, listBlocked, pageBlocked, unblockUser } from "./blocks";
 export { report } from "./reports";
 export {
   DEMO_START_CITY, findDemoUser, findSessionUser, listDemoUsers, seedDemoUsers, updateSessionPreferences,

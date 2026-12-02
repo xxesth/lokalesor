@@ -1,6 +1,7 @@
 "use client";
 import { cityName, messages } from "@lokale/domain";
 import { useState } from "react";
+import { LoadMore } from "@/components/ui/load-more";
 import { Button } from "@/components/ui/button";
 import { ErrorNote, Loading, useAnnouncer } from "@/components/ui/misc";
 import { ChevronDownIcon } from "@/components/ui/icons";
@@ -18,7 +19,7 @@ export function PoolSection() {
   const pool = useOpenPool();
   const now = useNow();
   const [openId, setOpenId] = useState<string | null>(null);
-  const items = pool.data ?? [];
+  const items = pool.items;
   const [status, announce] = useAnnouncer();
   return (
     <section className="flex flex-col gap-4" aria-labelledby="pool-title">
@@ -27,12 +28,12 @@ export function PoolSection() {
         <h2 id="pool-title" className="flex items-center gap-2 text-ui font-bold text-gray">
           <StatusGlyph kind="open_pool" />
           Açık havuz · {cityName(user.homeCity)}
-          {items.length > 0 && <span className="tabular font-semibold">({items.length})</span>}
+          {pool.totalCount > 0 && <span className="tabular font-semibold">({pool.totalCount})</span>}
         </h2>
         <p className="text-small text-gray">{messages.poolIntroLocal()}</p>
       </div>
       {pool.isLoading && <Loading />}
-      <ErrorNote error={pool.error} onRetry={() => void pool.refetch()} />
+      <ErrorNote error={pool.isFetchNextPageError ? null : pool.error} onRetry={() => void pool.refetch()} />
       {pool.data && items.length === 0 && <p className="text-ui text-gray">{messages.poolEmptyLocal()}</p>}
       {items.map((p) => {
         const open = openId === p.question.id;
@@ -72,6 +73,7 @@ export function PoolSection() {
           </div>
         );
       })}
+      <LoadMore list={pool} label="Daha fazla havuz sorusu yükle" />
     </section>
   );
 }

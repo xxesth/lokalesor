@@ -4,15 +4,21 @@
 import {
   AVATAR_MAX_BYTES,
   AVATAR_MIME_TYPES,
+  LIST_PAGE_SIZE,
   RepoError,
   answerPatch,
   askQuestionInput,
   blockUserInput,
   channel,
+  decodeDateCursor,
   decodeNotificationCursor,
   encodeNotificationCursor,
+  encodeDateCursor,
+  listPageQuery,
+  myQuestionsQuery,
   notificationQuery,
   poolAnswerInput,
+  popularQuery,
   rateAnswerInput,
   reportInput,
   settingsPatch,
@@ -23,6 +29,7 @@ import {
   type AssignmentWithLocal,
   type Channel,
   type Id,
+  type ListPageQuery,
   type LocalSummary,
   type Notification,
   type NotificationKind,
@@ -39,9 +46,11 @@ import {
   MOCK_DUPLICATE_SCORE,
   SUMMARY_MAX_SOURCES,
   computeLocalStats,
+  computeTouristStats,
   deadlineFor,
   formatEta,
   isExpired,
+  isWaiting,
   messages,
   pickNextLocal,
   planNextStep,
@@ -63,6 +72,38 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const r = schema.safeParse(input);
   if (!r.success) throw new RepoError("VALIDATION", r.error.issues[0]?.message ?? "Geçersiz girdi.");
   return r.data;
+}
+
+function compareIds(a: Id, b: Id): number {
+  return a === b ? 0 : a < b ? -1 : 1;
+}
+
+function readPopularCursor(cursor: string): [number, Id] {
+  const separator = cursor.indexOf(":");
+  const count = Number(cursor.slice(0, separator));
+  const id = cursor.slice(separator + 1);
+  if (separator < 1 || !id || !Number.isSafeInteger(count) || count < 0) {
+    throw new RepoError("VALIDATION", "Sayfalama bilgisi geçersiz. Listeyi baştan aç.");
+  }
+  return [count, id];
+}
+
+function pageByDate<T>(items: T[], query: ListPageQuery, key: (item: T) => { createdAt: number; id: Id }, order: "asc" | "desc" = "desc") {
+  const { cursor, limit = LIST_PAGE_SIZE } = parse(listPageQuery, query);
+  const before = cursor ? decodeDateCursor(cursor) : null;
+  if (cursor && !before) throw new RepoError("VALIDATION", "Sayfalama bilgisi geçersiz. Listeyi baştan aç.");
+  const direction = order === "asc" ? 1 : -1;
+  const compare = (a: ReturnType<typeof key>, b: ReturnType<typeof key>) =>
+    direction * (a.createdAt - b.createdAt || compareIds(a.id, b.id));
+  const boundary = before ? { createdAt: Date.parse(before[0]), id: before[1] } : null;
+  const following = items.filter((item) => !boundary || compare(key(item), boundary) > 0);
+  const pageItems = following.sort((a, b) => compare(key(a), key(b))).slice(0, limit);
+  const last = pageItems.at(-1);
+  const next = following.length > limit && last ? key(last) : null;
+  return {
+    items: pageItems,
+    nextCursor: next ? encodeDateCursor(new Date(next.createdAt).toISOString().replace("Z", "000Z"), next.id) : null,
+  };
 }
 
 function cfgOf(s: MockState): Config {
@@ -273,14 +314,19 @@ export const mockRepository: Repository = {
   },
 
   async listPopular(q) {
+    const { city, topic, budget, cursor } = parse(popularQuery, q);
+    const before = cursor ? readPopularCursor(cursor) : null;
     const s = store().read();
     const now = store().now();
     const items = archivedAnswers(
       s,
       now,
-      (qq) => qq.city === q.city && (!q.topic || qq.topic === q.topic) && (!q.budget || qq.budget === q.budget),
-    ).sort((a, b) => b.usefulCount - a.usefulCount);
-    return { items: items.slice(0, 8), nextCursor: null };
+      (qq) => qq.city === city && (!topic || qq.topic === topic) && (!budget || qq.budget === budget),
+    ).filter(({ usefulCount, answer }) => !before || usefulCount < before[0]
+      || (usefulCount === before[0] && compareIds(answer.id, before[1]) < 0))
+      .sort((a, b) => b.usefulCount - a.usefulCount || compareIds(b.answer.id, a.answer.id));
+    const last = items[7];
+    return { items: items.slice(0, 8), nextCursor: items.length > 8 && last ? `${last.usefulCount}:${last.answer.id}` : null };
   },
 
   async listAvailableLocals(city) {
@@ -328,6 +374,21 @@ export const mockRepository: Repository = {
       .filter((q) => q.touristId === me.id)
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((q) => questionSummary(s, q, now));
+  },
+
+  async pageMyQuestions(query = {}) {
+    const { status, ...page } = parse(myQuestionsQuery, query);
+    const me = currentUser();
+    const s = store().read();
+    const questions = s.questions.filter((q) => q.touristId === me.id && (!status || isWaiting(q.status) === (status === "waiting")));
+    const result = pageByDate(questions, page, (question) => question);
+    const now = store().now();
+    return { ...result, items: result.items.map((q) => questionSummary(s, q, now)) };
+  },
+
+  async getMyQuestionStats() {
+    const me = currentUser();
+    return computeTouristStats(store().read().questions.filter((q) => q.touristId === me.id));
   },
 
   async getQuestionThread(questionId) {
@@ -504,6 +565,10 @@ export const mockRepository: Repository = {
     });
   },
 
+  async pageMyArchive(query = {}) {
+    return pageByDate(await mockRepository.listMyArchive(), query, ({ answer }) => answer);
+  },
+
   async listOpenPool() {
     const me = currentUser();
     const s = store().read();
@@ -548,6 +613,12 @@ export const mockRepository: Repository = {
       touch(channel.inbox(me.id));
       return answer;
     });
+  },
+
+  async pageOpenPool(query = {}) {
+    const items = await mockRepository.listOpenPool();
+    const page = pageByDate(items, query, ({ pooledAt, question }) => ({ createdAt: pooledAt, id: question.id }), "asc");
+    return { ...page, totalCount: query.cursor ? null : items.length };
   },
 
   async getLocalProfile(localId) {
@@ -654,6 +725,10 @@ export const mockRepository: Repository = {
         const u = userById(s, b.blockedId);
         return { user: { id: u.id, name: u.name, color: u.color, avatarUrl: u.avatarUrl }, blockedAt: b.createdAt };
       });
+  },
+
+  async pageBlocked(query = {}) {
+    return pageByDate(await mockRepository.listBlocked(), query, ({ blockedAt, user }) => ({ createdAt: blockedAt, id: user.id }));
   },
 
   async blockUser(userId) {

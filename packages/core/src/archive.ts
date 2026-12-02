@@ -1,8 +1,9 @@
-import { RepoError, type ArchivedAnswer, type Id, type LocalSummary, type PopularQuery, type SimilarAnswer, type SimilarAnswers, type SimilarQuery } from "@lokale/contracts";
+import { RepoError, type ArchivedAnswer, type Id, type ListPage, type ListPageQuery, type LocalSummary, type PopularQuery, type SimilarAnswer, type SimilarAnswers, type SimilarQuery } from "@lokale/contracts";
 import { answers, questions, users, type Db } from "@lokale/db";
 import { DAY, DEMO_HISTORY_TOURIST_ID } from "@lokale/domain";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
+import { cursorDate, descendingPageOrder, makePage, pastCursor, readPageQuery } from "./list-page";
 import { findSimilarMatches } from "./rag/similar";
 import type { RagProviders } from "./rag/providers";
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
@@ -10,34 +11,39 @@ import { toAnswer, toUser } from "./mappers";
 import { withTx } from "./tx";
 
 const usefulCount = sql<number>`(select count(*)::int from ratings r where r.answer_id = answers.id and r.useful is true)`;
-const archiveFields = {
+const archiveQuestionFields = {
   questionId: questions.id,
   questionText: questions.text,
   topic: questions.topic,
   budget: questions.budget,
   district: questions.district,
-  answer: answers,
   usefulCount,
 };
 
-export async function readLocalAnswers(db: Pick<Db, "select">, local: LocalSummary, recentArchivedOnly = false): Promise<ArchivedAnswer[]> {
-  const query = db.select(archiveFields).from(answers)
+async function readLocalAnswerPage(db: Pick<Db, "select">, local: LocalSummary, recentArchivedOnly: boolean, page?: ListPageQuery): Promise<ListPage<ArchivedAnswer>> {
+  const { cursor, limit } = readPageQuery(page);
+  const query = db.select({ entry: archiveQuestionFields, answer: answers, cursorDate: cursorDate(answers.createdAt) }).from(answers)
     .innerJoin(questions, eq(questions.id, answers.questionId))
     .where(and(eq(answers.localId, local.id),
       recentArchivedOnly ? eq(answers.archived, true) : ne(questions.touristId, DEMO_HISTORY_TOURIST_ID),
+      pastCursor(answers.createdAt, answers.id, cursor),
     ))
-    .orderBy(desc(answers.createdAt), desc(answers.id));
+    .orderBy(...descendingPageOrder(answers.createdAt, answers.id));
 
-  const rows = await (recentArchivedOnly ? query.limit(3) : query);
-  return rows.map(({ answer, ...archive }) => ({
-    ...archive,
+  const rows = await (recentArchivedOnly ? query.limit(3) : limit === undefined ? query : query.limit(limit + 1));
+  return makePage(rows, limit, ({ answer }) => answer.id, ({ answer, entry }) => ({
+    ...entry,
     answer: toAnswer(answer),
     local,
   }));
 }
 
+export async function readLocalAnswers(db: Pick<Db, "select">, local: LocalSummary) {
+  return (await readLocalAnswerPage(db, local, true)).items;
+}
+
 function archivedAnswersInCity(db: Db, since: Date) {
-  return db.select({ ...archiveFields, local: users, median: medianForUserSince(since) })
+  return db.select({ ...archiveQuestionFields, answer: answers, local: users, median: medianForUserSince(since) })
     .from(answers)
     .innerJoin(questions, eq(questions.id, answers.questionId))
     .innerJoin(users, eq(users.id, answers.localId));
@@ -71,8 +77,7 @@ export async function findSimilarAnswers(ctx: CoreContext, rag: RagProviders, qu
 }
 
 function decodePopularCursor(cursor: string) {
-  const decoded = Buffer.from(cursor, "base64url");
-  const value = decoded.toString("utf8");
+  const value = Buffer.from(cursor, "base64url").toString("utf8");
   const match = /^(\d+):(.+)$/u.exec(value);
   const count = Number(match?.[1]);
   if (!match || value.includes("\0") || Buffer.from(value).toString("base64url") !== cursor
@@ -102,12 +107,20 @@ export async function listPopular(ctx: CoreContext, query: PopularQuery): Promis
   return { items, nextCursor };
 }
 
-export function listMyArchive(ctx: CoreContext, actorId: Id): Promise<ArchivedAnswer[]> {
+function readMyArchive(ctx: CoreContext, actorId: Id, page?: ListPageQuery): Promise<ListPage<ArchivedAnswer>> {
   return withTx(ctx, async (tx) => {
     const since = new Date(tx.now - tx.cfg.statsWindowDays * DAY);
     const [row] = await tx.db.select({ user: users, median: medianForUserSince(since) })
       .from(users).where(eq(users.id, actorId));
-    if (!row) return [];
-    return readLocalAnswers(tx.db, toLocalSummary(toUser(row.user), roundedMedian(row.median)));
+    if (!row) return { items: [], nextCursor: null };
+    return readLocalAnswerPage(tx.db, toLocalSummary(toUser(row.user), roundedMedian(row.median)), false, page);
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
+}
+
+export async function listMyArchive(ctx: CoreContext, actorId: Id): Promise<ArchivedAnswer[]> {
+  return (await readMyArchive(ctx, actorId)).items;
+}
+
+export function pageMyArchive(ctx: CoreContext, actorId: Id, page: ListPageQuery): Promise<ListPage<ArchivedAnswer>> {
+  return readMyArchive(ctx, actorId, page);
 }

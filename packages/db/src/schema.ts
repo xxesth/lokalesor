@@ -106,8 +106,8 @@ export const questions = pgTable(
     searchVector: tsvector().generatedAlwaysAs((): SQL => sql`to_tsvector('turkish', ${questions.text})`),
   },
   (t) => [
-    index("questions_tourist_idx").on(t.touristId, t.createdAt.desc()),
-    index("questions_pool_idx").on(t.city, t.pooledAt).where(sql`${t.status} = 'open_pool'`),
+    index("questions_tourist_idx").on(t.touristId, t.createdAt.desc(), t.id.desc()),
+    index("questions_pool_idx").on(t.city, sql`coalesce(${t.pooledAt}, ${t.createdAt})`, t.id).where(sql`${t.status} = 'open_pool'`),
     index("questions_search_gin").using("gin", t.searchVector),
   ],
 );
@@ -151,7 +151,7 @@ export const answers = pgTable(
   (t) => [
     // bir soruya tek cevap: açık havuzda "ilk cevap kazanır" yarışını veritabanı garanti eder
     uniqueIndex("answers_question_uq").on(t.questionId),
-    index("answers_local_idx").on(t.localId, t.createdAt.desc()),
+    index("answers_local_idx").on(t.localId, t.createdAt.desc(), t.id.desc()),
     index("answers_archived_idx").on(t.questionId).where(sql`${t.archived}`),
   ],
 );
@@ -225,7 +225,11 @@ export const blocks = pgTable(
     blockedId: text().notNull().references(() => users.id, { onDelete: "cascade" }),
     createdAt: ts().notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.blockerId, t.blockedId] }), index("blocks_blocked_idx").on(t.blockedId)],
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    index("blocks_blocked_idx").on(t.blockedId),
+    index("blocks_blocker_created_idx").on(t.blockerId, t.createdAt.desc(), t.blockedId.desc()),
+  ],
 );
 
 /**

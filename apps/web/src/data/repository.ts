@@ -12,12 +12,16 @@ import type {
   CityId,
   Id,
   InboxView,
+  ListPage,
+  ListPageQuery,
   LocalProfile,
   LocalSummary,
+  MyQuestionsQuery,
   NotificationPage,
   NotificationQuery,
   PoolAnswerInput,
   PoolItem,
+  PoolPage,
   PopularQuery,
   QuestionSummary,
   QuestionThread,
@@ -31,6 +35,7 @@ import type {
   SimilarQuery,
   SummaryInput,
   SubmitAnswerInput,
+  TouristStatsResponse,
   User,
 } from "@lokale/contracts";
 
@@ -47,6 +52,8 @@ export interface Repository {
   listAvailableLocals(city: CityId): Promise<LocalSummary[]>;
   askQuestion(input: AskQuestionInput): Promise<QuestionSummary>;
   listMyQuestions(): Promise<QuestionSummary[]>;
+  pageMyQuestions(query?: MyQuestionsQuery): Promise<ListPage<QuestionSummary>>;
+  getMyQuestionStats(): Promise<TouristStatsResponse>;
   getQuestionThread(questionId: Id): Promise<QuestionThread>;
   /** teşekkür ekranı güncel skoru gösterir */
   rateAnswer(input: RateAnswerInput): Promise<{ rating: Rating; localScore: number | null }>;
@@ -57,10 +64,12 @@ export interface Repository {
   /** "Bilmiyorum, sıradakine geçsin" → hemen yeniden atar */
   declineAssignment(assignmentId: Id): Promise<void>;
   listMyArchive(): Promise<ArchivedAnswer[]>;
+  pageMyArchive(query?: ListPageQuery): Promise<ListPage<ArchivedAnswer>>;
   /** arşive ekle/kaldır ve/veya metni düzenle; sadece cevabı yazan lokal */
   updateAnswer(answerId: Id, patch: AnswerPatch): Promise<Answer>;
   /** Şehrimin açık havuzu (deneme sınırı aşılmış sorular), eskiden yeniye. Engellediğim/beni engelleyen kişilerin soruları gelmez. */
   listOpenPool(): Promise<PoolItem[]>;
+  pageOpenPool(query?: ListPageQuery): Promise<PoolPage>;
   /** Havuzdaki soruyu doğrudan cevapla: ilk cevap kazanır, geç kalan QUESTION_CLOSED alır. */
   answerFromPool(input: PoolAnswerInput): Promise<Answer>;
 
@@ -77,6 +86,7 @@ export interface Repository {
   report(input: ReportInput): Promise<void>;
   /** Engel iki yönlüdür: eşleştirme ve havuzda birbirinize düşmezsiniz. */
   listBlocked(): Promise<BlockedUser[]>;
+  pageBlocked(query?: ListPageQuery): Promise<ListPage<BlockedUser>>;
   blockUser(userId: Id): Promise<void>;
   unblockUser(userId: Id): Promise<void>;
 

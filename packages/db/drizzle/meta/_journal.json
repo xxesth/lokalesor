@@ -64,6 +64,13 @@
       "when": 1796225962121,
       "tag": "0008_notification_pagination",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796230964370,
+      "tag": "0009_list_pagination",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { ROUTES, poolAnswerInput } from "@lokale/contracts";
-import { answerFromPool, listOpenPool, type CoreContext } from "@lokale/core";
+import { ROUTES, listPageQuery, listPageResponse, poolAnswerInput } from "@lokale/contracts";
+import { answerFromPool, listOpenPool, pageOpenPool, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { runIdempotent } from "@/plugins/idempotency";
@@ -14,10 +14,15 @@ export function registerPoolRoutes(instance: FastifyInstance, core: CoreContext,
     url: ROUTES.listOpenPool.path,
     schema: {
       description: "Yaşadığın şehirde cevaplayabileceğin açık havuz sorularını en eskiden en yeniye listeler.",
-      response: { 200: z.array(poolItemResponse) },
+      querystring: listPageQuery,
+      response: { 200: z.union([
+        listPageResponse(poolItemResponse).extend({ totalCount: z.number().int().nullable() }),
+        z.array(poolItemResponse),
+      ]) },
     },
     async handler(request) {
       const { session } = await auth.require(request);
+      if (Object.keys(request.query).length) return pageOpenPool(core, session.user.id, request.query);
       return listOpenPool(core, session.user.id);
     },
   });

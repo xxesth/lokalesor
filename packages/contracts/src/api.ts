@@ -5,27 +5,48 @@ const id = z.string().min(1);
 const city = z.string().min(1);
 const district = z.string().min(1).nullable();
 
-export const NOTIFICATION_PAGE_SIZE = 20;
-export const notificationQuery = z.object({
+export const LIST_PAGE_SIZE = 20;
+export const NOTIFICATION_PAGE_SIZE = LIST_PAGE_SIZE;
+const pageLimit = z.coerce.number().int().min(1).max(50);
+export const listPageQuery = z.object({
   cursor: z.string().min(1).max(512).optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(NOTIFICATION_PAGE_SIZE),
+  limit: pageLimit.optional(),
 });
+export const notificationQuery = listPageQuery.extend({ limit: pageLimit.default(NOTIFICATION_PAGE_SIZE) });
 export type NotificationQuery = Partial<z.output<typeof notificationQuery>>;
 
-const notificationCursorSchema = z.tuple([z.iso.datetime({ precision: 6 }), z.string().min(1)]);
+export type ListPageQuery = z.output<typeof listPageQuery>;
+export const myQuestionsQuery = listPageQuery.extend({ status: z.enum(["waiting", "answered"]).optional() });
+export type MyQuestionsQuery = z.output<typeof myQuestionsQuery>;
 
-export function encodeNotificationCursor(createdAt: string, id: string): string {
+export function listPageResponse<T extends z.ZodType>(item: T) {
+  return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
+}
+
+export const touristStatsResponse = z.object({
+  asked: z.number().int(), answered: z.number().int(), waiting: z.number().int(), cities: z.array(city),
+});
+export type TouristStatsResponse = z.output<typeof touristStatsResponse>;
+
+const dateCursorSchema = z.tuple([
+  z.iso.datetime({ precision: 6 }).refine((date) => !date.startsWith("0000-")),
+  z.string().min(1).refine((value) => !value.includes("\0")),
+]);
+
+export function encodeDateCursor(createdAt: string, id: string): string {
   return JSON.stringify([createdAt, id]);
 }
 
-export function decodeNotificationCursor(cursor: string): [string, string] | null {
+export function decodeDateCursor(cursor: string): [string, string] | null {
   try {
-    const parsed = notificationCursorSchema.safeParse(JSON.parse(cursor) as unknown);
+    const parsed = dateCursorSchema.safeParse(JSON.parse(cursor) as unknown);
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
 }
+
+export { decodeDateCursor as decodeNotificationCursor, encodeDateCursor as encodeNotificationCursor };
 
 // --- İstek şemaları (tipler z.infer ile türetilir) ---
 
@@ -106,7 +127,7 @@ export const popularQuery = z.object({
   city,
   topic: z.enum(TOPICS).optional(),
   budget: z.enum(BUDGETS).optional(),
-  cursor: z.string().optional(),
+  cursor: z.string().min(1).max(512).optional(),
 });
 export type PopularQuery = z.infer<typeof popularQuery>;
 
@@ -154,6 +175,7 @@ export const ROUTES = {
   listAvailableLocals: { method: "GET", path: "/api/locals/available" },
   askQuestion: { method: "POST", path: "/api/questions" },
   listMyQuestions: { method: "GET", path: "/api/questions/mine" },
+  getMyQuestionStats: { method: "GET", path: "/api/questions/mine/stats" },
   getQuestionThread: { method: "GET", path: "/api/questions/:id" },
   rateAnswer: { method: "POST", path: "/api/answers/:id/rating" },
   getInbox: { method: "GET", path: "/api/inbox" },

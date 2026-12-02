@@ -278,3 +278,11 @@ export interface RealtimeTokenClaims {
   /** epoch saniye (JWT standardı) */
   exp: number;
 }
+export interface ListPage<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface PoolPage extends ListPage<PoolItem> {
+  totalCount: number | null;
+}

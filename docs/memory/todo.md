@@ -134,6 +134,7 @@ Bağımlılıklar:
 - [x] Şikâyet, engelleme, engel kaldırma ve engellenenleri listeleme. Tekrarlanan isteklerde kayıt çoğalmaz.
 - [x] Kullanıcının bildirimlerini listeleme, seçili bildirimleri veya tümünü okundu işaretleme.
 - [x] Bildirimleri cursor ile sayfalama, tüm okunmamış kayıtları zilde sayma ve eski bildirimleri isteğe bağlı yükleme.
+- [x] Sorular, cevap arşivi, açık havuz ve engelleri imleçle sayfalama. Popüler soruların sonraki sayfasını arayüze bağlama.
 - [x] Oturum açan kullanıcının günlük atama limitini, semtini ve ilgi alanlarını güncelleme.
 - [x] Atanan lokalin bekleyen atamasını API üzerinden reddetmesi.
 - [x] Lokalin cevaplarını listeleme ve cevabı yazan kişinin arşiv durumunu değiştirmesi.

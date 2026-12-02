@@ -38,6 +38,33 @@ pnpm --filter @lokale/db migrate      # tabloları oluşturur
 - Tarayıcı sadece :3000'e gider: Next `/api/*` isteklerini api'ye, `/events`'i realtime'a yönlendirir (production'da aynı işi `Caddyfile` yapar).
 - Tek servis: `pnpm --filter @lokale/worker dev`, `pnpm --filter @lokale/realtime dev`.
 
+### Gerçek kayıt ve girişi yerelde dene
+
+Demo hesaplarından ayrı bir veritabanı kullan. Postgres ve Redis açıksa aşağıdaki komutları depo kökünde çalıştır. `createdb` komutu bir defalık.
+
+```powershell
+docker compose up -d --wait postgres redis
+docker compose --profile auth up -d mailpit
+docker compose exec -T postgres createdb -U lokale lokale_accounts
+```
+
+Kökteki `.env` içinde aşağıdaki değerleri kullan. E-posta bağlantılarının web uygulamasını açması için `BETTER_AUTH_URL` tarayıcıdaki adresle aynı olmalı. Mevcut `BETTER_AUTH_SECRET` ve Redis ayarını kullanabilirsin.
+
+```dotenv
+DATABASE_URL=postgres://lokale:lokale@127.0.0.1:5432/lokale_accounts
+BETTER_AUTH_URL=http://127.0.0.1:3000
+AUTH_MAILPIT_URL=http://127.0.0.1:8025
+LOKALE_DEMO_AUTH=false
+```
+
+`apps/web/.env.local` dosyasında `NEXT_PUBLIC_DATA_SOURCE=http` ve `NEXT_PUBLIC_DEMO_AUTH=false` ayarla. Ardından `pnpm --filter @lokale/db migrate` ve `pnpm dev` çalıştır.
+
+1. [Giriş ekranında](http://127.0.0.1:3000/giris) **Hesap oluştur** seç. Ad, yaşadığın şehir, e-posta ve en az 8 karakterlik şifreyi gir. Semt, ilgi alanları ve günlük limit de kayıt sırasında ayarlanabilir.
+2. [Yerel e-posta kutusunda](http://127.0.0.1:8025) doğrulama mesajını aç. Bağlantıyı izleyip **E-posta adresini doğrula** düğmesine bas. Ardından hesabınla giriş yap.
+3. **Şifremi unuttum** ile aynı kutuya sıfırlama bağlantısı isteyebilirsin. Şifre değişince hesabın mevcut oturumları kapanır.
+
+Üretimde `BETTER_AUTH_URL` sitenin HTTPS adresi olmalı. Sunucuya `RESEND_API_KEY` ve doğrulanmış gönderen adresi olarak `AUTH_EMAIL_FROM` ver. API'yi Caddy arkasındaki özel ağda çalıştır. Web derlemesi için `NEXT_PUBLIC_DATA_SOURCE=http` ayarla. Üretim e-posta gönderimini yayından önce kendi alan adınla dene.
+
 ### Demo girişini yerelde dene
 
 Bu adımları kimlik doğrulama için gereken veritabanı geçişini içeren bir dalda, depo kökünden çalıştır. Node.js, pnpm ve PostgreSQL gerekir. Ekip varsayılan PostgreSQL kurulumu için Docker Compose kullanır. Bu denemede web uygulaması ve Redis isteğe bağlıdır.

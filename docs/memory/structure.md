@@ -101,6 +101,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
 | `local-stats.ts` | Profiller ve değerlendirme API'si için oy sayıları ve yanıt oranları |
 | `sessions.ts` | Oturum tercihlerini değiştirme, demo profillerini ekleme ve sorgulama |
+| `account-profile.ts` | Kayıt şehri ve semtini doğrular, doğrulanmamış e-posta hesaplarını eşleştirme dışında tutar |
 | `demo-seed.ts` | Ortak demo senaryosunu demo veritabanına transaction içinde yazar |
 | `notifications.ts` | Bildirimleri en yeniden en eskiye listeleme ve okundu işaretleme |
 | `infra/redis.ts` | `createRedis(url, "producer" \| "blocking")`: producer bekletmez (ADR-037), blocking BullMQ worker'ı için |
@@ -178,6 +179,7 @@ apps/web/
 | `http/http-repository.ts` | İş uçlarına giden HTTP veri adaptörü ve anlık abonelikler |
 | `http/http-request.ts` | HTTP istekleri, hata eşlemesi ve otomatik tekrarda aynı UUID anahtarı |
 | `http/http-dev-controls.ts` | Demo paneli istekleri ve tarayıcı saatinin demo saatiyle eşitlenmesi |
+| `http/account-auth.ts` | Gerçek kayıt, giriş ve hesap e-postası işlemlerinin HTTP çağrıları |
 | `http/http-auth.ts` | `AuthPort`'un çerez tabanlı HTTP uygulaması |
 | `http/http-auth.test.ts` | Oturum istekleri ve api hata dönüşümü testleri |
 | `http/event-source.ts` | `createRealtimeClient({ fetchToken })`: bütün abonelikler tek `EventSource`'ta, kopunca yeni token + geri çekilme, yeniden açılınca kanalları tazeler (ADR-036) |
@@ -241,10 +243,12 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `index.ts` | API'yi `API_PORT` üzerinde başlatır |
 | `server.ts` | Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`) |
 | `server.test.ts` | Sağlık kontrolü, OpenAPI, doğrulama ve HTTP hata yanıtları |
-| `auth.ts` | Better Auth yapılandırması ve demo girişi |
+| `auth.ts` | Better Auth oturumları, hesap doğrulaması ve demo girişi |
+| `account-mail.ts` | Hesap e-postalarını yerelde Mailpit'e, üretimde Resend'e gönderir |
 | `avatar-storage.ts` | S3 uyumlu avatar deposu istemcisi |
 | `plugins/session.ts` | Oturum açan kullanıcıyı oturum çerezinden bulur |
 | `routes/session.ts` | Oturum bilgisi, oturum tercihleri, demo hesapları ve çıkış |
+| `routes/account-auth.ts` | Kayıt, giriş, e-posta doğrulama ve şifre sıfırlama uçları |
 | `routes/questions.ts` | Oturum gerektiren soru oluşturma, listeleme ve detay uçları |
 | `routes/inbox.ts` | Oturum açan lokalin gelen kutusu |
 | `routes/locals.ts` | Lokal profilleri ve şehre göre müsait lokaller |

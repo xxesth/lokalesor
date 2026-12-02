@@ -40,6 +40,97 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     return { cookie: `${token.name}=${encodeURIComponent(token.value)}`, origin: baseURL };
   }
 
+  it("registers two users, verifies email, answers a question and resets a password", async () => {
+    const url = "https://lokale.example";
+    const suffix = newId();
+    const touristEmail = `tourist-${suffix}@test.invalid`;
+    const localEmail = `local-${suffix}@test.invalid`;
+    const password = "Ab3!xY9z";
+    const nextPassword = "New8!Pwd";
+    const sent: { to: string; text: string }[] = [];
+    const productionApp = buildServer({ logger: false, auth: {
+      db, baseURL: url, secret, demo: true, production: true,
+      sendAccountEmail: async (message) => { sent.push(message); },
+    } });
+    const post = (path: string, payload: object, cookie?: string, ip = "192.0.2.10") => productionApp.inject({
+      method: "POST", url: path, payload, headers: { origin: url, ...(cookie ? { cookie } : {}), "x-forwarded-for": ip },
+    });
+    const emailToken = (address: string, mode: string) => {
+      const message = sent.findLast((item) => item.to === address && item.text.includes(`islem=${mode}`));
+      const link = message?.text.split("\n")[1];
+      expect(link).toBeTruthy();
+      const parsed = new URL(link!);
+      expect(parsed.origin).toBe(url);
+      expect(parsed.searchParams.has("token")).toBe(false);
+      return new URLSearchParams(parsed.hash.slice(1)).get("token")!;
+    };
+    const cookieFrom = (response: Awaited<ReturnType<typeof post>>) => {
+      const token = response.cookies.find(({ name }) => name.endsWith(".session_token"));
+      expect(token?.secure).toBe(true);
+      expect(token?.httpOnly).toBe(true);
+      return `${token!.name}=${encodeURIComponent(token!.value)}`;
+    };
+    const registration = { name: "Test User", password, homeCity: "istanbul", interests: ["local_food"], dailyLimit: 4 };
+    let questionId: string | undefined;
+    try {
+      expect((await post("/api/auth/sign-up/email", { ...registration, email: touristEmail, password: password.slice(1) })).statusCode).toBe(400);
+      const tourist = await post("/api/auth/sign-up/email", { ...registration, email: touristEmail });
+      expect(tourist.statusCode, tourist.body).toBe(204);
+      const local = await post("/api/auth/sign-up/email", {
+        ...registration, email: localEmail, name: "Test Local", homeCity: "paris", homeDistrict: "montmartre",
+      });
+      expect(local.statusCode, local.body).toBe(204);
+      expect(local.body).toBe("");
+      expect(local.cookies).toHaveLength(0);
+      const [localProfile] = await db.select({ id: users.id, emailVerified: users.emailVerified }).from(users).where(eq(users.email, localEmail));
+      expect(localProfile?.emailVerified).toBe(false);
+      const unverified = await post("/api/auth/sign-in/email", { email: localEmail, password });
+      expect(unverified.statusCode).toBe(403);
+
+      const verify = (email: string) => post("/api/auth/verify-email", { token: emailToken(email, "dogrula") });
+      const verifiedTourist = await verify(touristEmail);
+      expect(verifiedTourist.statusCode, verifiedTourist.body).toBe(204);
+      const touristLogin = await post("/api/auth/sign-in/email", { email: touristEmail, password });
+      expect(touristLogin.statusCode, touristLogin.body).toBe(204);
+      const touristCookie = cookieFrom(touristLogin);
+      const hiddenProfile = await productionApp.inject({ url: `/api/locals/${localProfile?.id}`, headers: { cookie: touristCookie } });
+      expect(hiddenProfile.statusCode).toBe(404);
+      const verifiedLocal = await verify(localEmail);
+      expect(verifiedLocal.statusCode, verifiedLocal.body).toBe(204);
+      const localLogin = await post("/api/auth/sign-in/email", { email: localEmail, password });
+      expect(localLogin.statusCode, localLogin.body).toBe(204);
+      const localCookie = cookieFrom(localLogin);
+      const session = async (cookie: string) => (await productionApp.inject({ url: "/api/me/session", headers: { cookie } })).json();
+      expect((await session(localCookie)).user).toMatchObject({
+        name: "Test Local", homeCity: "paris", homeDistrict: "montmartre", interests: ["local_food"], dailyLimit: 4, verified: false,
+      });
+      expect((await session(localCookie)).user).not.toHaveProperty("email");
+      const question = await post("/api/questions", {
+        text: "Where is an affordable dinner near Montmartre?", city: "paris", district: "montmartre", topic: "local_food", budget: "low",
+      }, touristCookie);
+      expect(question.statusCode, question.body).toBe(201);
+      const created = question.json<QuestionSummary>();
+      questionId = created.question.id;
+      expect(created.currentAssignment?.localId).toBe(localProfile?.id);
+      const answer = await post("/api/answers", { assignmentId: created.currentAssignment?.id,
+        text: "The bakeries on the side streets have affordable options.", templateId: null, archive: true }, localCookie);
+      expect(answer.statusCode, answer.body).toBe(201);
+
+      expect((await post("/api/auth/request-password-reset", { email: localEmail })).statusCode).toBe(204);
+      const resetToken = emailToken(localEmail, "yeni-sifre");
+      expect((await post("/api/auth/reset-password", { token: resetToken, newPassword: nextPassword.slice(1) })).statusCode).toBe(400);
+      expect((await post("/api/auth/reset-password", { token: resetToken, newPassword: nextPassword })).statusCode).toBe(204);
+      expect(await session(localCookie)).toBeNull();
+      expect((await post("/api/auth/reset-password", { token: resetToken, newPassword: password })).statusCode).toBe(400);
+      expect((await post("/api/auth/sign-in/email", { email: localEmail, password })).statusCode).toBe(401);
+      expect((await post("/api/auth/sign-in/email", { email: localEmail, password: nextPassword })).statusCode).toBe(204);
+    } finally {
+      await productionApp.close();
+      if (questionId) await db.delete(questions).where(eq(questions.id, questionId));
+      await db.delete(users).where(inArray(users.email, [localEmail, touristEmail]));
+    }
+  });
+
   beforeAll(async () => {
     await runMigrations(testUrl!);
     await seedDemoUsers(db);

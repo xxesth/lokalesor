@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const errorBody = z.object({ code: z.enum(REPO_ERROR_CODES), message: z.string() });
 const unavailableBody = z.object({
-  code: z.enum(["DEV_CLOCK_UNAVAILABLE", "AVATAR_STORAGE_UNAVAILABLE", "REALTIME_UNAVAILABLE"]),
+  code: z.enum(["DEV_CLOCK_UNAVAILABLE", "AVATAR_STORAGE_UNAVAILABLE", "REALTIME_UNAVAILABLE", "AUTH_UNAVAILABLE"]),
   message: z.string(),
 });
 
@@ -71,5 +71,6 @@ export async function httpRequest<T = void>(route: HttpRoute, options: RequestOp
   if (error.success) throw new RepoError(error.data.code, error.data.message);
   const unavailable = unavailableBody.safeParse(data);
   if (unavailable.success && result.response.status === 503) throw new Error(unavailable.data.message);
+  if (result.response.status === 429) throw new Error("Çok fazla deneme yaptın. Biraz bekleyip tekrar dene.");
   throw new Error(`İstek başarısız oldu (HTTP ${result.response.status}).`);
 }

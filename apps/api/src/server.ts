@@ -42,6 +42,7 @@ export function buildServer({ logger = true, auth, core, realtimeTokenSecret, av
   }
   const app = Fastify({
     logger,
+    trustProxy: auth?.production ? (_address, hop) => hop === 0 : false,
     logController: new LogController({ requestIdLogLabel: "requestId" }),
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);

@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type Notification, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse, type SimilarAnswers } from "@lokale/contracts";
+import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type LocalProfile, type LocalSummary, type NotificationPage, type PoolItem, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse, type SimilarAnswers } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
 import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
 import { eq, inArray } from "drizzle-orm";
@@ -393,7 +393,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect(thread.items).toContainEqual(expect.objectContaining({ type: "answer", answer }));
       expect(thread.currentAssignment).toBeNull();
       const notes = await app.inject({ url: "/api/notifications", headers: owner });
-      expect(notes.json<Notification[]>()).toContainEqual(expect.objectContaining({
+      expect(notes.json<NotificationPage>().items).toContainEqual(expect.objectContaining({
         questionId: createdId, kind: "answer_received", actor: expect.objectContaining({ id: current.localId }), read: false,
       }));
     } finally {
@@ -456,7 +456,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect((await read(owner)).json<QuestionThread>().myRating).toEqual(success?.json().rating);
       expect((await read(local)).json<QuestionThread>().myRating).toBeNull();
       const notifyLocal = await app.inject({ url: "/api/notifications", headers: local });
-      const sent = notifyLocal.json<Notification[]>().filter(({ questionId }) => questionIds.includes(questionId));
+      const sent = notifyLocal.json<NotificationPage>().items.filter(({ questionId }) => questionIds.includes(questionId));
       expect(sent).toEqual([expect.objectContaining({ kind: "answer_rated", questionId: questionIds[2], actor: expect.objectContaining({ id: "efe" }) })]);
 
       const openapi = (await app.inject("/api/docs/json")).json();
@@ -765,6 +765,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     const other = await signin("mert");
     const ownerIds = Array.from({ length: 31 }, () => newId());
     const otherId = newId();
+    const newerId = newId();
     const now = Date.now();
     const mark = (payload: object) => app.inject({ method: "POST", url: readPath, headers: owner, payload });
     try {
@@ -773,31 +774,48 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
         topic: "local_food", budget: "low",
       });
       const note = { questionId, kind: "assignment_expired" as const, text: "The assignment expired." };
+      const fixtures = ownerIds.map((id, index) => ({ ...note, id, userId: "efe", createdAt: new Date(now + Math.floor(index / 2)) }));
       await db.insert(notifications).values([
-        ...ownerIds.map((id, index) => ({ ...note, id, userId: "efe", createdAt: new Date(now + index) })),
+        ...fixtures,
         { ...note, id: otherId, userId: "mert", createdAt: new Date(now) },
       ]);
 
       const list = await app.inject({ url: listPath, headers: owner });
       expect(list.statusCode).toBe(200);
       expect(list.headers["cache-control"]).toBe("no-store");
-      const items = list.json<Notification[]>();
-      expect(items.map(({ id }) => id)).toEqual(ownerIds.toReversed());
-      expect(items[0]).toMatchObject({ actor: null, read: false, createdAt: now + 30 });
+      const first = list.json<NotificationPage>();
+      const items = first.items;
+      const ordered = fixtures.toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id)).map(({ id }) => id);
+      expect(items.map(({ id }) => id)).toEqual(ordered.slice(0, 20));
+      expect(items[0]).toMatchObject({ actor: null, read: false, createdAt: now + 15, questionText: "Where can I find dinner tonight?" });
+      expect(first.unreadCount).toBe(31);
+      expect(first.nextCursor).toBeTruthy();
+      await db.insert(notifications).values({ ...note, id: newerId, userId: "efe", createdAt: new Date(now + 1_000) });
+      const nextUrl = `${listPath}?${new URLSearchParams({ cursor: first.nextCursor! })}`;
+      const next = (await app.inject({ url: nextUrl, headers: owner })).json<NotificationPage>();
+      expect(next.items.map(({ id }) => id)).toEqual(ordered.slice(20));
+      expect(next.nextCursor).toBeNull();
+      expect(next.unreadCount).toBe(32);
+      expect((await app.inject({ url: `${listPath}?cursor=invalid`, headers: owner })).statusCode).toBe(400);
+      expect((await app.inject({ url: `${listPath}?limit=51`, headers: owner })).statusCode).toBe(400);
+      const narrow = (await app.inject({ url: `${listPath}?limit=1`, headers: owner })).json<NotificationPage>();
+      expect(narrow.items.map(({ id }) => id)).toEqual([newerId]);
       expect((await mark({ ids: "invalid" })).statusCode).toBe(400);
       expect((await mark({ ids: [] })).statusCode).toBe(204);
       const selected = await mark({ ids: [items[0]!.id, otherId, "unknown"] });
       expect(selected.statusCode).toBe(204);
       expect(selected.body).toBe("");
       expect((await mark({ ids: [items[0]!.id] })).statusCode).toBe(204);
-      const updated = (await app.inject({ url: listPath, headers: owner })).json<Notification[]>();
-      expect(updated.filter(({ read }) => read).map(({ id }) => id)).toEqual([items[0]!.id]);
+      const updated = (await app.inject({ url: listPath, headers: owner })).json<NotificationPage>();
+      expect(updated.items.filter(({ read }) => read).map(({ id }) => id)).toEqual([items[0]!.id]);
+      expect(updated.unreadCount).toBe(31);
 
       expect((await mark({})).statusCode).toBe(204);
       const stored = await db.select().from(notifications).where(eq(notifications.questionId, questionId));
-      expect(stored.filter(({ read }) => read).map(({ id }) => id).sort()).toEqual(ownerIds.toSorted());
-      const theirs = (await app.inject({ url: listPath, headers: other })).json<Notification[]>();
-      expect(theirs).toContainEqual(expect.objectContaining({ id: otherId, read: false }));
+      expect(stored.filter(({ read }) => read).map(({ id }) => id).sort()).toEqual([...ownerIds, newerId].sort());
+      expect((await app.inject({ url: listPath, headers: owner })).json<NotificationPage>().unreadCount).toBe(0);
+      const theirs = (await app.inject({ url: listPath, headers: other })).json<NotificationPage>();
+      expect(theirs.items).toContainEqual(expect.objectContaining({ id: otherId, read: false }));
 
       const openapi = (await app.inject("/api/docs/json")).json();
       expect(openapi.paths[readPath].post.responses["204"]).not.toHaveProperty("content");

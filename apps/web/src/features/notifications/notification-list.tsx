@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Fragment } from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
 import { SystemSquareIcon } from "@/components/ui/icons";
 import { EmptyState, ErrorNote, Loading } from "@/components/ui/misc";
@@ -19,7 +19,6 @@ import { useNotifications } from "./use-notifications";
 
 type Variant = "page" | "popover";
 
-const TOURIST_KINDS: NotificationKind[] = ["question_assigned", "question_reassigned", "answer_received"];
 /**
  * Sistemin kendiliğinden ürettiği bildirimler: gri sistem ikonu ve "· Otomatik" (kural 9 ve 10).
  * Atama bildirimlerinde `actor` lokal olarak dolu gelse de olayı insan değil sistem yapar.
@@ -35,21 +34,14 @@ function hrefFor(n: Notification, isLocalRole: boolean): string {
 }
 
 /**
- * Bildirimin açıklama satırı ve acil kartı için gereken, zaten önbellekte olan listeler.
- * Sorgular sadece listede ilgili türde bildirim varsa çalışır.
+ * Acil kart için mevcut atamaları kullan. Soru metni bildirim sayfasıyla gelir.
  */
-function useRelated(list: Notification[]) {
-  const has = (kinds: NotificationKind[]) => list.some((n) => kinds.includes(n.kind));
-  const mine = useQuery({ queryKey: qk.myQuestions(), queryFn: () => getRepository().listMyQuestions(), enabled: has(TOURIST_KINDS) });
-  const inbox = useQuery({ queryKey: qk.inbox(), queryFn: () => getRepository().getInbox(), enabled: has(["new_question"]) });
-  const archive = useQuery({ queryKey: qk.myArchive(), queryFn: () => getRepository().listMyArchive(), enabled: has(["answer_rated"]) });
-
-  const questionText = new Map<Id, string>();
-  mine.data?.forEach((s) => questionText.set(s.question.id, s.question.text));
-  archive.data?.forEach((a) => questionText.set(a.questionId, a.questionText));
+function usePending(list: Notification[]) {
+  const inbox = useQuery({ queryKey: qk.inbox(), queryFn: () => getRepository().getInbox(),
+    enabled: list.some((n) => n.kind === "new_question") });
   const pending = new Map<Id, InboxItem>();
   inbox.data?.pending.forEach((p) => pending.set(p.question.id, p));
-  return { questionText, pending };
+  return pending;
 }
 
 function Icon({ n, auto, size }: { n: Notification; auto: boolean; size: number }) {
@@ -66,19 +58,20 @@ function NotificationItem({
   variant,
   excerpt,
   pending,
+  onRead,
   onNavigate,
 }: {
   n: Notification;
   variant: Variant;
-  excerpt: string | undefined;
+  excerpt: string | null;
   pending: InboxItem | undefined;
+  onRead: (id: Id) => void;
   onNavigate?: () => void;
 }) {
   const now = useNow();
   const { role } = useSession();
-  const { markOne } = useNotifications();
   const open = () => {
-    if (!n.read) markOne.mutate(n.id);
+    if (!n.read) onRead(n.id);
     onNavigate?.();
   };
   const { title, detail } = messages.notificationParts(n.text);
@@ -151,13 +144,13 @@ export function MarkAllReadButton({ className }: { className?: string }) {
 
 /** popover: masaüstü zil kutusu (ilk 4, gün başlığı yok). page: /bildirimler (gün başlıklarıyla). */
 export function NotificationList({ variant = "page", limit, onNavigate }: { variant?: Variant; limit?: number; onNavigate?: () => void }) {
-  const { list, markAll } = useNotifications();
+  const { list, markOne } = useNotifications();
   const now = useNow();
-  const all = list.data ?? [];
+  const all = list.data?.pages.flatMap(({ items }) => items) ?? [];
   const items = limit ? all.slice(0, limit) : all;
-  const { questionText, pending } = useRelated(items);
+  const pending = usePending(items);
 
-  const groups: { day: string | null; items: Notification[] }[] = [];
+  const groups: { day: string | null; items: typeof items }[] = [];
   for (const n of items) {
     const day = variant === "page" && now ? dayHeading(n.createdAt, now) : null;
     const last = groups[groups.length - 1];
@@ -168,9 +161,8 @@ export function NotificationList({ variant = "page", limit, onNavigate }: { vari
   return (
     <div className="flex flex-col">
       {list.isLoading && <Loading />}
-      <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
-      <ErrorNote error={markAll.error} />
-      {list.data && list.data.length === 0 && <EmptyState title="Henüz bildirim yok">Yeni bir şey olunca burada göreceksin.</EmptyState>}
+      <ErrorNote error={list.isFetchNextPageError ? null : list.error} onRetry={() => void list.refetch()} />
+      {list.data && items.length === 0 && <EmptyState title="Henüz bildirim yok">Yeni bir şey olunca burada göreceksin.</EmptyState>}
       {groups.map((g, i) => (
         <Fragment key={g.day ?? i}>
           {g.day && <h2 className={cn("px-4 pb-2 text-meta font-bold text-gray", i === 0 ? "pt-4" : "pt-4.5")}>{g.day}</h2>}
@@ -180,14 +172,23 @@ export function NotificationList({ variant = "page", limit, onNavigate }: { vari
                 key={n.id}
                 n={n}
                 variant={variant}
-                excerpt={EXCERPT_KINDS.includes(n.kind) ? questionText.get(n.questionId) : undefined}
+                excerpt={EXCERPT_KINDS.includes(n.kind) ? n.questionText : null}
                 pending={pending.get(n.questionId)}
+                onRead={markOne.mutate}
                 onNavigate={onNavigate}
               />
             ))}
           </ul>
         </Fragment>
       ))}
+      {variant === "page" && list.hasNextPage && (
+        <div className="flex flex-col items-center gap-2 p-4">
+          <ErrorNote error={list.isFetchNextPageError ? list.error : null} />
+          <Button variant="secondary" disabled={list.isFetching} onClick={() => void list.fetchNextPage()}>
+            {list.isFetchingNextPage ? "Yükleniyor…" : "Daha eski bildirimleri yükle"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

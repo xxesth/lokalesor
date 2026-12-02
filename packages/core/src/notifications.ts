@@ -1,35 +1,54 @@
-import { channel, type Id, type Notification } from "@lokale/contracts";
-import { notifications, users } from "@lokale/db";
+import { RepoError, channel, decodeNotificationCursor, encodeNotificationCursor, NOTIFICATION_PAGE_SIZE, type Id, type NotificationPage } from "@lokale/contracts";
+import { notifications, questions, users } from "@lokale/db";
 import { DAY } from "@lokale/domain";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
 import { toUser } from "./mappers";
 import { withTx } from "./tx";
 
-export async function listNotifications(ctx: CoreContext, actorId: Id): Promise<Notification[]> {
-  const { now, cfg } = await ctx.runtime.load();
-  const since = new Date(now - cfg.statsWindowDays * DAY);
-  const rows = await ctx.db.select({
-    id: notifications.id,
-    userId: notifications.userId,
-    kind: notifications.kind,
-    questionId: notifications.questionId,
-    text: notifications.text,
-    read: notifications.read,
-    createdAt: notifications.createdAt,
-    actor: users,
-    median: medianForUserSince(since),
-  }).from(notifications)
-    .leftJoin(users, eq(notifications.actorId, users.id))
-    .where(eq(notifications.userId, actorId))
-    .orderBy(desc(notifications.createdAt), desc(notifications.id));
+export async function listNotifications(
+  ctx: CoreContext, actorId: Id, { cursor, limit = NOTIFICATION_PAGE_SIZE }: { cursor?: string; limit?: number } = {},
+): Promise<NotificationPage> {
+  const before = cursor ? decodeNotificationCursor(cursor) : null;
+  if (cursor && !before) throw new RepoError("VALIDATION", "Bildirim sayfası işareti geçersiz.");
 
-  return rows.map(({ actor, median, createdAt, ...notification }) => ({
-    ...notification,
-    actor: actor ? toLocalSummary(toUser(actor), roundedMedian(median)) : null,
-    createdAt: createdAt.getTime(),
-  }));
+  return withTx(ctx, async (tx) => {
+    const since = new Date(tx.now - tx.cfg.statsWindowDays * DAY);
+    const own = eq(notifications.userId, actorId);
+    const rows = await tx.db.select({
+      notification: {
+        id: notifications.id,
+        userId: notifications.userId,
+        kind: notifications.kind,
+        questionId: notifications.questionId,
+        questionText: questions.text,
+        text: notifications.text,
+        read: notifications.read,
+        createdAt: notifications.createdAt,
+      },
+      // PostgreSQL timestamps can carry more precision than a JavaScript Date.
+      cursorDate: sql<string>`to_char(${notifications.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      actor: users,
+      median: medianForUserSince(since),
+    }).from(notifications)
+      .innerJoin(questions, eq(notifications.questionId, questions.id))
+      .leftJoin(users, eq(notifications.actorId, users.id))
+      .where(and(own, before ? sql`(${notifications.createdAt}, ${notifications.id}) < (${before[0]}::timestamptz, ${before[1]})` : undefined))
+      .orderBy(sql`${notifications.createdAt} desc nulls last`, sql`${notifications.id} desc nulls last`)
+      .limit(limit + 1);
+    const unreadCount = await tx.db.$count(notifications, and(own, sql`not ${notifications.read}`));
+    const last = rows[limit - 1];
+    return {
+      items: rows.slice(0, limit).map(({ actor, median, notification }) => ({
+        ...notification,
+        actor: actor ? toLocalSummary(toUser(actor), roundedMedian(median)) : null,
+        createdAt: notification.createdAt.getTime(),
+      })),
+      nextCursor: rows.length > limit && last ? encodeNotificationCursor(last.cursorDate, last.notification.id) : null,
+      unreadCount,
+    };
+  }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 
 export async function markNotificationsRead(ctx: CoreContext, actorId: Id, ids?: Id[]): Promise<void> {

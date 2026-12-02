@@ -5,6 +5,28 @@ const id = z.string().min(1);
 const city = z.string().min(1);
 const district = z.string().min(1).nullable();
 
+export const NOTIFICATION_PAGE_SIZE = 20;
+export const notificationQuery = z.object({
+  cursor: z.string().min(1).max(512).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(NOTIFICATION_PAGE_SIZE),
+});
+export type NotificationQuery = Partial<z.output<typeof notificationQuery>>;
+
+const notificationCursorSchema = z.tuple([z.iso.datetime({ precision: 6 }), z.string().min(1)]);
+
+export function encodeNotificationCursor(createdAt: string, id: string): string {
+  return JSON.stringify([createdAt, id]);
+}
+
+export function decodeNotificationCursor(cursor: string): [string, string] | null {
+  try {
+    const parsed = notificationCursorSchema.safeParse(JSON.parse(cursor) as unknown);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 // --- İstek şemaları (tipler z.infer ile türetilir) ---
 
 export const askQuestionInput = z.object({

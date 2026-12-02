@@ -14,7 +14,8 @@ import type {
   InboxView,
   LocalProfile,
   LocalSummary,
-  Notification,
+  NotificationPage,
+  NotificationQuery,
   PoolAnswerInput,
   PoolItem,
   PopularQuery,
@@ -65,7 +66,7 @@ export interface Repository {
 
   // Ortak
   getLocalProfile(localId: Id): Promise<LocalProfile>;
-  listNotifications(): Promise<Notification[]>;
+  listNotifications(query?: NotificationQuery): Promise<NotificationPage>;
   markNotificationsRead(ids?: Id[]): Promise<void>;
   /** ad, kişi rengi, günlük limit, semt, konular */
   updateSettings(patch: SettingsPatch): Promise<User>;

@@ -62,6 +62,34 @@ test("tek bildirime tıklamak onu okundu yapar", async ({ context }) => {
   await expect(tourist.getByText("Okunmadı")).toHaveCount(unreadBefore - 1);
 });
 
+test("bildirimler sayfalanır ve tümünü okundu yapmak yüklenmemiş bildirimleri de kapsar", async ({ page }) => {
+  await login(page, "Efe Genç");
+  await page.evaluate(() => {
+    const key = "lokale:mock:v1";
+    const state = JSON.parse(localStorage.getItem(key)!);
+    const now = Date.now();
+    state.notifications = Array.from({ length: 45 }, (_, i) => ({
+      id: `pagination-${i}`, userId: "efe", kind: "assignment_expired",
+      questionId: state.questions[0].id, actor: null, text: `Örnek bildirim ${i + 1}`, read: false, createdAt: now - i * 1_000,
+    }));
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.goto("/bildirimler");
+  const list = page.getByRole("main");
+  const loadMore = list.getByRole("button", { name: "Daha eski bildirimleri yükle" });
+  await expect(list.getByText(/^Örnek bildirim \d+$/)).toHaveCount(20);
+  await expect(list.getByText("Örnek bildirim 21", { exact: true })).toHaveCount(0);
+  await loadMore.click();
+  await expect(list.getByText(/^Örnek bildirim \d+$/)).toHaveCount(40);
+
+  await page.getByRole("button", { name: "Tümünü okundu yap" }).click();
+  await expect(list.getByText("Okunmadı")).toHaveCount(0);
+  await loadMore.click();
+  await expect(list.getByText(/^Örnek bildirim \d+$/)).toHaveCount(45);
+  await expect(list.getByText("Okunmadı")).toHaveCount(0);
+  await expect(loadMore).toBeHidden();
+});
+
 test("benzer cevap paneli: sayfada tekrar eden id yok", async ({ page }) => {
   await login(page, "Efe Genç");
   await page.goto("/sor");

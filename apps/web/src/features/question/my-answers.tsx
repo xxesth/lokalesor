@@ -7,7 +7,7 @@ import { qk } from "@/data/query-keys";
 import { ArchiveItem } from "@/features/archive";
 import { AppHeader } from "@/features/shell";
 
-/** Lokal modunda "Sorularım" sekmesi: verdiğin cevaplar. */
+/** Lokal modundaki "Cevaplarım" sekmesi. */
 export function MyAnswers() {
   const list = useQuery({ queryKey: qk.myArchive(), queryFn: () => getRepository().listMyArchive() });
   return (

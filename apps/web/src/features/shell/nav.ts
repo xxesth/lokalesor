@@ -1,3 +1,5 @@
+import type { Role } from "@lokale/contracts";
+
 export interface NavItem {
   key: "home" | "ask" | "mine" | "inbox" | "profile";
   label: string;
@@ -12,3 +14,7 @@ export const NAV: NavItem[] = [
   { key: "inbox", label: "Gelen kutusu", href: () => "/lokal/gelen-kutusu", match: (p) => p.startsWith("/lokal") },
   { key: "profile", label: "Profil", href: (id) => `/profil/${id}`, match: (p) => p.startsWith("/profil") || p === "/ayarlar" },
 ];
+
+export function navLabel(item: NavItem, role: Role): string {
+  return item.key === "mine" && role === "local" ? "Cevaplarım" : item.label;
+}

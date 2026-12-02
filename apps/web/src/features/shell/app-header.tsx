@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { personStyle } from "@/lib/person-color";
 import { NotificationBell } from "@/features/notifications";
 import { useSession } from "@/features/session";
-import { NAV } from "./nav";
+import { NAV, navLabel } from "./nav";
 
 export function Logo() {
   return (
@@ -81,7 +81,7 @@ export function AppHeader({ hideOnMobile }: { hideOnMobile?: boolean }) {
                   active ? cn("font-bold", role === "local" ? "border-person" : "border-ink") : "border-transparent font-medium text-gray",
                 )}
               >
-                {n.label}
+                {navLabel(n, role)}
               </Link>
             );
           })}

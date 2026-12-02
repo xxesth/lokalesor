@@ -2,6 +2,24 @@
 import { expect, test } from "@playwright/test";
 import { ask, login, openFromNotification, visible } from "./helpers";
 
+test("kişisel sekmenin adı turiste ve lokale göre değişir", async ({ page }) => {
+  await login(page, "Efe Genç");
+  const menu = page.getByRole("navigation", { name: "Ana menü", exact: true });
+  const mine = (name: string) => menu.getByRole("link", { name, exact: true });
+
+  await mine("Sorularım").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sorularım" })).toBeVisible();
+  await expect(mine("Sorularım")).toHaveAttribute("aria-current", "page");
+
+  await page.getByRole("button", { name: "Lokal", exact: true }).click();
+  await mine("Cevaplarım").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Cevaplarım" })).toBeVisible();
+  await expect(mine("Cevaplarım")).toHaveAttribute("aria-current", "page");
+
+  await page.getByRole("button", { name: "Turist", exact: true }).click();
+  await expect(mine("Sorularım")).toBeVisible();
+});
+
 test("uzun metin: sınırdan fazlası yazılamaz, sayaç Türkçe ve görünür", async ({ page }) => {
   await login(page, "Efe Genç");
   await page.goto("/sor");

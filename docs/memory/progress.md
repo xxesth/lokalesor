@@ -10,6 +10,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 
 ## Günlük
 - 2026-12-02 · Ökkeş (Claude ile) · `main` merge'ünde `/giris` gerçek hesap akışına geçince mock modunda tasarımdaki giriş formu kaybolmuştu (CI'da 2 e2e testi kırıktı). Mock modunda `LoginPage`, http modunda `AccountForm`/demo seçici gösteriliyor. · Kalan: http modunda `LoginPage`/`SignupPage` tasarımı `accountAuth`'a bağlanmalı; `/kayit` hâlâ yer tutucu.
+- 2026-12-02 · Fatih (Codex ile) · Bildirimler 20’şer kayıtla yükleniyor. Zil tüm okunmamış bildirimleri sayıyor. Soru metni bildirimle birlikte geldiği için arşiv ve soru geçmişi ayrıca yüklenmiyor.
 - 2026-12-01 · Ökkeş (Claude ile) · Rapor ekran görüntüleri yenilendi (yerel `.local-e2e/sunum/`, 390 ve 1440 px, 29'ar): kayıt, demo girişi, yinelenen uyarısı, benzer cevap ayrıntısı, Cevaplarım, profil düzenleme eklendi. `sdd-arayuz.md` ekran listesi, akışlar, bileşenler, tasarım farkları ve şekil tablosu güncellendi.
 - 2026-12-01 · Ökkeş (Claude ile) · `faz2-frontend`: benzer cevaplar + özet + yinelenen uyarısı (ADR-039) bitti. Turist başkasının soru sayfasını göremediği için (FORBIDDEN) eski soru ayrıntısı `/soru/:id` yerine panelde açılıyor (`SimilarAnswerSheet`). `Sheet` masaüstünde ortada, 560 px. "Yine de sor" yinelenen uyarısını da geçer. e2e: iki test; `ask()` yardımcısı "Yine de gönder"i de geçiyor. · Kalan: yok.
 - 2026-12-01 · Ökkeş (Claude ile) · `faz2-frontend`: Cevaplarım (lokal): soru başlığı ve "Soruyu gör" soru detayına gider; Düzenle ve Arşive ekle/kaldır burada da var (ortak `MyAnswerList`, Soru arşivim de bunu kullanıyor). Açık havuzda "Cevapla" oku aşağı bakıyor (form kartın altında açılıyor).
@@ -107,6 +108,8 @@ _Yok._ (trycloudflare satırı 2026-11-30'da kaldırıldı.)
 _Yok._
 
 ## Sözleşme talepleri
+
+- 2026-12-02 · Onaylandı · Bildirim listeleme cursor ve limit alır, `NotificationPage` döner. Var olan okundu uçları aynı sözleşmeyi kullanır.
 Format: `tarih · kim · hangi tip/fonksiyon · neden`. Sözleşme sahibi karara bağlayınca işaretlenir.
 
 ### Karara bağlanan talepler (2026-11-30, Mali: üçü de kabul)

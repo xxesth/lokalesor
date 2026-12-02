@@ -74,7 +74,7 @@ Diyagramlar yabancı anahtar ilişkilerini gösterir. `questions.current_assignm
 | Lokalin atama geçmişi | `assignments_local_assigned_idx` | Lokal ve atama zamanı. Günlük kapasite kontrolü tarihli sayaç üzerinden yürür. |
 | Arşiv ve tam metin | `answers_local_idx`, `answers_archived_idx`, `questions_search_gin` | Lokal arşivi, arşivlenmiş cevaplar ve Türkçe sözlükle üretilen `search_vector` alanı. |
 | Anlamsal arama | `answer_embeddings_bge_m3_hnsw` | pgvector ile varsayılan 1024 boyutlu modelin vektörlerinde kosinüs uzaklığına göre yakın komşu araması. |
-| Bildirimler | `notifications_user_idx` | Alıcı ve azalan oluşturulma zamanı. |
+| Bildirimler | `notifications_user_idx`, `notifications_unread_user_idx` | Alıcıya göre bildirimler tarih ve kimlik sırasıyla sayfalanır. Kısmi indeks yalnızca okunmamış kayıtları kapsar. |
 | Lokal istatistikleri | `local_stats`, `local_stats_local_id_uq` | Son 30 günün medyan yanıt süresi ve 24 saatlik yanıt oranı. Eşleştirme medyanı buradan okur. Worker görünümü beş dakikada bir, okumalar sürerken yeniler. |
 
 [Migration’lar](../../packages/db/drizzle) · [Lokal istatistikleri](../../packages/db/src/local-stats.ts) · [Yenileme görevi](../../packages/core/src/stats-refresh.ts) · [Arama tasarımı](rag.md)

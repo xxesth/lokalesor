@@ -29,7 +29,9 @@ export const httpRepository: Repository = {
   listOpenPool: () => httpRequest(ROUTES.listOpenPool),
   answerFromPool: ({ questionId: id, ...body }) => httpRequest(ROUTES.answerFromPool, { id, body, retryNetwork: true }),
   getLocalProfile: (id) => httpRequest(ROUTES.getLocalProfile, { id }),
-  listNotifications: () => httpRequest(ROUTES.listNotifications),
+  listNotifications: ({ cursor, limit } = {}) => httpRequest(ROUTES.listNotifications, {
+    query: { cursor, limit: limit === undefined ? undefined : String(limit) },
+  }),
   markNotificationsRead: (ids) => httpRequest(ROUTES.markNotificationsRead, { body: { ids } }),
   updateSettings: (body) => httpRequest(ROUTES.updateSettings, { body, retryNetwork: true }),
   uploadAvatar(file) {

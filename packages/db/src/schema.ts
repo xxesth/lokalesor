@@ -195,7 +195,10 @@ export const notifications = pgTable(
     read: boolean().notNull().default(false),
     createdAt: ts().notNull().defaultNow(),
   },
-  (t) => [index("notifications_user_idx").on(t.userId, t.createdAt.desc())],
+  (t) => [
+    index("notifications_user_idx").on(t.userId, t.createdAt.desc(), t.id.desc()),
+    index("notifications_unread_user_idx").on(t.userId).where(sql`not ${t.read}`),
+  ],
 );
 
 export const reports = pgTable(

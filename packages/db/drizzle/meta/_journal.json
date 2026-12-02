@@ -57,6 +57,13 @@
       "when": 1796136039275,
       "tag": "0007_users_daily_counter",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796225962121,
+      "tag": "0008_notification_pagination",
+      "breakpoints": true
     }
   ]
 }

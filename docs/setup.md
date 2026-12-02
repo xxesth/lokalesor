@@ -239,7 +239,9 @@ Efe olarak giriş yap. Aşağıdaki gövdeyle `POST /api/reports` isteğini gön
 
 Yukarıdaki adımlarla Efe olarak soru gönder ve atanan lokal olarak cevapla. Tekrar Efe olarak giriş yap ve `GET /api/notifications` çalıştır. Soruna ait `answer_received` bildirimini bul ve `read` değerinin `false` olduğunu kontrol et.
 
-Bildirimdeki `id` değerini `{"ids":["<bildirim kimliği>"]}` biçiminde `POST /api/notifications/read` isteğine ekle. `204` yanıtından sonra listeyi yeniden getir ve bildirimin `read: true` olduğunu kontrol et. Tüm bildirimlerini okundu olarak işaretlemek için `{}` gönder.
+`GET /api/notifications` varsayılan olarak son 20 bildirimi `items` içinde getirir. Eski bildirimler için `nextCursor` değerini `cursor` olarak gönder. `unreadCount` tüm okunmamış bildirimleri sayar.
+
+Bildirimdeki `id` değerini `{"ids":["<bildirim kimliği>"]}` biçiminde `POST /api/notifications/read` isteğine ekle. `204` yanıtından sonra listeyi yeniden getir ve bildirimin `read: true` olduğunu kontrol et. Yüklenmemiş olanlar dahil tüm bildirimlerini okundu olarak işaretlemek için `{}` gönder.
 
 ### Swagger'da ayarlarını güncelle
 

@@ -51,7 +51,7 @@ describe("demo senaryosu", () => {
     expect(thread.assignments.map((a) => [a.localId, a.status])).toEqual([["mert", "expired"], ["nevin", "pending"]]);
     expect(thread.items.some((i) => i.type === "system" && i.message.kind === "reassigned")).toBe(true);
     const elifNotes = await repo.listNotifications();
-    expect(elifNotes[0]?.kind).toBe("question_reassigned");
+    expect(elifNotes.items[0]?.kind).toBe("question_reassigned");
 
     // 5. Nevin gelen kutusunda görür (kapasite 1/2), şablonla cevaplar, arşive ekler
     await as("nevin");
@@ -59,7 +59,7 @@ describe("demo senaryosu", () => {
     expect(inbox.pending).toHaveLength(1);
     expect(inbox.capacity).toEqual({ used: 1, limit: 2 });
     const zNotes = await repo.listNotifications();
-    expect(zNotes[0]?.kind).toBe("new_question");
+    expect(zNotes.items[0]?.kind).toBe("new_question");
     await repo.submitAnswer({
       assignmentId: inbox.pending[0]!.assignment.id,
       text: "Şu semte bak: Kadıköy Çarşı'nın arka sokakları (neden: esnaf lokantaları ucuz, turist az).",
@@ -141,7 +141,7 @@ describe("demo senaryosu", () => {
     const t = await repo.getQuestionThread(qid);
     expect(t.question.status).toBe("answered");
     expect(t.items.at(-1)).toMatchObject({ type: "answer", local: { id: "mert" } });
-    expect((await repo.listNotifications())[0]?.kind).toBe("answer_received");
+    expect((await repo.listNotifications()).items[0]?.kind).toBe("answer_received");
 
     // başka şehrin lokali havuzu görmez, cevaplayamaz
     await as("gulcin");

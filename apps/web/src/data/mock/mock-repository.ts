@@ -9,6 +9,9 @@ import {
   askQuestionInput,
   blockUserInput,
   channel,
+  decodeNotificationCursor,
+  encodeNotificationCursor,
+  notificationQuery,
   poolAnswerInput,
   rateAnswerInput,
   reportInput,
@@ -561,13 +564,28 @@ export const mockRepository: Repository = {
     };
   },
 
-  async listNotifications() {
+  async listNotifications(query = {}) {
     const me = currentUser();
-    return store()
-      .read()
-      .notifications.filter((n) => n.userId === me.id)
-      .sort((a, b) => b.createdAt - a.createdAt)
-      .slice(0, 30);
+    const { cursor, limit } = parse(notificationQuery, query);
+    const before = cursor ? decodeNotificationCursor(cursor) : null;
+    if (cursor && !before) throw new RepoError("VALIDATION", "Bildirim sayfası işareti geçersiz.");
+
+    const state = store().read();
+    const own = state.notifications.filter((n) => n.userId === me.id);
+    const ordered = own.sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id));
+    const time = before ? Date.parse(before[0]) : null;
+    const rows = before && time !== null
+      ? ordered.filter((n) => n.createdAt < time || (n.createdAt === time && n.id.localeCompare(before[1]) < 0))
+      : ordered;
+    const questions = new Map(state.questions.map(({ id, text }) => [id, text]));
+    const last = rows[limit - 1];
+    return {
+      items: rows.slice(0, limit).map((n) => ({ ...n, questionText: questions.get(n.questionId) ?? null })),
+      nextCursor: rows.length > limit && last
+        ? encodeNotificationCursor(new Date(last.createdAt).toISOString().replace(/Z$/, "000Z"), last.id)
+        : null,
+      unreadCount: own.filter((n) => !n.read).length,
+    };
   },
 
   async markNotificationsRead(ids) {

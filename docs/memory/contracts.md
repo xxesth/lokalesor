@@ -311,7 +311,7 @@ Bütün uç noktalar `/api` altında. Aktör her zaman oturumdan alınır.
 | `listMyArchive` | `GET /api/me/archive` | `ArchivedAnswer[]` |
 | `updateAnswer` | `PATCH /api/answers/:id` `AnswerPatch` | `Answer` |
 | `getLocalProfile` | `GET /api/locals/:id` | `LocalProfile` |
-| `listNotifications` | `GET /api/notifications` | `Notification[]` |
+| `listNotifications` | `GET /api/notifications?cursor=&limit=` | `{ items: NotificationListItem[], nextCursor: string \| null, unreadCount: number }` |
 | `markNotificationsRead` | `POST /api/notifications/read` `{ ids? }` | 204 |
 | `updateSettings` | `PATCH /api/me/settings` | `User` |
 | `uploadAvatar` | `POST /api/me/avatar` (multipart, alan `file`) | `{ avatarUrl }` (201) |
@@ -354,7 +354,7 @@ export interface Repository {
 
   // Ortak
   getLocalProfile(localId: Id): Promise<LocalProfile>;
-  listNotifications(): Promise<Notification[]>;
+  listNotifications(query?: NotificationQuery): Promise<NotificationPage>;
   markNotificationsRead(ids?: Id[]): Promise<void>;
   updateSettings(patch: SettingsPatch): Promise<User>;
   uploadAvatar(file: File): Promise<{ avatarUrl: string }>;

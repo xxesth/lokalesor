@@ -133,6 +133,16 @@ export interface Notification {
   createdAt: Timestamp;
 }
 
+export interface NotificationListItem extends Notification {
+  questionText: string | null;
+}
+
+export interface NotificationPage {
+  items: NotificationListItem[];
+  nextCursor: string | null;
+  unreadCount: number;
+}
+
 export interface Report {
   id: Id;
   reporterId: Id;

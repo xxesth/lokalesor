@@ -2,6 +2,7 @@
 export type { CoreContext, DeadlineJob, EffectSink, Logger, Runtime, RuntimeSource } from "./context";
 export { withTx, type Tx } from "./tx";
 export { newId } from "./ids";
+export { validateAccountLocation } from "./account-profile";
 export { toAssignment, toQuestion, toUser } from "./mappers";
 export { askQuestion, getQuestionThread, listMyQuestions } from "./questions";
 export { rateAnswer, submitAnswer, updateAnswer } from "./answers";

@@ -19,6 +19,7 @@ import {
   type Candidate,
 } from "@lokale/domain";
 import { and, asc, eq, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { canReceiveQuestions } from "./account-profile";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
 import { localDate } from "./local-day";
@@ -68,6 +69,7 @@ export async function loadCandidates(tx: Tx, q: Question, excluded: Id[], page =
     .leftJoin(localStats, eq(localStats.localId, users.id))
     .where(and(
       eq(users.homeCity, q.city),
+      canReceiveQuestions(tx.db),
       ne(users.id, q.touristId),
       excluded.length ? notInArray(users.id, excluded) : undefined,
       sql`${used} < ${users.dailyLimit}`,

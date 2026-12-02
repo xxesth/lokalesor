@@ -66,6 +66,12 @@ services:
         aws --endpoint-url http://s3:8333 s3 mb s3://lokale-avatars
     restart: "no"
 
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    profiles: ["auth"]
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
   # Yerel LLM ve embedding modelleri (ADR-039). İsteğe bağlı: docker compose --profile ai up -d
   # İlk açılışta modeller ollama-init ile indirilir (~4 GB). Ollama yoksa arama tam metne düşer, özet gösterilmez.
   ollama:

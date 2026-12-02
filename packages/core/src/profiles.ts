@@ -2,6 +2,7 @@ import { channel, RepoError, type CityId, type Id, type LocalProfile, type Local
 import { users } from "@lokale/db";
 import { DAY, localScoreFromRatings } from "@lokale/domain";
 import { and, asc, eq, gt, isNotNull, notInArray } from "drizzle-orm";
+import { canReceiveQuestions } from "./account-profile";
 import { readLocalAnswers } from "./archive";
 import { blockedWith } from "./assignments";
 import type { CoreContext } from "./context";
@@ -16,7 +17,7 @@ export function getLocalProfile(ctx: CoreContext, localId: Id): Promise<LocalPro
   return withTx(ctx, async (tx) => {
     const since = new Date(tx.now - tx.cfg.statsWindowDays * DAY);
     const [row] = await tx.db.select({ user: users, median: medianForUserSince(since) })
-      .from(users).where(eq(users.id, localId));
+      .from(users).where(and(eq(users.id, localId), canReceiveQuestions(tx.db)));
     if (!row) throw new RepoError("NOT_FOUND", "Lokal bulunamadı.");
 
     const medianResponseMinutes = roundedMedian(row.median);
@@ -43,7 +44,7 @@ export function listAvailableLocals(ctx: CoreContext, actorId: Id, city: CityId)
       id: users.id, name: users.name, color: users.color, avatarUrl: users.image, homeCity: users.homeCity,
       homeDistrict: users.homeDistrict, verified: users.verified, median: medianForUserSince(since).as("median"),
     }).from(users).where(and(
-      eq(users.homeCity, city), notInArray(users.id, excluded),
+      eq(users.homeCity, city), notInArray(users.id, excluded), canReceiveQuestions(tx.db),
       gt(users.dailyLimit, assignedTodayForUser(tx.now, tx.tz)),
     )).as("candidates");
 

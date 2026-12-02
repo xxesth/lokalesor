@@ -1,6 +1,7 @@
 import { createDb } from "@lokale/db";
 import { ollamaEmbeddings, ollamaGenerator, type RagProviders } from "@lokale/core";
 import { createAvatarStorage } from "@/avatar-storage";
+import { createAccountMailer } from "@/account-mail";
 import { buildServer } from "@/server";
 
 const port = Number(process.env.API_PORT ?? 4000);
@@ -35,8 +36,9 @@ const rag: RagProviders = ollamaUrl
 
 const database = authConfig ? createDb(authConfig.databaseUrl) : undefined;
 const avatarStorage = database ? createAvatarStorage(process.env) : undefined;
+const sendAccountEmail = createAccountMailer(process.env, production);
 const app = buildServer({
-  auth: authConfig && database ? { db: database.db, baseURL: authConfig.baseURL, secret: authConfig.secret, demo, production } : undefined,
+  auth: authConfig && database ? { db: database.db, baseURL: authConfig.baseURL, secret: authConfig.secret, demo, production, sendAccountEmail } : undefined,
   realtimeTokenSecret: process.env.REALTIME_TOKEN_SECRET?.trim() || undefined,
   avatarStorage,
   rag,

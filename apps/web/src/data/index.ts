@@ -10,6 +10,7 @@ import { getStore } from "./mock/store";
 import { isHttpMode } from "./source";
 
 export { isHttpMode } from "./source";
+export { accountAuth } from "./http/account-auth";
 
 export function getRepository(): Repository {
   return isHttpMode ? httpRepository : mockRepository;

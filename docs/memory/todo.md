@@ -126,6 +126,7 @@ Bağımlılıklar:
 - [x] `loadCandidates` medyanı `local_stats` üzerinden okuyor (Mali, eşleştirme iyileştirmesiyle birlikte, ADR-040).
 - [x] `apps/api`: Fastify kurulumu, pino, zod type provider, OpenAPI (`/api/docs`), hata plugin'i
 - [x] Better Auth, demo hesabıyla giriş ve çıkış, `plugins/session.ts` ve `GET/PATCH /api/me/session`.
+- [x] Ürün girişi: e-posta ve şifreyle kayıt, ilk profil bilgileri, e-posta doğrulama, giriş ve şifre sıfırlama. Üretim e-posta ayarları: `docs/setup.md`.
 - [x] `packages/core`: soru, cevap, gelen kutusu, profil, bildirim, açık havuz ve engelleme iş akışları. İlgili işlemler `withTx` ile yürütülür, otomatik mesaj ve bildirimler ortak `writes.ts` üzerinden yazılır.
 - [x] Çekirdekte `askQuestion` ve `listMyQuestions` ile bunlara karşılık gelen oturum gerektiren REST uçları.
 - [x] Çekirdek ve REST API'de soru detayı, lokal gelen kutusu ve atanmış soruya cevap gönderme.

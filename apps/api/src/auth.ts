@@ -5,6 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { z } from "zod";
+import type { SendAccountEmail } from "@/account-mail";
 
 export interface AuthOptions {
   db: Db;
@@ -12,9 +13,11 @@ export interface AuthOptions {
   secret: string;
   demo: boolean;
   production: boolean;
+  sendAccountEmail?: SendAccountEmail;
 }
 
 export const demoSignInBody = z.object({ userId: z.string().min(1) });
+export const accountPasswordLimits = { min: 8, max: 128 } as const;
 
 export function getTrustedOrigins(options: AuthOptions): string[] {
   const { origin, hostname, port, protocol } = new URL(options.baseURL);
@@ -27,7 +30,16 @@ export function getTrustedOrigins(options: AuthOptions): string[] {
   return origins;
 }
 
-export function createAuth(options: AuthOptions) {
+export function createAuth(options: AuthOptions, onEmailError?: () => void) {
+  const send = options.sendAccountEmail;
+  const sendLink = (to: string, mode: "dogrula" | "yeni-sifre", token: string) => {
+    const url = new URL("/giris", options.baseURL);
+    url.searchParams.set("islem", mode);
+    url.hash = new URLSearchParams({ token }).toString();
+    const subject = mode === "dogrula" ? "Lokale Sor e-posta doğrulaması" : "Lokale Sor şifre sıfırlama";
+    void send?.({ to, subject, text: `${subject} için bu bağlantıyı aç:\n${url.href}\n\nBu isteği sen yapmadıysan e-postayı yok sayabilirsin.` })
+      .catch(() => onEmailError?.());
+  };
   const demoSignIn = createAuthEndpoint("/demo/sign-in", {
     method: "POST",
     body: demoSignInBody,
@@ -47,12 +59,25 @@ export function createAuth(options: AuthOptions) {
     basePath: "/api/auth",
     secret: options.secret,
     trustedOrigins: getTrustedOrigins(options),
+    emailAndPassword: {
+      enabled: !!send, requireEmailVerification: true, autoSignIn: false,
+      minPasswordLength: accountPasswordLimits.min, maxPasswordLength: accountPasswordLimits.max,
+      resetPasswordTokenExpiresIn: 30 * 60, revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, token }) => sendLink(user.email, "yeni-sifre", token),
+    },
+    emailVerification: {
+      sendOnSignUp: true, sendOnSignIn: true, autoSignInAfterVerification: false, expiresIn: 60 * 60,
+      sendVerificationEmail: async ({ user, token }) => sendLink(user.email, "dogrula", token),
+    },
     database: drizzleAdapter(options.db, { provider: "pg", schema: { accounts, sessions, users, verifications } }),
     user: {
       modelName: "users",
       additionalFields: {
-        color: { type: "string", input: false, returned: false },
-        homeCity: { type: "string", input: false, returned: false },
+        color: { type: "string", returned: false },
+        homeCity: { type: "string", returned: false },
+        homeDistrict: { type: "string", required: false, returned: false },
+        interests: { type: "string[]", required: false, returned: false },
+        dailyLimit: { type: "number", required: false, returned: false },
       },
     },
     account: { modelName: "accounts" },
@@ -64,7 +89,14 @@ export function createAuth(options: AuthOptions) {
         roleOverride: { type: "string", required: false, input: false },
       },
     },
-    advanced: { useSecureCookies: options.production, ipAddress: { disableIpTracking: true } },
+    databaseHooks: { session: { create: { before: async (session) => ({ data: { ...session, ipAddress: "" } }) } } },
+    rateLimit: { enabled: options.production, customRules: { "/sign-up/email": { window: 60, max: 5 },
+      "/sign-in/email": { window: 60, max: 10 }, "/request-password-reset": { window: 60, max: 5 },
+    } },
+    advanced: {
+      useSecureCookies: options.production,
+      ipAddress: { ipAddressHeaders: ["x-lokale-client-ip"] },
+    },
     plugins: options.demo && !options.production ? [{ id: "demo-sign-in", endpoints: { demoSignIn } }] : [],
   });
 }

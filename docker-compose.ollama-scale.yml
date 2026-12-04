@@ -1,0 +1,17 @@
+# İkinci Ollama kopyası (RAG ölçeklenebilirliği). Modeller aynı diskten okunur, tekrar indirilmez; ama her kopya modeli
+# kendi belleğine (ekran kartıyla kendi kartına) yükler.
+# Kullanım: docker compose -f docker-compose.yml -f docker-compose.ollama-scale.yml --profile ai up -d
+# .env: OLLAMA_URL=http://localhost:11434,http://localhost:11435   (core/rag/ollama.ts sırayla dağıtır, hata vereni atlar)
+services:
+  ollama-2:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    ports:
+      - "${OLLAMA_2_PORT:-11435}:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30

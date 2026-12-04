@@ -12,6 +12,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ tsconfig.base.json           # ortak strict ayarlar
 ├─ .env.example                 # tüm servislerin ortam değişkenleri
 ├─ docker-compose.yml           # Postgres + Redis + S3 deposu (portlar POSTGRES_PORT / REDIS_PORT / S3_PORT ile değişir)
+├─ docker-compose.ollama-scale.yml # isteğe bağlı: ikinci Ollama kopyası (OLLAMA_URL virgülle iki adres)
 ├─ docker-compose.gpu.yml       # isteğe bağlı: Ollama'yı NVIDIA kartıyla çalıştırır (ADR-039)
 ├─ docker/postgres-init.sql     # ilk açılışta lokale_test veritabanını oluşturur
 ├─ docker/seaweedfs-s3.json     # S3 kimlikleri: api yazar, anonim sadece lokale-avatars'ı okur (ADR-034)

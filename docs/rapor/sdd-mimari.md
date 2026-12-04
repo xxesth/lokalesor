@@ -163,6 +163,11 @@ Aynı sorular tekrar tekrar sorulur. Arşivde bu soruya verilmiş bir insan ceva
 - **Yerel model:** Dil modeli kendi sunucumuzda çalışır (Ollama). Hiçbir metin dışarı gitmez, ücret yoktur. Model bir arayüzün arkasında olduğu için değiştirilebilir.
 - **Ölçerek seçtik:** Kendi hazırladığımız Türkçe veri setinde anlamsal arama, ilk sonucun doğru olma oranını tam metin aramasındaki %49'dan %98'e çıkardı. Kelime ve anlam aramasını birleştiren hibrit yöntem bizim verimizde daha kötü sonuç verdi, kullanmadık. Ayrıntı ve literatür: `docs/rapor/rag.md`.
 - **Dayanıklılık:** Dil modeli çalışmıyorsa arama tam metne düşer ve özet gösterilmez; sistemin geri kalanı etkilenmez.
+- **Ölçek:**
+  - Sorgu vektörleri ve özetler Redis'te önbellekleniyor.
+  - Özet üretimi api kopyası başına sınırlı; fazla istek beklemeden "özet yok" alıyor, liste etkilenmiyor.
+  - Ollama birden fazla kopyaya dağıtılabiliyor.
+  - Yük testinde önbellek dolu olduğunda arama p95'i 16 ms ölçüldü; hata çıkmadı.
 
 ---
 

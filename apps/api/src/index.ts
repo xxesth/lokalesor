@@ -1,5 +1,5 @@
 import { createDb } from "@lokale/db";
-import { cachedEmbeddings, createRedis, ollamaEmbeddings, ollamaGenerator, type RagProviders } from "@lokale/core";
+import { cachedEmbeddings, createRedis, limitedGenerator, ollamaEmbeddings, ollamaGenerator, type RagProviders } from "@lokale/core";
 import { createAvatarStorage } from "@/avatar-storage";
 import { createAccountMailer } from "@/account-mail";
 import { buildServer } from "@/server";
@@ -36,7 +36,12 @@ const rag: RagProviders = ollamaUrl
         ollamaEmbeddings({ baseUrl: ollamaUrl, model: process.env.EMBEDDING_MODEL ?? "bge-m3", timeoutMs: 3_000 }),
         ragCache,
       ),
-      generator: ollamaGenerator({ baseUrl: ollamaUrl, model: process.env.SUMMARY_MODEL ?? "gemma3:4b", timeoutMs: 90_000 }),
+      // api kopyası başına aynı anda en çok SUMMARY_MAX_CONCURRENCY özet; fazlası beklemeden "özet yok" alır
+      generator: limitedGenerator(
+        ollamaGenerator({ baseUrl: ollamaUrl, model: process.env.SUMMARY_MODEL ?? "gemma3:4b", timeoutMs: 90_000 }),
+        Number(process.env.SUMMARY_MAX_CONCURRENCY ?? 2),
+      ),
+      cache: ragCache,
     }
   : {};
 

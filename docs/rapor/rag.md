@@ -145,7 +145,9 @@ Modelin sıcaklık değeri düşük (0,1) olsa da sonuçlar koşudan koşuya bir
 
 - **Vektör index'i.** Liste araması için kullanılan soru+cevap vektörlerinin index'i ilk sürümde eksikti; arama bütün tabloyu tarıyordu. Eklendi. 20.000 vektörde, aramaların %90'ını eleyen şehir filtresiyle: index'siz 146 ms, index'le 16,6 ms. pgvector'un yinelemeli taraması (`hnsw.iterative_scan`), filtre yüzünden eksik sonuç dönmesini önlüyor.
 - **Sorgu embedding önbelleği.** Turist yazarken aynı metin tekrar tekrar vektöre çevriliyordu. Vektörler artık Redis'te bir saat saklanıyor (float32, vektör başına 4 KB). Boşluk ve büyük/küçük harf farkı aynı kayda düşüyor; Redis yoksa doğrudan modele gidiliyor.
-- **Sırada:** özet önbelleği ve eşzamanlılık sınırı, birden fazla Ollama kopyası ve RAG yük testi (`docs/memory/todo.md`).
+- **Özet önbelleği.** Aynı soru ve aynı kaynak cevaplar için özet 24 saat saklanıyor; model bir daha çalışmıyor. Bir cevap düzenlenirse anahtar değişiyor, yani eski özet kullanılmıyor. Modelin çekindiği durumlar da saklanıyor, geçici hatalar saklanmıyor.
+- **Eşzamanlılık sınırı.** Her api kopyası aynı anda en çok 2 özet üretiyor (`SUMMARY_MAX_CONCURRENCY`). Fazlası beklemeden "özet yok" alıyor. Özet isteğe bağlı bir özellik; kuyrukta bekleyip zaman aşımına düşmesi kullanıcıya bir şey kazandırmaz ve modeli boğar. Liste bu sınırdan etkilenmiyor.
+- **Sırada:** birden fazla Ollama kopyası ve RAG yük testi (`docs/memory/todo.md`).
 
 ## 7. Sınırlar ve sonraki adımlar
 - **Veri seti küçük** (64 arşiv kaydı, 59 sorgu) ve eşikler aynı veri üzerinde seçildi. Sonuçlar iyimser olabilir. Sonraki adımlar:

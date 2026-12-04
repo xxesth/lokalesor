@@ -50,7 +50,7 @@ export function registerArchiveRoutes(
     },
     async handler(request, reply) {
       await auth.require(request);
-      const summary = await summarizeAnswers(core, rag.generator, request.body);
+      const summary = await summarizeAnswers(core, rag.generator, request.body, rag.cache ?? null);
       return summary ? reply.code(200).send(summary) : reply.code(204).send(null);
     },
   });

@@ -7,7 +7,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { findSimilarAnswers } from "../archive";
 import { T0, createTestCore, dbAvailable, insertUser, resetDb, truncateAll, type TestCore } from "../test/harness";
 import { indexArchive } from "./indexing";
-import type { EmbeddingProvider, TextGenerator } from "./providers";
+import { createRedis } from "../infra/redis";
+import { GeneratorBusy, limitedGenerator, type EmbeddingProvider, type TextGenerator } from "./providers";
 import { findSimilarMatches } from "./similar";
 import { summarizeAnswers } from "./summarize";
 
@@ -115,6 +116,53 @@ describe.skipIf(!ok)("RAG (gerçek Postgres + pgvector)", () => {
     expect(await summarizeAnswers(t.ctx, generatorReturning(new Error("zaman aşımı")), input)).toBeNull();
     expect(await summarizeAnswers(t.ctx, undefined, input)).toBeNull();
     expect(await summarizeAnswers(t.ctx, generatorReturning("{}"), { ...input, answerIds: ["a3"] })).toBeNull(); // arşivde değil
+  });
+
+  it("özet önbelleği: aynı soru ve kaynak bir kez üretilir; çekinme saklanır; hata saklanmaz; cevap değişince yeniden üretilir", async () => {
+    const url = process.env.REDIS_URL?.trim();
+    if (!url) return; // Redis yoksa (CI'da var) bu senaryo atlanır
+    const redis = createRedis(url, "producer");
+    if (redis.status !== "ready") await new Promise((r) => redis.once("ready", r));
+    try {
+      let calls = 0;
+      let out: string | Error = JSON.stringify({ cumleler: [{ metin: "Çarşıdaki balıkçılara bak", kaynaklar: [1] }] });
+      const gen: TextGenerator = { model: `fake-${Date.now()}`, generate: async () => { calls++; if (out instanceof Error) throw out; return out; } };
+      const input = { question: "Kadıköy'de balık nerede yenir?", answerIds: ["a1"] };
+      const first = await summarizeAnswers(t.ctx, gen, input, redis);
+      expect(await summarizeAnswers(t.ctx, gen, { ...input, question: "  kadıköy'de BALIK nerede yenir? " }, redis)).toEqual(first);
+      expect(calls).toBe(1);
+
+      // cevap düzenlendi → anahtar değişir, yeniden üretilir
+      await t.handle.db.update(answers).set({ text: "İskele önündeki tezgâhlara git." }).where(eq(answers.id, "a1"));
+      await summarizeAnswers(t.ctx, gen, input, redis);
+      expect(calls).toBe(2);
+
+      // geçici hata saklanmaz: sonraki istek tekrar dener
+      const other = { question: "Kadıköy'de canlı müzik nerede?", answerIds: ["a2"] };
+      out = new Error("zaman aşımı");
+      expect(await summarizeAnswers(t.ctx, gen, other, redis)).toBeNull();
+      out = JSON.stringify({ cumleler: [] }); // bu sefer çekinir
+      expect(await summarizeAnswers(t.ctx, gen, other, redis)).toBeNull();
+      expect(await summarizeAnswers(t.ctx, gen, other, redis)).toBeNull(); // çekinme önbellekten
+      expect(calls).toBe(4);
+    } finally {
+      redis.disconnect();
+    }
+  });
+});
+
+describe("limitedGenerator", () => {
+  it("sınır doluysa beklemeden GeneratorBusy; biten yer açar", async () => {
+    let release!: () => void;
+    const slow: TextGenerator = { model: "m", generate: () => new Promise((r) => (release = () => r("ok"))) };
+    const g = limitedGenerator(slow, 1);
+    const first = g.generate({ system: "", user: "" });
+    await expect(g.generate({ system: "", user: "" })).rejects.toBeInstanceOf(GeneratorBusy);
+    release();
+    expect(await first).toBe("ok");
+    const again = g.generate({ system: "", user: "" });
+    release();
+    expect(await again).toBe("ok");
   });
 });
 

@@ -105,7 +105,7 @@ Bağımlılıklar:
   - core: anahtarı kaydetme ve işi aynı transaction'da yapar: ya ikisi de olur ya hiçbiri. Aynı anda gelen iki tekrar → biri işler, diğeri bekler ya da 409.
   - api: bütün POST/PATCH/DELETE uçlarında tek eklenti (plugin). web http adapter'ı anahtarı üretir ve tekrar denemede aynısını yollar.
   - Test: aynı anahtarla iki istek → tek soru, aynı cevap; farklı gövde → 422; eşzamanlı iki istek → tek işlem.
-- [~] **RAG / LLM** (ADR-039, `docs/rapor/rag.md`): anlamsal arama (bge-m3 + pgvector, iki indeks), "bu soru daha önce soruldu" uyarısı, kaynaklı otomatik özet (yerel Ollama), benchmark (`bench/rag`). Arka uç, mock, testler bitti (2026-12-01).
+- [x] **RAG / LLM** (ADR-039, `docs/rapor/rag.md`): anlamsal arama (bge-m3 + pgvector, iki indeks), "bu soru daha önce soruldu" uyarısı, kaynaklı otomatik özet (yerel Ollama), benchmark (`bench/rag`). Arka uç, mock, testler bitti (2026-12-01).
   - [x] Özet benchmark'ı: 4 yerel model karşılaştırıldı, gemma3:4b seçildi; bütün sorgularla ekran kartında ölçüldü (sadakat %91,2, çekinme %100, p50 1,3 sn)
   - [x] Elle puanlama: 35 özet; insan %91,4 sadık, hakemle uyum κ = 0,62, fayda 4,34/5 (`rag.md` 4.2). Bulunan "Kaynak: 1." eki hatası düzeltildi.
   - [x] Veri seti etiketleri gözden geçirildi (Mali, 2026-12-04)

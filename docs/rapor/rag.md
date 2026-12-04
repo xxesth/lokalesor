@@ -141,7 +141,12 @@ Modelin sıcaklık değeri düşük (0,1) olsa da sonuçlar koşudan koşuya bir
 - **Özet denetimi `domain`'de.** Model çıktıyı bir JSON şemasıyla verir: her cümle ve kaynak numaraları. Denetim geçersiz kaynağı ve kaynaksız cümleyi atar; hiçbir şey kalmazsa özet gösterilmez. Bu kural, modelden bağımsız olarak testlerle güvence altında.
 - **Kişisel veri.** Model yerel çalıştığı için hiçbir metin dışarı gitmez. Modele sadece turistin sorusu ve arşivdeki herkese açık cevaplar verilir.
 
-## 6. Sınırlar ve sonraki adımlar
+## 6. Ölçeklenebilirlik (devam ediyor)
+
+- **Vektör index'i.** Liste araması için kullanılan soru+cevap vektörlerinin index'i ilk sürümde eksikti; arama bütün tabloyu tarıyordu. Eklendi. 20.000 vektörde, aramaların %90'ını eleyen şehir filtresiyle: index'siz 146 ms, index'le 16,6 ms. pgvector'un yinelemeli taraması (`hnsw.iterative_scan`), filtre yüzünden eksik sonuç dönmesini önlüyor.
+- **Sırada:** sorgu embedding'i ve özet için önbellek, özet için eşzamanlılık sınırı, birden fazla Ollama kopyası ve RAG yük testi (`docs/memory/todo.md`).
+
+## 7. Sınırlar ve sonraki adımlar
 - **Veri seti küçük** (64 arşiv kaydı, 59 sorgu) ve eşikler aynı veri üzerinde seçildi. Sonuçlar iyimser olabilir. Sonraki adımlar:
   - Ayrı bir test kümesi.
   - Gerçek kullanım verisi.
@@ -151,7 +156,7 @@ Modelin sıcaklık değeri düşük (0,1) olsa da sonuçlar koşudan koşuya bir
 - **Önerilen düzeltme:** Arşivi hiç görmemiş biri (ekipten ya da gerçek kullanıcılardan) bağımsız bir test kümesi yazsın, ölçüm onunla tekrarlansın.
 - **Süre.** Özet ekran kartıyla 1-3 sn, sadece işlemciyle 9-20 sn. Yayında ekran kartlı sunucu gerekir. Özet listeden sonra ayrı bir istekle yüklendiği için listeyi bekletmez.
 
-## 7. Nasıl tekrarlanır
+## 8. Nasıl tekrarlanır
 ```bash
 docker compose --profile ai up -d               # Postgres (pgvector), Ollama, modeller (ilk seferde ~4 GB)
 # NVIDIA kartı varsa: docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ai up -d

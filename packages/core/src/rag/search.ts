@@ -59,16 +59,24 @@ export async function fulltextSearch(ctx: CoreContext, q: SimilarQuery, k: numbe
 const asVector = (v: number[]) => sql.raw(`'[${v.join(",")}]'::vector(${v.length})`);
 const castEmbedding = (dims: number) => sql.raw(`"answer_embeddings"."embedding"::vector(${dims})`);
 
+/**
+ * pgvector HNSW araması. Sıralama SADECE mesafeye göre: ikinci bir sıralama anahtarı index'in kullanılmasını engeller.
+ * Şehir ve "arşivde" filtresi index taramasından sonra uygulanır; `hnsw.iterative_scan = strict_order` (pgvector 0.8)
+ * filtre yüzünden k'dan az sonuç dönmesini önler: yeterli sonuç bulunana kadar taramayı sürdürür.
+ */
 export async function vectorSearch(ctx: CoreContext, q: SimilarQuery, model: string, qv: number[], k: number, onlyIds?: Id[]): Promise<SearchHit[]> {
   const distance = sql<number>`${castEmbedding(qv.length)} <=> ${asVector(qv)}`;
-  const rows = await ctx.db
-    .select({ answerId: answers.id, distance })
-    .from(answerEmbeddings)
-    .innerJoin(answers, eq(answers.id, answerEmbeddings.answerId))
-    .innerJoin(questions, eq(questions.id, answers.questionId))
-    .where(and(eq(answerEmbeddings.model, model), baseFilter(q), onlyIds ? inArray(answers.id, onlyIds) : undefined))
-    .orderBy(distance, answers.id)
-    .limit(k);
+  const rows = await ctx.db.transaction(async (tx) => {
+    await tx.execute(sql`set local hnsw.iterative_scan = strict_order`);
+    return tx
+      .select({ answerId: answers.id, distance })
+      .from(answerEmbeddings)
+      .innerJoin(answers, eq(answers.id, answerEmbeddings.answerId))
+      .innerJoin(questions, eq(questions.id, answers.questionId))
+      .where(and(eq(answerEmbeddings.model, model), baseFilter(q), onlyIds ? inArray(answers.id, onlyIds) : undefined))
+      .orderBy(distance)
+      .limit(k);
+  });
   return rows.map((r) => ({ answerId: r.answerId, score: 1 - Number(r.distance), similarity: 1 - Number(r.distance) }));
 }
 

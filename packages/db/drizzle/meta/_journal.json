@@ -71,6 +71,13 @@
       "when": 1796230964370,
       "tag": "0009_list_pagination",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796400713942,
+      "tag": "0010_answer_embeddings_qa_index",
+      "breakpoints": true
     }
   ]
 }

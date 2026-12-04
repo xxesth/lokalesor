@@ -5,7 +5,7 @@ import { Logo } from "@/features/shell";
 
 export const metadata: Metadata = { title: "Demo girişi" };
 
-/** Hazır kullanıcı seçimi. Gerçek giriş bağlanınca kaldırılacak (giriş ekranındaki bağlantıyla birlikte). */
+/** Hazır kullanıcı seçimi (sunum ve geliştirme). */
 export default function DemoPage() {
   return (
     <>

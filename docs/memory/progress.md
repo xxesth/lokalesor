@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-04 · Mali · EM parametreleri onaylandı (değişiklik yok); BM/EM'ye RAG özeti bildirildi; RAG veri seti etiketleri gözden geçirildi. · Kalan: ara rapor güncellemesi (Mali).
 - 2026-12-02 · Fatih (Codex ile) · Sorularım, Cevaplarım, Soru arşivim, Açık havuz ve Engellenenler imleçle yükleniyor. Popüler sorularda sonraki sayfa arayüzden açılıyor. Turist profilinde tüm soruların toplamı ayrı getirilir. · Kalan: sözleşme incelemesi ve PR.
 - 2026-12-02 · Ökkeş (Claude ile) · `main` merge'ünde `/giris` gerçek hesap akışına geçince mock modunda tasarımdaki giriş formu kaybolmuştu (CI'da 2 e2e testi kırıktı). Mock modunda `LoginPage`, http modunda `AccountForm`/demo seçici gösteriliyor. · Kalan: http modunda `LoginPage`/`SignupPage` tasarımı `accountAuth`'a bağlanmalı; `/kayit` hâlâ yer tutucu.
 - 2026-12-02 · Fatih (Codex ile) · Bildirimler 20’şer kayıtla yükleniyor. Zil tüm okunmamış bildirimleri sayıyor. Soru metni bildirimle birlikte geldiği için arşiv ve soru geçmişi ayrıca yüklenmiyor.

@@ -108,8 +108,8 @@ Bağımlılıklar:
 - [~] **RAG / LLM** (ADR-039, `docs/rapor/rag.md`): anlamsal arama (bge-m3 + pgvector, iki indeks), "bu soru daha önce soruldu" uyarısı, kaynaklı otomatik özet (yerel Ollama), benchmark (`bench/rag`). Arka uç, mock, testler bitti (2026-12-01).
   - [x] Özet benchmark'ı: 4 yerel model karşılaştırıldı, gemma3:4b seçildi; bütün sorgularla ekran kartında ölçüldü (sadakat %91,2, çekinme %100, p50 1,3 sn)
   - [x] Elle puanlama: 35 özet; insan %91,4 sadık, hakemle uyum κ = 0,62, fayda 4,34/5 (`rag.md` 4.2). Bulunan "Kaynak: 1." eki hatası düzeltildi.
-  - [ ] Veri seti etiketlerini ekipten biri gözden geçirsin (`bench/rag/queries.json`)
-  - [ ] BM ve EM'ye haber: özet, brief'teki "LLM yok" maddesinden sapma (ADR-039)
+  - [x] Veri seti etiketleri gözden geçirildi (Mali, 2026-12-04)
+  - [x] BM ve EM'ye haber verildi: özet, brief'teki "LLM yok" maddesinden sapma (ADR-039) (2026-12-04)
 - [x] **Eşleştirme sorgusunu lokal sayısından bağımsız yapmak** (ADR-040, 2026-12-01): `local_stats` medyanı, `users.assigned_today` sayacı, SQL ön eleme + ön sıralama (en iyi 50, sayfalı). Aynı makinede 1 kopya 67,6 → 127,6, 4 kopya 128,5 → 272,9 soru/sn; p95 2,38 sn → 16,6 ms (`yuk-testi.md`).
 - [x] `Caddyfile` (production) (2026-12-01)
 - [x] Sözleşme taleplerini karara bağlamak (2026-11-30: ad/renk, avatar, cevap düzenleme kabul; ADR-033, ADR-034)
@@ -178,8 +178,8 @@ Bağımlılıklar:
 - [x] Keşif testi (Sonnet) bulgularının ön yüz düzeltmeleri + regresyon testleri (`e2e/duzeltmeler.spec.ts`). Arka uç kararları `progress.md` sözleşme taleplerinde.
 
 ### Ortak
-- [~] Ara rapor güncellemesi (brief 7. bölüm): araçlar tablosu ve "ilk sürüm web" notu. Metin hazır: `docs/rapor/ara-rapor-guncelleme.md` (Ökkeş, 2026-11-29); ekip onayı ve Word'e aktarma kaldı.
-- [ ] EM'den `T`, deneme sınırı ve ağırlık değerlerini alıp `config.ts`'e işlemek
+- [~] Ara rapor güncellemesi (Mali üstlendi, 2026-12-04) (brief 7. bölüm): araçlar tablosu ve "ilk sürüm web" notu. Metin hazır: `docs/rapor/ara-rapor-guncelleme.md` (Ökkeş, 2026-11-29); ekip onayı ve Word'e aktarma kaldı.
+- [x] EM parametreleri: mevcut değerler (T 30 dk / demo 3 dk, deneme sınırı 3, ağırlıklar 3/2/1, günlük limit 2) onaylandı, değişiklik yok (2026-12-04)
 
 ---
 

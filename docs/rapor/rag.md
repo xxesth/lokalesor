@@ -144,7 +144,8 @@ Modelin sıcaklık değeri düşük (0,1) olsa da sonuçlar koşudan koşuya bir
 ## 6. Ölçeklenebilirlik (devam ediyor)
 
 - **Vektör index'i.** Liste araması için kullanılan soru+cevap vektörlerinin index'i ilk sürümde eksikti; arama bütün tabloyu tarıyordu. Eklendi. 20.000 vektörde, aramaların %90'ını eleyen şehir filtresiyle: index'siz 146 ms, index'le 16,6 ms. pgvector'un yinelemeli taraması (`hnsw.iterative_scan`), filtre yüzünden eksik sonuç dönmesini önlüyor.
-- **Sırada:** sorgu embedding'i ve özet için önbellek, özet için eşzamanlılık sınırı, birden fazla Ollama kopyası ve RAG yük testi (`docs/memory/todo.md`).
+- **Sorgu embedding önbelleği.** Turist yazarken aynı metin tekrar tekrar vektöre çevriliyordu. Vektörler artık Redis'te bir saat saklanıyor (float32, vektör başına 4 KB). Boşluk ve büyük/küçük harf farkı aynı kayda düşüyor; Redis yoksa doğrudan modele gidiliyor.
+- **Sırada:** özet önbelleği ve eşzamanlılık sınırı, birden fazla Ollama kopyası ve RAG yük testi (`docs/memory/todo.md`).
 
 ## 7. Sınırlar ve sonraki adımlar
 - **Veri seti küçük** (64 arşiv kaydı, 59 sorgu) ve eşikler aynı veri üzerinde seçildi. Sonuçlar iyimser olabilir. Sonraki adımlar:

@@ -4,3 +4,4 @@ export { contentHash, contentOf, indexArchive, indexPendingEmbeddings, keyedEmbe
 export { fulltextSearch, searchArchive, vectorSearch, type SearchHit, type SearchOptions, type SearchResult, type SearchStrategy } from "./search";
 export { findSimilarMatches, type SimilarMatches } from "./similar";
 export { summarizeAnswers, type GeneratedSummary } from "./summarize";
+export { cachedEmbeddings, normalizeQuery } from "./cache";

@@ -1,5 +1,5 @@
 import { createDb } from "@lokale/db";
-import { ollamaEmbeddings, ollamaGenerator, type RagProviders } from "@lokale/core";
+import { cachedEmbeddings, createRedis, ollamaEmbeddings, ollamaGenerator, type RagProviders } from "@lokale/core";
 import { createAvatarStorage } from "@/avatar-storage";
 import { createAccountMailer } from "@/account-mail";
 import { buildServer } from "@/server";
@@ -27,9 +27,15 @@ if (reassignAfterMinutes !== undefined && (!Number.isSafeInteger(reassignAfterMi
 
 // Anlamsal arama ve özet (ADR-039): OLLAMA_URL verilirse açılır. Yoksa arama tam metin, özet kapalı.
 const ollamaUrl = process.env.OLLAMA_URL?.trim();
+// Sorgu embedding'leri Redis'te 1 saat önbelleklenir (yazarken aynı metin tekrar modele gitmez). Redis yoksa önbelleksiz.
+const ragCache = ollamaUrl && redisUrl ? createRedis(redisUrl, "producer") : null;
+ragCache?.on("error", () => {}); // bağlantı hatası core'da loglanıyor; önbellek sessizce devre dışı kalır
 const rag: RagProviders = ollamaUrl
   ? {
-      embeddings: ollamaEmbeddings({ baseUrl: ollamaUrl, model: process.env.EMBEDDING_MODEL ?? "bge-m3", timeoutMs: 3_000 }),
+      embeddings: cachedEmbeddings(
+        ollamaEmbeddings({ baseUrl: ollamaUrl, model: process.env.EMBEDDING_MODEL ?? "bge-m3", timeoutMs: 3_000 }),
+        ragCache,
+      ),
       generator: ollamaGenerator({ baseUrl: ollamaUrl, model: process.env.SUMMARY_MODEL ?? "gemma3:4b", timeoutMs: 90_000 }),
     }
   : {};
@@ -49,6 +55,7 @@ const app = buildServer({
 });
 if (database) app.addHook("onClose", async () => database.pool.end());
 if (avatarStorage) app.addHook("onClose", async () => avatarStorage.close());
+if (ragCache) app.addHook("onClose", async () => ragCache.disconnect());
 
 // Düzgün kapanış: yeni istek alma, süren istekleri bitir, bağlantıları kapat.
 let closing = false;

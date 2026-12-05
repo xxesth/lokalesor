@@ -193,7 +193,7 @@ Bağımlılıklar:
 - [ ] Moderasyon paneli: şikâyet kuyruğu (≤ 24 saat hedefi), açık havuz görünümü
 - [ ] KPI paneli: medyan yanıt süresi, 24 saatte yanıt oranı, yeniden atama sayısı
 - [ ] Profil doğrulama akışı (telefon/kimlik)
-- [ ] Lokallerin rotaları
+- [x] Lokallerin rotaları: profilinden yayımlama, düzenleme ve silme; isteğe bağlı durak şablonu; turist ana sayfasında şehre göre ve lokal profilinde yazara göre listeleme.
 - [ ] Seviye sistemi ve rozetler
 - [ ] Local Partner ve sponsorlu öneriler ("Sponsorlu" etiketiyle)
 - [ ] Kayıtta kişi rengi seçimi

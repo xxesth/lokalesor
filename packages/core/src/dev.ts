@@ -1,5 +1,5 @@
 import { RepoError, channel } from "@lokale/contracts";
-import { assignments, blocks, idempotencyKeys, questions, reports, users } from "@lokale/db";
+import { assignments, blocks, idempotencyKeys, itineraries, questions, reports, users } from "@lokale/db";
 import { and, desc, eq, gte, inArray, not, or } from "drizzle-orm";
 import { sweepExpired } from "./assignments";
 import { removeAvatarObject, type AvatarStorage } from "./avatars";
@@ -73,6 +73,7 @@ export async function resetDevDemo({ ctx, redis }: DevCore, storage?: AvatarStor
     const removed = await tx.db.delete(questions).returning({ id: questions.id, city: questions.city });
     await tx.db.delete(blocks);
     await tx.db.delete(reports);
+    await tx.db.delete(itineraries);
     await tx.db.delete(idempotencyKeys);
     await insertDemoScenario(tx.db, tx.now - tx.offsetMs, true);
     if (redis) await updateClock(() => resetDevOverrides(redis));

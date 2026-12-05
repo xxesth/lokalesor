@@ -1,5 +1,6 @@
 "use client";
 import type { LocalProfile } from "@lokale/contracts";
+import { ItinerarySection } from "@/features/itinerary/itinerary-section";
 import { TOPIC_LABELS, cityName, districtName, formatEta, formatRate } from "@lokale/domain";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -127,6 +128,9 @@ export function LocalProfileFull({ p, actions, own = false }: { p: LocalProfile;
             {p.recentAnswers.map((a) => (
               <ArchiveItem key={a.answer.id} item={a} showTopic={false} showLocal={false} size="profile" />
             ))}
+          </div>
+          <div className="mt-8">
+            <ItinerarySection scope={{ localId: p.id }} canManage={own} />
           </div>
           <ContactNote own={own} className="mt-6 lg:hidden" />
         </section>

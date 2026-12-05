@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type ListPage, type LocalProfile, type LocalSummary, type NotificationPage, type PoolItem, type PoolPage, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse, type SimilarAnswers } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
-import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
+import { answers, assignments, blocks, createDb, itineraries, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -546,6 +546,64 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     } finally {
       await unconfigured.close();
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    }
+  });
+
+  it("publishes local itineraries, pages by author or city and restricts changes to the author", async () => {
+    const author = await signin("mert");
+    const tourist = await signin("efe");
+    const anotherLocal = await signin("nevin");
+    const path = "/api/itineraries";
+    const text = "1. Moda İskelesi\nGeçirilecek süre: 30 dakika";
+    const ids: string[] = [];
+    const create = (headers: typeof author, title: string, key: string) =>
+      app.inject({ method: "POST", url: path, headers: { ...headers, [IDEMPOTENCY_HEADER]: key }, payload: { title, text } });
+    try {
+      expect((await app.inject(`${path}?city=istanbul`)).statusCode).toBe(401);
+      expect((await create(tourist, "Turist rotası", newId())).statusCode).toBe(403);
+      expect((await create(author, "  ", newId())).statusCode).toBe(400);
+      expect((await app.inject({ url: `${path}?city=istanbul&localId=mert`, headers: tourist })).statusCode).toBe(400);
+      const key = newId();
+      const first = await create(author, "  Moda sahil rotası  ", key);
+      expect(first.statusCode, first.body).toBe(201);
+      const { id } = first.json<{ id: string }>();
+      ids.push(id);
+      const repeat = await create(author, "  Moda sahil rotası  ", key);
+      expect(repeat.json()).toEqual({ id });
+      expect(repeat.headers[IDEMPOTENCY_REPLAYED_HEADER]).toBe("true");
+      const second = await create(author, "Sahil boyunca yürüyüş", newId());
+      expect(second.statusCode, second.body).toBe(201);
+      ids.push(second.json<{ id: string }>().id);
+
+      const page = await app.inject({ url: `${path}?city=istanbul&limit=1`, headers: tourist });
+      expect(page.statusCode, page.body).toBe(200);
+      expect(page.json().items).toHaveLength(1);
+      const next = page.json().nextCursor;
+      expect(next).toBeTruthy();
+      const later = await app.inject({ url: `${path}?city=istanbul&limit=1&cursor=${encodeURIComponent(next)}`, headers: tourist });
+      expect(new Set([page.json().items[0].id, later.json().items[0].id])).toEqual(new Set(ids));
+      expect(later.json().nextCursor).toBeNull();
+      const profile = await app.inject({ url: `${path}?localId=mert`, headers: tourist });
+      const entries = profile.json().items;
+      expect(entries).toEqual(expect.arrayContaining([expect.objectContaining({ id, title: "Moda sahil rotası", text, city: "istanbul", author: expect.objectContaining({ id: "mert" }) })]));
+      expect(entries[0].author).not.toHaveProperty("email");
+      expect((await app.inject({ url: `${path}?city=ankara`, headers: tourist })).json().items).toEqual([]);
+
+      const itemPath = `${path}/${id}`;
+      const payload = { title: "Güncellenen rota", text };
+      expect((await app.inject({ method: "PATCH", url: itemPath, headers: anotherLocal, payload })).statusCode).toBe(404);
+      expect((await app.inject({ method: "DELETE", url: itemPath, headers: anotherLocal })).statusCode).toBe(404);
+      expect((await app.inject({ method: "PATCH", url: itemPath, headers: author, payload })).statusCode).toBe(204);
+      const updated = await app.inject({ url: `${path}?localId=mert`, headers: tourist });
+      expect(updated.json().items).toContainEqual(expect.objectContaining({ id, ...payload }));
+      expect((await app.inject({ method: "DELETE", url: itemPath, headers: author })).statusCode).toBe(204);
+      const remaining = await app.inject({ url: `${path}?localId=mert`, headers: tourist });
+      expect(remaining.json().items.map((entry: { id: string }) => entry.id)).toEqual([ids[1]]);
+    } finally {
+      if (ids.length) await db.delete(itineraries).where(inArray(itineraries.id, ids));
+      for (const headers of [author, tourist, anotherLocal]) {
+        await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+      }
     }
   });
 

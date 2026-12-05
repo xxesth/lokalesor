@@ -19,6 +19,20 @@ export type ListPageQuery = z.output<typeof listPageQuery>;
 export const myQuestionsQuery = listPageQuery.extend({ status: z.enum(["waiting", "answered"]).optional() });
 export type MyQuestionsQuery = z.output<typeof myQuestionsQuery>;
 
+export const itineraryInput = z.strictObject({
+  title: z.string().trim().min(3, "Başlık en az 3 karakter olmalı.").max(100, "Başlık en fazla 100 karakter olabilir.")
+    .refine((text) => !text.includes("\0"), "Başlık geçersiz karakter içeriyor."),
+  text: z.string().trim().min(10, "Rotanı en az 10 karakterle anlat.").max(3000, "Rota en fazla 3000 karakter olabilir.")
+    .refine((text) => !text.includes("\0"), "Rota geçersiz karakter içeriyor."),
+});
+export type ItineraryInput = z.infer<typeof itineraryInput>;
+
+export const itineraryQuery = z.union([
+  listPageQuery.extend({ city, localId: z.never().optional() }),
+  listPageQuery.extend({ localId: id, city: z.never().optional() }),
+]);
+export type ItineraryQuery = z.infer<typeof itineraryQuery>;
+
 export function listPageResponse<T extends z.ZodType>(item: T) {
   return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
 }
@@ -184,6 +198,10 @@ export const ROUTES = {
   listMyArchive: { method: "GET", path: "/api/me/archive" },
   updateAnswer: { method: "PATCH", path: "/api/answers/:id" },
   getLocalProfile: { method: "GET", path: "/api/locals/:id" },
+  listItineraries: { method: "GET", path: "/api/itineraries" },
+  createItinerary: { method: "POST", path: "/api/itineraries" },
+  updateItinerary: { method: "PATCH", path: "/api/itineraries/:id" },
+  deleteItinerary: { method: "DELETE", path: "/api/itineraries/:id" },
   listNotifications: { method: "GET", path: "/api/notifications" },
   markNotificationsRead: { method: "POST", path: "/api/notifications/read" },
   updateSettings: { method: "PATCH", path: "/api/me/settings" },

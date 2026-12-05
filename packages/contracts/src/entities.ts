@@ -286,3 +286,12 @@ export interface ListPage<T> {
 export interface PoolPage extends ListPage<PoolItem> {
   totalCount: number | null;
 }
+
+export interface Itinerary {
+  id: Id;
+  author: Pick<User, "id" | "name" | "avatarUrl" | "color">;
+  city: CityId;
+  title: string;
+  text: string;
+  createdAt: Timestamp;
+}

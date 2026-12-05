@@ -1,5 +1,5 @@
 // TanStack Query anahtarlarının hepsi burada (conventions.md).
-import type { CityId, Id, PopularQuery } from "@lokale/contracts";
+import type { CityId, Id, ItineraryQuery, PopularQuery } from "@lokale/contracts";
 
 export const qk = {
   all: ["lokale"] as const,
@@ -18,6 +18,8 @@ export const qk = {
   openPool: () => [...qk.all, "open-pool"] as const,
   blocked: () => [...qk.all, "blocked"] as const,
   profile: (id: Id) => [...qk.all, "profile", id] as const,
+  itineraries: () => [...qk.all, "itineraries"] as const,
+  itineraryList: (scope: Pick<ItineraryQuery, "city" | "localId">) => [...qk.itineraries(), scope] as const,
   notifications: () => [...qk.all, "notifications"] as const,
   debug: () => [...qk.all, "debug"] as const,
 };

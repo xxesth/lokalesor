@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-05 · Fatih (Codex ile) · Lokaller kendi profillerinden serbest metinle ve isteğe bağlı durak şablonuyla rota yayımlayabilir, düzenleyebilir ve silebilir. Rotalar lokal profilinde ve turistin seçtiği şehrin ana sayfasında görünür. · Kalan: sözleşme ve PR incelemesi.
 - 2026-12-04 · Mali (Claude ile) · RAG ölçeklenebilirliği (5 madde): qa vektörleri için eksik HNSW index (`0010`, 20k vektörde 146 → 16,6 ms), sorgu embedding önbelleği (Redis; hizasız Buffer hatası testte bulundu), özet önbelleği + eşzamanlılık sınırı, çoklu Ollama (`OLLAMA_URL` virgülle), RAG yük testi (`load/rag.js`: önbellek dolu arama p95 16 ms, özet %88, hata %0). · Kalan: yok.
 - 2026-12-04 · Mali · EM parametreleri onaylandı (değişiklik yok); BM/EM'ye RAG özeti bildirildi; RAG veri seti etiketleri gözden geçirildi. · Kalan: ara rapor güncellemesi (Mali).
 - 2026-12-02 · Fatih (Codex ile) · Sorularım, Cevaplarım, Soru arşivim, Açık havuz ve Engellenenler imleçle yükleniyor. Popüler sorularda sonraki sayfa arayüzden açılıyor. Turist profilinde tüm soruların toplamı ayrı getirilir. · Kalan: sözleşme incelemesi ve PR.
@@ -111,6 +112,8 @@ _Yok._ (trycloudflare satırı 2026-11-30'da kaldırıldı.)
 _Yok._
 
 ## Sözleşme talepleri
+
+- 2026-12-05 · Fatih · Lokal rotaları için `Itinerary`, şehir/yazar filtresiyle sayfalı liste ve yazara ait yayımlama, düzenleme, silme uçları. · İnceleme: Mali.
 
 - 2026-12-02 · Fatih · Sorular, cevap arşivi, açık havuz ve engeller için isteğe bağlı `limit`/`cursor` ve turist profili için `GET /api/questions/mine/stats`. Parametresiz çağrılar eski dizi cevabını korur. · İnceleme: Mali.
 

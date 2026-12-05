@@ -78,6 +78,13 @@
       "when": 1796400713942,
       "tag": "0010_answer_embeddings_qa_index",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796501620305,
+      "tag": "0011_local_itineraries",
+      "breakpoints": true
     }
   ]
 }

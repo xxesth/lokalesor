@@ -18,6 +18,7 @@ import { ActiveQuestionCard, useMyQuestions } from "@/features/question";
 import { useMe, useSession } from "@/features/session";
 import { AppHeader } from "@/features/shell";
 import { LocalHome } from "./local-home";
+import { ItinerarySection } from "@/features/itinerary/itinerary-section";
 
 function AskBox() {
   const { currentCity } = useMe();
@@ -138,7 +139,7 @@ function TouristHome() {
               <ActiveQuestions />
             </>
           }
-          side={<PopularQuestions />}
+          side={<><PopularQuestions /><ItinerarySection scope={{ city: currentCity }} /></>}
         />
       </Page>
     </>

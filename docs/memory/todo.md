@@ -195,6 +195,7 @@ Bağımlılıklar:
 - [ ] Profil doğrulama akışı (telefon/kimlik)
 - [x] Lokallerin rotaları: profilinden yayımlama, düzenleme ve silme; isteğe bağlı durak şablonu; turist ana sayfasında şehre göre ve lokal profilinde yazara göre listeleme.
 - [x] Seviye sistemi ve rozetler: cevap ve faydalı oy XP'si, profil ilerlemesi ve beş rozet.
+- [x] Görüntüleme yetkisi olan kullanıcıların cevapları beğenmesi ve kişi başına bir kez 5 XP kazandırması.
 - [ ] Local Partner ve sponsorlu öneriler ("Sponsorlu" etiketiyle)
 - [ ] Kayıtta kişi rengi seçimi
 - [ ] Ölçek: okuma replikası, şehre göre sharding planı, gerekirse realtime servisinin Rust'a taşınması

@@ -28,6 +28,7 @@ export const httpRepository: Repository = {
   getMyQuestionStats: () => httpRequest(ROUTES.getMyQuestionStats),
   getQuestionThread: (id) => httpRequest(ROUTES.getQuestionThread, { id }),
   rateAnswer: ({ answerId: id, ...body }) => httpRequest(ROUTES.rateAnswer, { id, body, retryNetwork: true }),
+  likeAnswer: (id) => httpRequest(ROUTES.likeAnswer, { id, retryNetwork: true }),
   getInbox: () => httpRequest(ROUTES.getInbox),
   submitAnswer: (body) => httpRequest(ROUTES.submitAnswer, { body, retryNetwork: true }),
   declineAssignment: (id) => httpRequest(ROUTES.declineAssignment, { id, retryNetwork: true }),

@@ -1,6 +1,6 @@
 import { BUDGETS, TOPICS, type AnswerSummary, type ArchivedAnswer, type SimilarAnswers } from "@lokale/contracts";
 import { z } from "zod";
-import { answerResponse } from "@/schemas/questions";
+import { answerLikesResponse, answerResponse } from "@/schemas/questions";
 import { localSummary } from "@/schemas/users";
 
 export const archivedAnswer = z.object({
@@ -11,7 +11,7 @@ export const archivedAnswer = z.object({
   district: z.string().nullable(),
   answer: answerResponse,
   local: localSummary,
-  usefulCount: z.number().int().nonnegative(),
+  ...answerLikesResponse.shape,
 }) satisfies z.ZodType<ArchivedAnswer>;
 
 const similarAnswer = archivedAnswer.extend({ similarity: z.number().min(-1).max(1).nullable() });

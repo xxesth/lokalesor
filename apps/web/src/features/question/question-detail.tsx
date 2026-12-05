@@ -113,6 +113,7 @@ export function QuestionDetail({ id }: { id: Id }) {
                         key={i.answer.id}
                         answer={i.answer}
                         local={i.local}
+                        likes={i}
                         responseMinutes={(() => {
                           const a = t.assignments.find((x) => x.localId === i.local.id && x.status === "answered");
                           return a?.resolvedAt ? minutesBetween(a.assignedAt, a.resolvedAt) : undefined;

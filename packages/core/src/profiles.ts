@@ -14,7 +14,7 @@ import { toUser } from "./mappers";
 import { findSessionUser } from "./sessions";
 import { withTx } from "./tx";
 
-export function getLocalProfile(ctx: CoreContext, localId: Id): Promise<LocalProfile> {
+export function getLocalProfile(ctx: CoreContext, localId: Id, viewerId?: Id): Promise<LocalProfile> {
   return withTx(ctx, async (tx) => {
     const since = new Date(tx.now - tx.cfg.statsWindowDays * DAY);
     const [row] = await tx.db.select({ user: users, median: medianForUserSince(since) })
@@ -33,7 +33,7 @@ export function getLocalProfile(ctx: CoreContext, localId: Id): Promise<LocalPro
         userId: localId, medianResponseMinutes, responseRate,
         localScore: localScoreFromRatings(useful, rated), answeredCount: answered, ratedCount: rated,
       },
-      recentAnswers: await readLocalAnswers(tx.db, local),
+      recentAnswers: await readLocalAnswers(tx.db, local, viewerId),
     };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }

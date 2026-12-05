@@ -4,7 +4,7 @@ import { TOPIC_LABELS } from "@lokale/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { SystemSquareIcon, ThumbUpIcon } from "@/components/ui/icons";
+import { SystemSquareIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/misc";
 import { getRepository } from "@/data";
 import { qk } from "@/data/query-keys";
@@ -165,10 +165,7 @@ export function SimilarAnswerSheet({ item, onClose, footer }: { item: SimilarAns
             </span>
             <h2 className="text-title font-bold tracking-title">{item.questionText}</h2>
           </div>
-          <HumanAnswerCard answer={item.answer} local={item.local} />
-          <span className="inline-flex items-center gap-1.5 text-small text-ink-2">
-            <ThumbUpIcon size={14} /> {item.usefulCount} kişi faydalı buldu
-          </span>
+          <HumanAnswerCard answer={item.answer} local={item.local} likes={item} />
           <div className="flex flex-col gap-2 sm:flex-row">
             <ButtonLink href={`/profil/${item.local.id}`} variant="secondary">
               Lokalin profilini gör

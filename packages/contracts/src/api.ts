@@ -192,6 +192,7 @@ export const ROUTES = {
   getMyQuestionStats: { method: "GET", path: "/api/questions/mine/stats" },
   getQuestionThread: { method: "GET", path: "/api/questions/:id" },
   rateAnswer: { method: "POST", path: "/api/answers/:id/rating" },
+  likeAnswer: { method: "POST", path: "/api/answers/:id/like" },
   getInbox: { method: "GET", path: "/api/inbox" },
   submitAnswer: { method: "POST", path: "/api/answers" },
   declineAssignment: { method: "POST", path: "/api/assignments/:id/decline" },

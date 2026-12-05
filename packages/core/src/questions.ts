@@ -1,7 +1,8 @@
 import { RepoError, channel, type AskQuestionInput, type Id, type ListPage, type MyQuestionsQuery, type QuestionSummary, type QuestionThread, type ThreadItem, type TouristStatsResponse } from "@lokale/contracts";
 import { answers, assignments, questions, ratings, systemMessages, users, type Db } from "@lokale/db";
 import { DAY } from "@lokale/domain";
-import { and, asc, eq, exists, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { likedByViewer, usefulCount } from "./answer-likes";
 import { assignNext } from "./assignments";
 import type { CoreContext, Runtime } from "./context";
 import { newId } from "./ids";
@@ -9,6 +10,7 @@ import { cursorDate, descendingPageOrder, makePage, pastCursor, readPageQuery } 
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
 import { toAnswer, toAssignment, toQuestion, toRating, toSystemMessage, toUser } from "./mappers";
 import { withTx } from "./tx";
+import { canReadQuestion } from "./question-access";
 
 async function readSummaries(
   db: Pick<Db, "select">,
@@ -89,15 +91,8 @@ export async function getMyQuestionStats(ctx: CoreContext, actorId: Id): Promise
 
 export function getQuestionThread(ctx: CoreContext, actorId: Id, questionId: Id): Promise<QuestionThread> {
   return withTx(ctx, async (tx) => {
-    const participated = or(
-      eq(questions.touristId, actorId),
-      exists(tx.db.select({ id: assignments.id }).from(assignments)
-        .where(and(eq(assignments.questionId, questionId), eq(assignments.localId, actorId)))),
-      exists(tx.db.select({ id: answers.id }).from(answers)
-        .where(and(eq(answers.questionId, questionId), eq(answers.localId, actorId)))),
-    );
     const [row] = await tx.db.select({
-      question: questions, name: users.name, color: users.color, canView: sql<boolean>`${participated}`,
+      question: questions, name: users.name, color: users.color, canView: sql<boolean>`${canReadQuestion(tx.db, actorId)}`,
     }).from(questions).innerJoin(users, eq(users.id, questions.touristId)).where(eq(questions.id, questionId));
     if (!row) throw new RepoError("NOT_FOUND", "Soru bulunamadı.");
     if (!row.canView) throw new RepoError("FORBIDDEN", "Bu soruyu göremezsin.");
@@ -109,7 +104,7 @@ export function getQuestionThread(ctx: CoreContext, actorId: Id, questionId: Id)
     const messages = await tx.db.select().from(systemMessages).where(eq(systemMessages.questionId, questionId))
       .orderBy(asc(systemMessages.createdAt), asc(systemMessages.id));
     const [resolved] = await tx.db.select({
-      answer: answers, local: users, median: medianForUserSince(since), rating: ratings,
+      answer: answers, local: users, median: medianForUserSince(since), rating: ratings, usefulCount, likedByMe: likedByViewer(actorId),
     }).from(answers).innerJoin(users, eq(users.id, answers.localId))
       .leftJoin(ratings, and(eq(ratings.answerId, answers.id), eq(ratings.touristId, actorId)))
       .where(eq(answers.questionId, questionId));
@@ -121,6 +116,7 @@ export function getQuestionThread(ctx: CoreContext, actorId: Id, questionId: Id)
     if (resolved) {
       items.push({
         type: "answer", answer: toAnswer(resolved.answer),
+        usefulCount: resolved.usefulCount, likedByMe: resolved.likedByMe,
         local: toLocalSummary(toUser(resolved.local), roundedMedian(resolved.median)),
       });
     }

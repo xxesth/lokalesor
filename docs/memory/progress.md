@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-06 · Fatih (Codex ile) · Okunabilen cevaplara beğeni eklendi. Bir kullanıcının beğenisi ve varsa faydalı oyu birlikte bir kez sayılır, cevap sahibine 5 XP kazandırır. Lokal Skor soruyu soranın değerlendirmesinden hesaplanır. · Kalan: sözleşme ve PR incelemesi.
 - 2026-12-05 · Fatih (Codex ile) · Lokal profiline seviye ve beş rozet eklendi. Her cevap 10 XP, soruyu soranın faydalı oyu 5 XP, her 50 XP bir seviye kazandırır. Puanlar mevcut kayıtlardan hesaplanır ve istatistik amaçlı sentetik demo geçmişi hesaba katılmaz. · Kalan: sözleşme ve PR incelemesi.
 - 2026-12-05 · Fatih (Codex ile) · Lokaller kendi profillerinden serbest metinle ve isteğe bağlı durak şablonuyla rota yayımlayabilir, düzenleyebilir ve silebilir. Rotalar lokal profilinde ve turistin seçtiği şehrin ana sayfasında görünür. · Kalan: sözleşme ve PR incelemesi.
 - 2026-12-04 · Mali (Claude ile) · RAG ölçeklenebilirliği (5 madde): qa vektörleri için eksik HNSW index (`0010`, 20k vektörde 146 → 16,6 ms), sorgu embedding önbelleği (Redis; hizasız Buffer hatası testte bulundu), özet önbelleği + eşzamanlılık sınırı, çoklu Ollama (`OLLAMA_URL` virgülle), RAG yük testi (`load/rag.js`: önbellek dolu arama p95 16 ms, özet %88, hata %0). · Kalan: yok.
@@ -113,6 +114,8 @@ _Yok._ (trycloudflare satırı 2026-11-30'da kaldırıldı.)
 _Yok._
 
 ## Sözleşme talepleri
+
+- 2026-12-06 · Fatih · `POST /api/answers/:id/like` ve cevap görünümünde toplam beğeni ile oturumdaki kişinin beğeni durumunu içeren `AnswerLikes`. · İnceleme: Mali.
 
 - 2026-12-05 · Fatih · `GET /api/locals/:id` cevabına `LocalProgress` eklenmesi; toplam XP, seviye ilerlemesi ve kazanılmış rozetler. · İnceleme: Mali.
 

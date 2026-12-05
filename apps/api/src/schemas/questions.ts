@@ -66,12 +66,17 @@ export const questionSummary = z.object({
   currentAssignment: assignmentWithLocal.nullable(),
 }) satisfies z.ZodType<QuestionSummary>;
 
+export const answerLikesResponse = z.object({
+  usefulCount: z.number().int().nonnegative(),
+  likedByMe: z.boolean(),
+});
+
 export const questionThread = questionSummary.extend({
   asker: z.object({ name: z.string(), color: z.enum(PERSON_COLORS) }),
   assignments: z.array(assignmentWithLocal),
   items: z.array(z.discriminatedUnion("type", [
     z.object({ type: z.literal("system"), message: systemMessage }),
-    z.object({ type: z.literal("answer"), answer: answerResponse, local: localSummary }),
+    z.object({ type: z.literal("answer"), answer: answerResponse, local: localSummary, ...answerLikesResponse.shape }),
   ])),
   myRating: ratingResponse.nullable(),
 }) satisfies z.ZodType<QuestionThread>;

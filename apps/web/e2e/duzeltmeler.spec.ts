@@ -90,6 +90,39 @@ test("bildirimler sayfalanır ve tümünü okundu yapmak yüklenmemiş bildiriml
   await expect(loadMore).toBeHidden();
 });
 
+test("lokal rota yayımlar, turist şehirde ve lokal profilinde okur", async ({ context }) => {
+  const local = await context.newPage();
+  await login(local, "Nevin Arslan");
+  await local.goto("/profil/nevin");
+  await local.getByRole("button", { name: "Yeni rota" }).click();
+  const form = local.getByRole("dialog");
+  await form.getByLabel("Rota başlığı").fill("Moda’da iki durak");
+  const template = form.getByRole("button", { name: "Durak şablonu ekle" });
+  await template.click();
+  await template.click();
+  await expect(form.getByLabel("Rotan", { exact: true })).toHaveValue(/1\. Mekân: \[mekân adı\][\s\S]*2\. Mekân: \[mekân adı\]/u);
+  await form.getByLabel("Rotan", { exact: true }).fill("1. Moda İskelesi\nGeçirilecek süre: 30 dakika\n\n2. Yoğurtçu Parkı\nGeçirilecek süre: 20 dakika");
+  await form.getByRole("button", { name: "Rotayı yayımla" }).click();
+  await expect(form).toBeHidden();
+
+  const tourist = await context.newPage();
+  await login(tourist, "Efe Genç");
+  await tourist.getByText("Moda’da iki durak", { exact: true }).click();
+  await expect(tourist.getByText(/Geçirilecek süre: 30 dakika/)).toBeVisible();
+  await tourist.locator("#rotalar").getByRole("link", { name: "Nevin Arslan" }).click();
+  await expect(tourist).toHaveURL(/\/profil\/nevin#rotalar/u);
+  await expect(tourist.getByText("Moda’da iki durak", { exact: true })).toBeVisible();
+  await expect(tourist.getByRole("button", { name: "Yeni rota" })).toHaveCount(0);
+
+  await local.bringToFront();
+  await local.getByRole("button", { name: "Moda’da iki durak: Rotayı düzenle" }).click();
+  await form.getByLabel("Rota başlığı").fill("Moda’da bir öğleden sonra");
+  await form.getByRole("button", { name: "Değişiklikleri kaydet" }).click();
+  await local.getByRole("button", { name: "Moda’da bir öğleden sonra: Rotayı sil" }).click();
+  await form.getByRole("button", { name: "Rotayı sil" }).click();
+  await expect(local.getByText("Henüz bir rota yayımlamadın.")).toBeVisible();
+});
+
 test("soru geçmişi ve popüler sorular sonraki sayfayı yükler", async ({ page }) => {
   await login(page, "Efe Genç");
   await page.evaluate(() => {

@@ -12,6 +12,9 @@ import type {
   CityId,
   Id,
   InboxView,
+  Itinerary,
+  ItineraryInput,
+  ItineraryQuery,
   ListPage,
   ListPageQuery,
   LocalProfile,
@@ -75,6 +78,10 @@ export interface Repository {
 
   // Ortak
   getLocalProfile(localId: Id): Promise<LocalProfile>;
+  listItineraries(query: ItineraryQuery): Promise<ListPage<Itinerary>>;
+  createItinerary(input: ItineraryInput): Promise<{ id: Id }>;
+  updateItinerary(id: Id, input: ItineraryInput): Promise<void>;
+  deleteItinerary(id: Id): Promise<void>;
   listNotifications(query?: NotificationQuery): Promise<NotificationPage>;
   markNotificationsRead(ids?: Id[]): Promise<void>;
   /** ad, kişi rengi, günlük limit, semt, konular */

@@ -101,6 +101,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `inbox.ts` | `getInbox` |
 | `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
 | `local-stats.ts` | Profiller ve değerlendirme API'si için oy sayıları ve yanıt oranları |
+| `itineraries.ts` | Lokal rotalarının şehir ve yazara göre sayfalanması, yayımlama ve sahiplik denetimi |
 | `sessions.ts` | Oturum tercihlerini değiştirme, demo profillerini ekleme ve sorgulama |
 | `account-profile.ts` | Kayıt şehri ve semtini doğrular, doğrulanmamış e-posta hesaplarını eşleştirme dışında tutar |
 | `demo-seed.ts` | Ortak demo senaryosunu demo veritabanına transaction içinde yazar |
@@ -205,6 +206,7 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 | `pool/` | `PoolSection` (gelen kutusunun altında açık havuz, yerinde cevap formu), `useOpenPool` (`pool:{şehir}` kanalı). Tasarımı yok, stil rehberine göre |
 | `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok); `ProfileEditPage` (tasarımı yok) |
 | `archive/` | `ArchiveItem` (`href` ile başlık bağlantı olur), `MyAnswerList` (düzenle + arşive ekle/kaldır; Cevaplarım ve Soru arşivim ortak), `MyArchivePage` (lokalin arşivi) |
+| `itinerary/` | Profil ve turist ana sayfasında rota listesi, düzenleme formu, numaralı durak şablonu ve sorgu kancaları |
 | `notifications/` | `NotificationBell` (masaüstünde açılır kutu: ilk 4 + "Tüm bildirimleri gör", telefonda `/bildirimler`), `NotificationList` (`variant` page/popover, gün başlıkları, acil kart), `MarkAllReadButton`, `useNotifications` (7-bildirim-*) |
 | `settings/` | `SettingsPage`: günlük limit, semt, ilgi alanları, `BlockedList` (engellenenler), çıkış, `PrivacyNote` (statik gizlilik bilgisi) (tasarımı yok, stil rehberine göre) |
 | `shell/` | `AppHeader`, `TabBar`, `Logo`, `RoleGate` (ekran tek role aitse geçiş butonu), `nav.ts`: oturuma bağlı kabuk (bu yüzden `components/layout`'ta değil) |
@@ -264,6 +266,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/blocks.ts` | Oturum açan kullanıcının engellerini listeleme, ekleme ve kaldırma |
 | `routes/reports.ts` | Kullanıcı ve cevap şikâyetlerini kaydetme |
 | `routes/notifications.ts` | Oturum açan kullanıcının bildirimlerini listeleme ve güncelleme |
+| `routes/itineraries.ts` | Oturumlu rota listesi, yayımlama, düzenleme ve silme uçları |
 | `routes/settings.ts` | Oturum açan kullanıcının günlük limitini, semtini ve ilgi alanlarını kaydetme |
 | `routes/avatar.ts` | Profil fotoğrafı yükleme, WebP'ye dönüştürme ve silme |
 | `schemas/questions.ts` | Soru, gelen kutusu, cevap ve açık havuz için OpenAPI yanıt şemaları |

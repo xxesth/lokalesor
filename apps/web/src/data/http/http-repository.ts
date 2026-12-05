@@ -38,6 +38,12 @@ export const httpRepository: Repository = {
   pageOpenPool: (query) => httpRequest(ROUTES.listOpenPool, { query: pageParams(query) }),
   answerFromPool: ({ questionId: id, ...body }) => httpRequest(ROUTES.answerFromPool, { id, body, retryNetwork: true }),
   getLocalProfile: (id) => httpRequest(ROUTES.getLocalProfile, { id }),
+  listItineraries: (query) => httpRequest(ROUTES.listItineraries, {
+    query: { ...pageParams(query), city: query.city, localId: query.localId },
+  }),
+  createItinerary: (body) => httpRequest(ROUTES.createItinerary, { body, retryNetwork: true }),
+  updateItinerary: (id, body) => httpRequest(ROUTES.updateItinerary, { id, body, retryNetwork: true }),
+  deleteItinerary: (id) => httpRequest(ROUTES.deleteItinerary, { id, retryNetwork: true }),
   listNotifications: ({ cursor, limit } = {}) => httpRequest(ROUTES.listNotifications, {
     query: { cursor, limit: limit === undefined ? undefined : String(limit) },
   }),

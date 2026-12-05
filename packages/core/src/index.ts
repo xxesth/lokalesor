@@ -13,6 +13,7 @@ export { seedDemoData } from "./demo-seed";
 export { getInbox } from "./inbox";
 export { listNotifications, markNotificationsRead } from "./notifications";
 export { getLocalProfile, listAvailableLocals, updateSettings } from "./profiles";
+export { createItinerary, deleteItinerary, listItineraries, updateItinerary } from "./itineraries";
 export { answerFromPool, listOpenPool, pageOpenPool } from "./pool";
 export { blockUser, listBlocked, pageBlocked, unblockUser } from "./blocks";
 export { report } from "./reports";

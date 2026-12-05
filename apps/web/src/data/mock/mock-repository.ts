@@ -15,6 +15,8 @@ import {
   encodeNotificationCursor,
   encodeDateCursor,
   listPageQuery,
+  itineraryInput,
+  itineraryQuery,
   myQuestionsQuery,
   notificationQuery,
   poolAnswerInput,
@@ -54,13 +56,14 @@ import {
   messages,
   pickNextLocal,
   planNextStep,
+  resolveRole,
   scoreSimilar,
   type Candidate,
   type Config,
 } from "@lokale/domain";
 import type { z } from "zod";
 import type { DemoControls, Repository } from "../repository";
-import { currentUser } from "./mock-auth";
+import { currentUser, mockAuth } from "./mock-auth";
 import { getStore, type MockState } from "./store";
 
 type Touch = (c: Channel) => void;
@@ -291,6 +294,55 @@ function expireDue(s: MockState, now: number, touch: Touch) {
 // ---------- Repository ----------
 
 export const mockRepository: Repository = {
+  async listItineraries(query) {
+    currentUser();
+    const filter = parse(itineraryQuery, query);
+    const s = store().read();
+    const items = (s.itineraries ?? []).filter((item) => filter.city !== undefined
+      ? item.city === filter.city : item.authorId === filter.localId);
+    const page = pageByDate(items, filter, (item) => item);
+    return {
+      ...page,
+      items: page.items.map(({ authorId, ...item }) => {
+        const { id, name, color, avatarUrl } = userById(s, authorId);
+        return { ...item, author: { id, name, color, avatarUrl } };
+      }),
+    };
+  },
+
+  async createItinerary(input) {
+    const session = await mockAuth.getSession();
+    if (!session) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
+    const { user, currentCity, roleOverride } = session;
+    if (resolveRole(user, currentCity, roleOverride) !== "local") {
+      throw new RepoError("FORBIDDEN", "Rota paylaşmak için Lokal moduna geç.");
+    }
+    const data = parse(itineraryInput, input);
+    return store().transact((s, now) => {
+      const id = store().nextId(s, "route");
+      (s.itineraries ??= []).push({ ...data, id, authorId: user.id, city: userById(s, user.id).homeCity, createdAt: now });
+      return { id };
+    });
+  },
+
+  async updateItinerary(id, input) {
+    const actor = currentUser();
+    const data = parse(itineraryInput, input);
+    await store().transact((s) => {
+      const item = s.itineraries?.find((itinerary) => itinerary.id === id && itinerary.authorId === actor.id);
+      if (!item) throw new RepoError("NOT_FOUND", "Düzenleyebileceğin bir rota bulunamadı.");
+      Object.assign(item, data);
+    });
+  },
+
+  async deleteItinerary(id) {
+    const actor = currentUser();
+    await store().transact((s) => {
+      const index = s.itineraries?.findIndex((itinerary) => itinerary.id === id && itinerary.authorId === actor.id) ?? -1;
+      if (index < 0) throw new RepoError("NOT_FOUND", "Silebileceğin bir rota bulunamadı.");
+      s.itineraries?.splice(index, 1);
+    });
+  },
   async findSimilarAnswers(q) {
     const s = store().read();
     const now = store().now();

@@ -2,6 +2,7 @@
 // Mock (Faz 1) ve Http (Faz 2) adapter'ları bu arayüzü uygular. Aktör her zaman oturumdan alınır.
 import type {
   Answer,
+  AnswerLikes,
   AnswerPatch,
   AnswerSummary,
   ArchivedAnswer,
@@ -60,6 +61,7 @@ export interface Repository {
   getQuestionThread(questionId: Id): Promise<QuestionThread>;
   /** teşekkür ekranı güncel skoru gösterir */
   rateAnswer(input: RateAnswerInput): Promise<{ rating: Rating; localScore: number | null }>;
+  likeAnswer(answerId: Id): Promise<AnswerLikes>;
 
   // Lokal
   getInbox(): Promise<InboxView>;

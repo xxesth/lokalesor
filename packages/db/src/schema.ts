@@ -186,6 +186,15 @@ export const ratings = pgTable(
   (t) => [uniqueIndex("ratings_answer_tourist_uq").on(t.answerId, t.touristId)],
 );
 
+export const answerLikes = pgTable(
+  "answer_likes",
+  {
+    answerId: text().notNull().references(() => answers.id, { onDelete: "cascade" }),
+    userId: text().notNull().references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.answerId, t.userId] }), index("answer_likes_user_idx").on(t.userId)],
+);
+
 export const systemMessages = pgTable(
   "system_messages",
   {

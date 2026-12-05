@@ -52,8 +52,8 @@ export function registerLocalRoutes(instance: FastifyInstance, core: CoreContext
       response: { 200: localProfile },
     },
     async handler(request) {
-      await auth.require(request);
-      return getLocalProfile(core, request.params.id);
+      const { session } = await auth.require(request);
+      return getLocalProfile(core, request.params.id, session.user.id);
     },
   });
 }

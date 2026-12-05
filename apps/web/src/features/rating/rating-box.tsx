@@ -107,6 +107,8 @@ export function RatingBox({
       setScore(r.localScore);
       void qc.invalidateQueries({ queryKey: qk.thread(answer.questionId) });
       void qc.invalidateQueries({ queryKey: qk.profile(answer.localId) });
+      void qc.invalidateQueries({ queryKey: qk.popularLists() });
+      void qc.invalidateQueries({ queryKey: qk.similarLists() });
     },
   });
 

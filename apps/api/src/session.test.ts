@@ -142,6 +142,68 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     await pool.end();
   });
 
+  it("counts one like per viewer and rejects inaccessible or self-authored answers", async () => {
+    const owner = await signin("efe");
+    const author = await signin("mert");
+    const reader = await signin("nevin");
+    const assignee = await signin("caglar");
+    const questionIds = [newId(), newId()];
+    const publicId = newId();
+    const privateId = newId();
+    const like = (id: string, headers?: typeof owner) => app.inject({ method: "POST", url: `/api/answers/${id}/like`, headers });
+    const profile = async (headers: typeof owner) => {
+      const response = await app.inject({ url: "/api/locals/mert", headers });
+      expect(response.statusCode, response.body).toBe(200);
+      return response.json<LocalProfile>();
+    };
+    try {
+      await db.insert(questions).values(questionIds.map((id): typeof questions.$inferInsert => ({
+        id, touristId: "efe", city: "istanbul", text: "Where can I find dinner tonight?",
+        topic: "local_food", budget: "low", status: "answered",
+      })));
+      await db.insert(answers).values([publicId, privateId].map((id, index) => ({
+        id, questionId: questionIds[index]!, localId: "mert", text: "Try the market near the pier.", archived: id === publicId,
+      })));
+      const now = new Date();
+      await db.insert(assignments).values({
+        id: newId(), questionId: questionIds[1]!, localId: "caglar", attempt: 1, status: "expired",
+        assignedAt: now, deadline: now, resolvedAt: now,
+      });
+      const before = await profile(reader);
+      expect((await like(publicId)).statusCode).toBe(401);
+      expect((await like(publicId, author)).statusCode).toBe(403);
+      expect((await like(privateId, reader)).statusCode).toBe(403);
+      expect((await app.inject({ url: `/api/questions/${questionIds[0]}`, headers: reader })).statusCode).toBe(403);
+
+      for (const response of await Promise.all([like(publicId, reader), like(publicId, reader)])) {
+        expect(response.statusCode, response.body).toBe(200);
+        expect(response.json()).toEqual({ usefulCount: 1, likedByMe: true });
+      }
+      const afterReader = await profile(reader);
+      expect(afterReader.stats).toEqual(before.stats);
+      expect(afterReader.progress.xp).toBe(before.progress.xp + 5);
+      expect(afterReader.recentAnswers).toContainEqual(expect.objectContaining({ answer: expect.objectContaining({ id: publicId }), likedByMe: true, usefulCount: 1 }));
+      const publicPage = await app.inject({ url: "/api/archive/popular?city=istanbul", headers: reader });
+      expect(publicPage.json().items).toContainEqual(expect.objectContaining({ answer: expect.objectContaining({ id: publicId }), likedByMe: true, usefulCount: 1 }));
+
+      expect((await like(publicId, owner)).json()).toEqual({ usefulCount: 2, likedByMe: true });
+      expect((await app.inject({
+        method: "POST", url: `/api/answers/${publicId}/rating`, headers: owner,
+        payload: { useful: true, upToDate: null, trustworthy: null },
+      })).statusCode).toBe(200);
+      expect((await like(publicId, owner)).json()).toEqual({ usefulCount: 2, likedByMe: true });
+      expect((await like(privateId, assignee)).json()).toEqual({ usefulCount: 1, likedByMe: true });
+      const thread = await app.inject({ url: `/api/questions/${questionIds[1]}`, headers: assignee });
+      expect(thread.json<QuestionThread>().items).toContainEqual(expect.objectContaining({ type: "answer", usefulCount: 1, likedByMe: true }));
+      expect((await profile(reader)).progress.xp).toBe(before.progress.xp + 15);
+    } finally {
+      await db.delete(questions).where(inArray(questions.id, questionIds));
+      for (const headers of [owner, author, reader, assignee]) {
+        await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+      }
+    }
+  });
+
   it("lists the seeded profiles without exposing emails or duplicates", async () => {
     const response = await app.inject("/api/auth/demo/users");
     expect(response.statusCode).toBe(200);

@@ -98,6 +98,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `moderation.test.ts` | Engel görünürlüğü ve eşzamanlı şikâyet tekrarları için PostgreSQL testleri |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
 | `answers.ts` | Cevap gönderme, değerlendirme ve cevabı yazan kişinin düzenlemesi |
+| `answer-likes.ts` | Beğeni yetkisi, kayıt işlemi ve tekrar oyları birleştiren toplam |
+| `question-access.ts` | Özel soru konuşması için ortak görüntüleme yetkisi |
 | `avatars.ts` | Avatar adresini kaydetme ve önceki nesneyi commit sonrasında silme |
 | `inbox.ts` | `getInbox` |
 | `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
@@ -204,7 +206,7 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 | `rating/` | `RatingBox` (teşekkür durumu dahil), `ReportForm` (şikâyet) (4-detay-tesekkur) |
 | `inbox/` | `InboxList`, `InboxItem`, `CapacityMeter`, `AnsweredToday`, `InboxEmpty` (5-gelen-*) |
 | `home/` | (yukarıdakine ek) `LocalHome`: lokal rolünün ana sayfası (kapasite, bekleyenler, havuz özeti) |
-| `answer/` | `AnswerForm` (`assignmentId` varsa atamayı cevaplar + "Bilmiyorum, sıradakine geçsin"; yoksa açık havuzdan cevaplar), `AnswerTemplates` (5-cevapla) |
+| `answer/` | `AnswerForm` (`assignmentId` varsa atamayı cevaplar + "Bilmiyorum, sıradakine geçsin"; yoksa açık havuzdan cevaplar), `AnswerTemplates` (5-cevapla), `AnswerLikeButton` (cevap beğenisi) |
 | `pool/` | `PoolSection` (gelen kutusunun altında açık havuz, yerinde cevap formu), `useOpenPool` (`pool:{şehir}` kanalı). Tasarımı yok, stil rehberine göre |
 | `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok); `ProfileEditPage` (tasarımı yok) |
 | `profile/local-progress-card.tsx` | Lokalin seviyesi ve rozetleri. Rozet görselleri `apps/web/public/badges/` altında |

@@ -1,11 +1,11 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { ROUTES, answerPatch, rateAnswerInput, submitAnswerInput } from "@lokale/contracts";
-import { rateAnswer, submitAnswer, updateAnswer, type CoreContext } from "@lokale/core";
+import { likeAnswer, rateAnswer, submitAnswer, updateAnswer, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { runIdempotent } from "@/plugins/idempotency";
 import type { createSessionReader } from "@/plugins/session";
-import { answerResponse, ratingResponse } from "@/schemas/questions";
+import { answerLikesResponse, answerResponse, ratingResponse } from "@/schemas/questions";
 
 export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContext, auth: ReturnType<typeof createSessionReader>): void {
   const app = instance.withTypeProvider<ZodTypeProvider>();
@@ -35,6 +35,20 @@ export function registerAnswerRoutes(instance: FastifyInstance, core: CoreContex
     async handler(request, reply) {
       const { session } = await auth.require(request);
       return runIdempotent(core, request, reply, session.user.id, () => rateAnswer(core, session.user, { ...request.body, answerId: request.params.id }));
+    },
+  });
+
+  app.route({
+    method: ROUTES.likeAnswer.method,
+    url: ROUTES.likeAnswer.path,
+    schema: {
+      description: "Görme yetkin olan bir cevabı beğenir. Kullanıcı başına bir beğeni sayılır.",
+      params: z.object({ id: z.string().min(1) }),
+      response: { 200: answerLikesResponse },
+    },
+    async handler(request, reply) {
+      const { session } = await auth.require(request);
+      return runIdempotent(core, request, reply, session.user.id, () => likeAnswer(core, session.user.id, request.params.id));
     },
   });
 

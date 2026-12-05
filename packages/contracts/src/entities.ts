@@ -166,9 +166,14 @@ export interface Report {
 
 // --- Görünüm modelleri (Repository bunları döndürür) ---
 
+export interface AnswerLikes {
+  usefulCount: number;
+  likedByMe: boolean;
+}
+
 export type ThreadItem =
   | { type: "system"; message: SystemMessage }
-  | { type: "answer"; answer: Answer; local: LocalSummary };
+  | ({ type: "answer"; answer: Answer; local: LocalSummary } & AnswerLikes);
 
 export interface AssignmentWithLocal extends Assignment {
   local: LocalSummary;
@@ -221,7 +226,7 @@ export interface InboxView {
   capacity: Capacity;
 }
 
-export interface ArchivedAnswer {
+export interface ArchivedAnswer extends AnswerLikes {
   questionId: Id;
   questionText: string;
   topic: Topic;
@@ -229,7 +234,6 @@ export interface ArchivedAnswer {
   district: DistrictId | null;
   answer: Answer;
   local: LocalSummary;
-  usefulCount: number;
 }
 
 /** Benzer cevaplar listesindeki kayıt (ADR-039). */

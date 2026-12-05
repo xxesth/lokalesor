@@ -143,6 +143,24 @@ test("lokal seviyesini ve rozet koşullarını görür, turist kazanılmış roz
   await expect(publicProgress.getByText("Tecrübe konuşuyor", { exact: true })).toHaveCount(0);
 });
 
+test("bir turist başkasının arşiv cevabını beğenir ve lokal XP kazanır", async ({ context }) => {
+  const tourist = await context.newPage();
+  await login(tourist, "Efe Genç");
+  await tourist.goto("/profil/mert");
+  const card = tourist.locator("article").filter({ hasText: "Adalar'a gitmenin en pratik yolu" });
+  await card.getByRole("button", { name: "Beğen · 31" }).click();
+  const liked = card.getByRole("button", { name: "Beğenildi · 32" });
+  await expect(liked).toBeDisabled();
+  await tourist.reload();
+  await expect(liked).toBeDisabled();
+
+  const local = await context.newPage();
+  await login(local, "Mert Özçelik");
+  await local.goto("/profil/mert");
+  const progress = local.getByRole("region", { name: "Seviye 2" });
+  await expect(progress.getByText("50 XP", { exact: true })).toBeVisible();
+});
+
 test("soru geçmişi ve popüler sorular sonraki sayfayı yükler", async ({ page }) => {
   await login(page, "Efe Genç");
   await page.evaluate(() => {

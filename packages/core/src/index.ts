@@ -6,6 +6,7 @@ export { validateAccountLocation } from "./account-profile";
 export { toAssignment, toQuestion, toUser } from "./mappers";
 export { askQuestion, getMyQuestionStats, getQuestionThread, listMyQuestions, pageMyQuestions } from "./questions";
 export { rateAnswer, submitAnswer, updateAnswer } from "./answers";
+export { likeAnswer } from "./answer-likes";
 export { findSimilarAnswers, listMyArchive, listPopular, pageMyArchive } from "./archive";
 export { removeAvatar, uploadAvatar, type AvatarStorage } from "./avatars";
 export { configureDev, DevClockUnavailable, getDevState, resetDevDemo } from "./dev";

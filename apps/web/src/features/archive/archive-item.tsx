@@ -2,7 +2,8 @@ import type { ArchivedAnswer } from "@lokale/contracts";
 import { TOPIC_LABELS } from "@lokale/domain";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
-import { SealIcon, ThumbUpIcon } from "@/components/ui/icons";
+import { SealIcon } from "@/components/ui/icons";
+import { AnswerLikeButton } from "@/features/answer/answer-like-button";
 import { cn } from "@/lib/cn";
 import { formatDayMonth } from "@/lib/format";
 
@@ -55,7 +56,7 @@ export function ArchiveItem({
         )}
       </H>
       <p className="text-ui text-ink-2">&ldquo;{item.answer.text}&rdquo;</p>
-      <div className={cn("mt-1 flex items-center gap-2 text-meta", size === "profile" && "lg:text-small")}>
+      <div className={cn("mt-1 flex flex-wrap items-center gap-2 text-meta", size === "profile" && "lg:text-small")}>
         {showLocal && (
           <Link href={`/profil/${item.local.id}`} className="relative z-10 -my-2.5 inline-flex min-h-11 items-center gap-2 font-semibold hover:text-ink">
             <Avatar name={item.local.name} color={item.local.color} src={item.local.avatarUrl} size={24} />
@@ -67,17 +68,14 @@ export function ArchiveItem({
           {formatDayMonth(item.answer.createdAt)}
           {item.answer.editedAt !== null && " · düzenlendi"}
         </span>
-        <span className="ml-auto inline-flex items-center gap-1.5 text-ink-2">
-          {variant === "card" ? (
-            <>
+        <div className="ml-auto flex flex-wrap items-center gap-2 text-ink-2">
+          {variant === "card" && (
+            <span className="inline-flex items-center gap-1.5">
               <SealIcon size={14} /> <span className="font-semibold">Lokal onaylı</span>
-            </>
-          ) : (
-            <>
-              <ThumbUpIcon size={14} /> {item.usefulCount} faydalı
-            </>
+            </span>
           )}
-        </span>
+          <AnswerLikeButton answer={item.answer} usefulCount={item.usefulCount} likedByMe={item.likedByMe} />
+        </div>
       </div>
     </article>
   );

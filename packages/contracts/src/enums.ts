@@ -38,3 +38,6 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export const REPORT_REASONS = ["spam", "wrong_info", "rude", "personal_info", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const LOCAL_BADGES = ["first_step", "rabbit", "local_regular", "traveler_guide", "experience"] as const;
+export type LocalBadge = (typeof LOCAL_BADGES)[number];

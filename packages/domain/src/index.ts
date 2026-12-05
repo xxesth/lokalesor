@@ -8,6 +8,7 @@ export { dative, genitive } from "./messages";
 export * from "./matching";
 export * from "./reassignment";
 export * from "./stats";
+export * from "./local-progress";
 export * from "./similarity";
 export * from "./answer-templates";
 export { DEMO_PEOPLE } from "./demo-people";

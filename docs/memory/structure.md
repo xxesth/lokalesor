@@ -68,6 +68,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `messages.ts` | Otomatik mesaj ve bildirim metinleri |
 | `answer-templates.ts` | Lokal için hazır cevap şablonları |
 | `stats.ts` | `computeLocalStats()`: medyan süre, yanıt oranı, Local Score; `formatEta()` |
+| `local-progress.ts` | Cevap ve faydalı oy XP'si, seviye eşikleri ve rozet koşulları |
 | `similarity.ts` | Benzer soru bulma (mock için kelime eşleşmesi, `scoreSimilar`) |
 | `summary.ts` | Otomatik özet: komut metni, JSON şeması, çıktı denetimi (`parseSummary`; kaynaksız cümle atılır) (ADR-039) |
 | `*.test.ts` | Her dosyanın yanında birim testi |
@@ -102,6 +103,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
 | `local-stats.ts` | Profiller ve değerlendirme API'si için oy sayıları ve yanıt oranları |
 | `itineraries.ts` | Lokal rotalarının şehir ve yazara göre sayfalanması, yayımlama ve sahiplik denetimi |
+| `local-progress.ts` | Profil için soru, cevap, faydalı oy, açık havuz ve farklı turist sayılarını okur |
 | `sessions.ts` | Oturum tercihlerini değiştirme, demo profillerini ekleme ve sorgulama |
 | `account-profile.ts` | Kayıt şehri ve semtini doğrular, doğrulanmamış e-posta hesaplarını eşleştirme dışında tutar |
 | `demo-seed.ts` | Ortak demo senaryosunu demo veritabanına transaction içinde yazar |
@@ -205,6 +207,7 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 | `answer/` | `AnswerForm` (`assignmentId` varsa atamayı cevaplar + "Bilmiyorum, sıradakine geçsin"; yoksa açık havuzdan cevaplar), `AnswerTemplates` (5-cevapla) |
 | `pool/` | `PoolSection` (gelen kutusunun altında açık havuz, yerinde cevap formu), `useOpenPool` (`pool:{şehir}` kanalı). Tasarımı yok, stil rehberine göre |
 | `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok); `ProfileEditPage` (tasarımı yok) |
+| `profile/local-progress-card.tsx` | Lokalin seviyesi ve rozetleri. Rozet görselleri `apps/web/public/badges/` altında |
 | `archive/` | `ArchiveItem` (`href` ile başlık bağlantı olur), `MyAnswerList` (düzenle + arşive ekle/kaldır; Cevaplarım ve Soru arşivim ortak), `MyArchivePage` (lokalin arşivi) |
 | `itinerary/` | Profil ve turist ana sayfasında rota listesi, düzenleme formu, numaralı durak şablonu ve sorgu kancaları |
 | `notifications/` | `NotificationBell` (masaüstünde açılır kutu: ilk 4 + "Tüm bildirimleri gör", telefonda `/bildirimler`), `NotificationList` (`variant` page/popover, gün başlıkları, acil kart), `MarkAllReadButton`, `useNotifications` (7-bildirim-*) |

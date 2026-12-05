@@ -123,6 +123,26 @@ test("lokal rota yayımlar, turist şehirde ve lokal profilinde okur", async ({ 
   await expect(local.getByText("Henüz bir rota yayımlamadın.")).toBeVisible();
 });
 
+test("lokal seviyesini ve rozet koşullarını görür, turist kazanılmış rozetleri okur", async ({ context }) => {
+  const local = await context.newPage();
+  await login(local, "Nevin Arslan");
+  await local.goto("/profil/nevin");
+  const own = local.getByRole("region", { name: "Seviye 1" });
+  await expect(own.getByText("45 XP", { exact: true })).toBeVisible();
+  await expect(own.getByText("İlk Adım", { exact: true })).toBeVisible();
+  await expect(own.getByText("Tecrübe konuşuyor", { exact: true })).toBeVisible();
+  await expect(own.getByText("Henüz kazanılmadı", { exact: true })).toHaveCount(4);
+  const image = own.locator('img[src="/badges/first_step.webp"]');
+  await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+
+  const tourist = await context.newPage();
+  await login(tourist, "Efe Genç");
+  await tourist.goto("/profil/nevin");
+  const publicProgress = tourist.getByRole("region", { name: "Seviye 1" });
+  await expect(publicProgress.getByText("İlk Adım", { exact: true })).toBeVisible();
+  await expect(publicProgress.getByText("Tecrübe konuşuyor", { exact: true })).toHaveCount(0);
+});
+
 test("soru geçmişi ve popüler sorular sonraki sayfayı yükler", async ({ page }) => {
   await login(page, "Efe Genç");
   await page.evaluate(() => {

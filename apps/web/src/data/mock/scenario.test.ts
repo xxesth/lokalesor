@@ -82,6 +82,8 @@ describe("demo senaryosu", () => {
     const after = await repo.getLocalProfile("nevin");
     expect(after.stats.answeredCount).toBe(before.stats.answeredCount + 1);
     expect(after.stats.ratedCount).toBe(before.stats.ratedCount + 1);
+    expect(before.progress.xp).toBe(45);
+    expect(after.progress).toMatchObject({ xp: 60, level: 2, levelXp: 10, badges: ["first_step"] });
 
     // 8. Benzer soru sorulurken Nevin'in arşivdeki cevabı önerilir
     const similar = await repo.findSimilarAnswers({ city: "istanbul", text: "Kadıköy'de öğrenci bütçesine uygun akşam yemeği" });
@@ -130,6 +132,7 @@ describe("demo senaryosu", () => {
     const qid = pool[0]!.question.id;
     const ans = await repo.answerFromPool({ questionId: qid, text: "Kabataş'tan Adalar vapuruna bin, dönüşte Üsküdar'a geç.", templateId: null, archive: true });
     expect(ans.localId).toBe("mert");
+    expect((await repo.getLocalProfile("mert")).progress).toMatchObject({ xp: 55, badges: ["first_step", "rabbit"] });
     // gönüllü cevap kapasiteyi harcamaz
     expect((await repo.getInbox()).capacity.used).toBe(0);
 

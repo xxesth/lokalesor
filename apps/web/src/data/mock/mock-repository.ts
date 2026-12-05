@@ -48,6 +48,8 @@ import {
   MOCK_DUPLICATE_SCORE,
   SUMMARY_MAX_SOURCES,
   computeLocalStats,
+  computeLocalProgress,
+  DEMO_HISTORY_TOURIST_ID,
   computeTouristStats,
   deadlineFor,
   formatEta,
@@ -127,6 +129,27 @@ function userById(s: MockState, id: Id): User {
 
 function statsOf(s: MockState, localId: Id, now: number) {
   return computeLocalStats(localId, s.assignments, s.answers, s.ratings, now, cfgOf(s));
+}
+
+function progressOf(s: MockState, localId: Id) {
+  const questions = new Map(s.questions.map((question) => [question.id, question]));
+  const pooled = new Set(s.messages.filter(({ kind }) => kind === "open_pool").map(({ questionId }) => questionId));
+  const answered = new Map<Id, Id>();
+  const travelers = new Set<Id>();
+  let poolAnswers = 0;
+  for (const answer of s.answers) {
+    if (answer.localId !== localId) continue;
+    const tourist = questions.get(answer.questionId)?.touristId;
+    if (!tourist || tourist === localId || tourist === DEMO_HISTORY_TOURIST_ID) continue;
+    answered.set(answer.id, tourist);
+    travelers.add(tourist);
+    if (pooled.has(answer.questionId)) poolAnswers++;
+  }
+  const usefulVotes = new Set(s.ratings.filter((r) => r.useful === true && answered.get(r.answerId) === r.touristId).map((r) => r.answerId)).size;
+  return computeLocalProgress({
+    answers: answered.size, usefulVotes, travelers: travelers.size, poolAnswers,
+    asked: s.questions.filter((question) => question.touristId === localId).length,
+  });
 }
 
 function summary(s: MockState, u: User, now: number): LocalSummary {
@@ -680,6 +703,7 @@ export const mockRepository: Repository = {
     return {
       ...summary(s, u, now),
       stats: statsOf(s, u.id, now),
+      progress: progressOf(s, u.id),
       topics: u.interests,
       recentAnswers: archivedAnswers(s, now, (_q, a) => a.localId === u.id)
         .sort((a, b) => b.answer.createdAt - a.answer.createdAt)

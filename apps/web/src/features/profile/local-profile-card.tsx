@@ -11,6 +11,7 @@ import { VerifiedBadge, VerifiedSeal } from "@/components/ui/verified";
 import { cn } from "@/lib/cn";
 import { personStyle } from "@/lib/person-color";
 import { ArchiveItem } from "@/features/archive";
+import { LocalProgressCard } from "./local-progress-card";
 
 function place(p: LocalProfile) {
   return [cityName(p.homeCity), districtName(p.homeDistrict)].filter(Boolean).join(" · ");
@@ -65,7 +66,7 @@ export function LocalProfileCompact({ p }: { p: LocalProfile }) {
             <span className="inline-flex items-center gap-1.5 text-body-l font-bold">
               {p.name} {p.verified && <VerifiedSeal />}
             </span>
-            <span className="text-meta text-gray">{place(p)}</span>
+            <span className="text-meta text-gray">{place(p)} · Seviye {p.progress.level}</span>
           </div>
         </div>
         <LocalStatsRow p={p} />
@@ -107,6 +108,7 @@ export function LocalProfileFull({ p, actions, own = false }: { p: LocalProfile;
             {actions}
           </div>
           <LocalStatsRow p={p} size="l" />
+          <LocalProgressCard progress={p.progress} own={own} />
           <section className="flex flex-col gap-2.5">
             <h2 className="text-lead font-bold lg:text-body-l">{own ? "Cevapladığın konular" : "Cevapladığı konular"}</h2>
             <div className="flex flex-wrap gap-1.5">

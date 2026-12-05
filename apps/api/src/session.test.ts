@@ -452,6 +452,9 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       const profile = await app.inject({ url: "/api/locals/nevin", headers: owner });
       expect(profile.statusCode).toBe(200);
       expect(profile.json<LocalProfile>().stats).toMatchObject({ localScore: 50, answeredCount: 3, ratedCount: 2 });
+      expect(profile.json<LocalProfile>().progress).toEqual({
+        xp: 35, level: 1, levelXp: 35, xpPerLevel: 50, badges: ["first_step"],
+      });
       const read = (headers: typeof owner) => app.inject({ url: `/api/questions/${questionIds[2]}`, headers });
       expect((await read(owner)).json<QuestionThread>().myRating).toEqual(success?.json().rating);
       expect((await read(local)).json<QuestionThread>().myRating).toBeNull();
@@ -927,6 +930,9 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect(updated.json<PoolItem[]>().some(({ question }) => question.id === questionId)).toBe(false);
       const thread = await app.inject({ url: `/api/questions/${questionId}`, headers: owner });
       expect(thread.json<QuestionThread>()).toMatchObject({ question: { status: "answered" }, assignments: [] });
+      const profile = await app.inject({ url: "/api/locals/mert", headers: owner });
+      expect(profile.statusCode).toBe(200);
+      expect(profile.json<LocalProfile>().progress).toMatchObject({ xp: 10, badges: ["first_step", "rabbit"] });
     } finally {
       await db.delete(questions).where(eq(questions.id, questionId));
       for (const headers of [first, other, owner]) {

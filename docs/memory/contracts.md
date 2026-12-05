@@ -79,8 +79,17 @@ export interface LocalSummary {          // kartlarda ve listelerde kullanılır
 
 export interface LocalProfile extends LocalSummary {
   stats: LocalStats;
+  progress: LocalProgress;
   topics: Topic[];
   recentAnswers: ArchivedAnswer[];
+}
+
+export interface LocalProgress {
+  xp: number;        // toplam XP
+  level: number;     // 1'den başlar
+  levelXp: number;   // bu seviyede kazanılan XP
+  xpPerLevel: number;
+  badges: LocalBadge[]; // kazanılmış rozetler
 }
 
 export type QuestionStatus = "pending" | "assigned" | "answered" | "open_pool";

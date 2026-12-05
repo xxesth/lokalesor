@@ -194,7 +194,7 @@ Bağımlılıklar:
 - [ ] KPI paneli: medyan yanıt süresi, 24 saatte yanıt oranı, yeniden atama sayısı
 - [ ] Profil doğrulama akışı (telefon/kimlik)
 - [ ] Lokallerin rotaları
-- [ ] Seviye sistemi ve rozetler
+- [x] Seviye sistemi ve rozetler: cevap ve faydalı oy XP'si, profil ilerlemesi ve beş rozet.
 - [ ] Local Partner ve sponsorlu öneriler ("Sponsorlu" etiketiyle)
 - [ ] Kayıtta kişi rengi seçimi
 - [ ] Ölçek: okuma replikası, şehre göre sharding planı, gerekirse realtime servisinin Rust'a taşınması

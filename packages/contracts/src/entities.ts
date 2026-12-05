@@ -1,6 +1,7 @@
 import type {
   AssignmentStatus,
   Budget,
+  LocalBadge,
   NotificationKind,
   PersonColor,
   QuestionStatus,
@@ -58,8 +59,17 @@ export interface LocalSummary {
 
 export interface LocalProfile extends LocalSummary {
   stats: LocalStats;
+  progress: LocalProgress;
   topics: Topic[];
   recentAnswers: ArchivedAnswer[];
+}
+
+export interface LocalProgress {
+  xp: number;
+  level: number;
+  levelXp: number;
+  xpPerLevel: number;
+  badges: LocalBadge[];
 }
 
 export interface Question {

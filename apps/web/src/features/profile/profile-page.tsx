@@ -1,6 +1,7 @@
 "use client";
 import type { Id } from "@lokale/contracts";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { BackIcon } from "@/components/ui/icons";
 import { ButtonLink } from "@/components/ui/button";
 import { ErrorNote, Loading } from "@/components/ui/misc";
@@ -10,13 +11,21 @@ import { useLocalProfile } from "./hooks";
 import { LocalProfileFull } from "./local-profile-card";
 import { TouristProfile } from "./tourist-profile";
 
-export function ProfilePage({ id }: { id: Id }) {
+export function ProfilePage({ id, showBadges = false }: { id: Id; showBadges?: boolean }) {
   const router = useRouter();
   const { session, role } = useSession();
   const own = session?.user.id === id;
   // Turist modunda kendi profiline bakan, lokal istatistiklerini değil kendi sorularını görür.
   const touristSelf = own && role === "tourist";
-  const profile = useLocalProfile(touristSelf ? null : id);
+  const showTouristProfile = touristSelf && !showBadges;
+  const profile = useLocalProfile(showTouristProfile ? null : id);
+  const badgesReady = showBadges && profile.isSuccess;
+  useEffect(() => {
+    if (!badgesReady) return;
+    const section = document.getElementById("rozetler");
+    section?.scrollIntoView();
+    section?.focus({ preventScroll: true });
+  }, [badgesReady, id]);
   return (
     <>
       <AppHeader hideOnMobile />
@@ -32,7 +41,7 @@ export function ProfilePage({ id }: { id: Id }) {
             <BackIcon />
           </button>
         )}
-        {touristSelf && (
+        {showTouristProfile && (
           <TouristProfile
             actions={
               <nav aria-label="Profil işlemleri" className="flex flex-wrap gap-2 pt-1">
@@ -54,9 +63,9 @@ export function ProfilePage({ id }: { id: Id }) {
         {profile.data && (
           <LocalProfileFull
             p={profile.data}
-            own={own}
+            own={own && !touristSelf}
             actions={
-              own && (
+              own && !touristSelf && (
                 <nav aria-label="Profil işlemleri" className="flex flex-wrap gap-2 pt-1">
                   <ButtonLink href="/profil/duzenle" variant="secondary" size="md">
                     Profili düzenle

@@ -23,11 +23,12 @@ type Variant = "page" | "popover";
  * Sistemin kendiliğinden ürettiği bildirimler: gri sistem ikonu ve "· Otomatik" (kural 9 ve 10).
  * Atama bildirimlerinde `actor` lokal olarak dolu gelse de olayı insan değil sistem yapar.
  */
-const AUTO_KINDS: NotificationKind[] = ["question_assigned", "question_reassigned", "new_question", "assignment_expired"];
+const AUTO_KINDS: NotificationKind[] = ["question_assigned", "question_reassigned", "new_question", "assignment_expired", "badge_earned"];
 /** Açıklama satırında sorunun ilk satırını gösteren türler (tasarım 7-bildirim). */
 const EXCERPT_KINDS: NotificationKind[] = ["answer_received", "answer_rated"];
 
 function hrefFor(n: Notification, isLocalRole: boolean): string {
+  if (n.kind === "badge_earned") return `/profil/${encodeURIComponent(n.userId)}?rozetler=1#rozetler`;
   if (n.kind === "new_question") return `/lokal/gelen-kutusu?soru=${n.questionId}`;
   if (n.kind === "assignment_expired" || n.kind === "answer_rated") return isLocalRole ? "/lokal/gelen-kutusu" : `/soru/${n.questionId}`;
   return `/soru/${n.questionId}`;

@@ -4,6 +4,7 @@ import { localScoreFromRatings, messages } from "@lokale/domain";
 import { eq } from "drizzle-orm";
 import type { CoreContext } from "./context";
 import { newId } from "./ids";
+import { trackBadgeProgress } from "./local-progress";
 import { readLocalRatingCounts } from "./local-stats";
 import { toAnswer, toRating } from "./mappers";
 import { withTx, type Tx } from "./tx";
@@ -12,11 +13,14 @@ import { addSystemMessage, notify } from "./writes";
 export async function insertAnswer(
   tx: Tx, questionId: Id, localId: Id, input: Pick<SubmitAnswerInput, "text" | "templateId" | "archive">,
 ): Promise<Answer | null> {
+  const badges = await trackBadgeProgress(tx, localId, questionId);
   const [row] = await tx.db.insert(answers).values({
     id: newId(), questionId, localId, text: input.text,
     templateId: input.templateId, archived: input.archive, createdAt: new Date(tx.now),
   }).onConflictDoNothing({ target: answers.questionId }).returning();
-  return row ? toAnswer(row) : null;
+  if (!row) return null;
+  await badges();
+  return toAnswer(row);
 }
 
 export async function completeAnswer(tx: Tx, question: Pick<Question, "id" | "touristId">, local: Pick<User, "id" | "name">): Promise<void> {
@@ -62,6 +66,7 @@ export function rateAnswer(ctx: CoreContext, actor: Pick<User, "id" | "name">, i
     if (!answer) throw new RepoError("NOT_FOUND", "Cevap bulunamadı.");
     if (answer.touristId !== actor.id) throw new RepoError("FORBIDDEN", "Sadece soruyu soran değerlendirebilir.");
 
+    const badges = input.useful === true ? await trackBadgeProgress(tx, answer.localId, answer.questionId) : undefined;
     const [rating] = await tx.db.insert(ratings).values({
       id: newId(), answerId: answer.id, touristId: actor.id, useful: input.useful,
       upToDate: input.upToDate, trustworthy: input.trustworthy, createdAt: new Date(tx.now),
@@ -70,6 +75,7 @@ export function rateAnswer(ctx: CoreContext, actor: Pick<User, "id" | "name">, i
 
     tx.publish(channel.question(answer.questionId));
     if (input.useful === true) {
+      await badges?.();
       await notify(tx, {
         userId: answer.localId, kind: "answer_rated", questionId: answer.questionId,
         text: messages.answerRated(actor.name), actorId: actor.id,

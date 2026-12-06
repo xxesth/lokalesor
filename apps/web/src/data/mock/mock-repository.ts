@@ -31,6 +31,7 @@ import {
   type AssignmentWithLocal,
   type Channel,
   type Id,
+  type LocalBadge,
   type ListPageQuery,
   type LocalSummary,
   type Notification,
@@ -50,6 +51,7 @@ import {
   computeLocalStats,
   computeLocalProgress,
   DEMO_HISTORY_TOURIST_ID,
+  LOCAL_BADGE_LABELS,
   computeTouristStats,
   deadlineFor,
   formatEta,
@@ -205,10 +207,20 @@ function notify(
   actor: LocalSummary | null,
   now: number,
   touch: Touch,
+  id = store().nextId(s, "n"),
 ) {
-  const n: Notification = { id: store().nextId(s, "n"), userId, kind, actor, questionId: q.id, text, read: false, createdAt: now };
+  const n: Notification = { id, userId, kind, actor, questionId: q.id, text, read: false, createdAt: now };
   s.notifications.push(n);
   touch(channel.notifications(userId));
+}
+
+function notifyEarnedBadges(s: MockState, userId: Id, q: Question, before: LocalBadge[], now: number, touch: Touch) {
+  for (const badge of progressOf(s, userId).badges) {
+    const id = `badge:${userId}:${badge}`;
+    if (!before.includes(badge) && !s.notifications.some((notification) => notification.id === id)) {
+      notify(s, userId, "badge_earned", q, messages.badgeEarned(LOCAL_BADGE_LABELS[badge].name), null, now, touch, id);
+    }
+  }
 }
 
 function withLocal(s: MockState, a: Assignment, now: number): AssignmentWithLocal {
@@ -442,6 +454,7 @@ export const mockRepository: Repository = {
     const me = currentUser();
     const data = parse(askQuestionInput, input);
     return store().transact((s, now, touch) => {
+      const before = progressOf(s, me.id).badges;
       const q: Question = {
         id: store().nextId(s, "q"),
         touristId: me.id,
@@ -456,6 +469,7 @@ export const mockRepository: Repository = {
         createdAt: now,
       };
       s.questions.push(q);
+      notifyEarnedBadges(s, me.id, q, before, now, touch);
       assignNext(s, q, now, touch, null);
       touch(channel.notifications(me.id));
       return questionSummary(s, q, now);
@@ -543,9 +557,11 @@ export const mockRepository: Repository = {
         trustworthy: data.trustworthy,
         createdAt: now,
       };
+      const before = data.useful === true ? progressOf(s, answer.localId).badges : undefined;
       s.ratings.push(rating);
       touch(channel.question(q.id));
-      if (data.useful) {
+      if (before) {
+        notifyEarnedBadges(s, answer.localId, q, before, now, touch);
         notify(s, answer.localId, "answer_rated", q, messages.answerRated(me.name), summary(s, me, now), now, touch);
       }
       return { rating, localScore: statsOf(s, answer.localId, now).localScore };
@@ -583,7 +599,7 @@ export const mockRepository: Repository = {
 
   async likeAnswer(answerId) {
     const me = currentUser();
-    return store().transact((s, _now, touch) => {
+    return store().transact((s, now, touch) => {
       const answer = s.answers.find((a) => a.id === answerId);
       const question = s.questions.find((q) => q.id === answer?.questionId);
       if (!answer || !question) throw new RepoError("NOT_FOUND", "Cevap bulunamadı.");
@@ -591,8 +607,10 @@ export const mockRepository: Repository = {
       if (answer.localId === me.id) throw new RepoError("FORBIDDEN", "Kendi cevabını beğenemezsin.");
       const voters = answerVoters(s).get(answerId) ?? new Set<Id>();
       if (!voters.has(me.id)) {
+        const before = progressOf(s, answer.localId).badges;
         (s.answerLikes ??= []).push({ answerId, userId: me.id });
         voters.add(me.id);
+        notifyEarnedBadges(s, answer.localId, question, before, now, touch);
         touch(channel.question(question.id));
         touch(channel.inbox(answer.localId));
       }
@@ -620,7 +638,9 @@ export const mockRepository: Repository = {
         createdAt: now,
         editedAt: null,
       };
+      const before = progressOf(s, me.id).badges;
       s.answers.push(answer);
+      notifyEarnedBadges(s, me.id, q, before, now, touch);
       a.status = "answered";
       a.resolvedAt = now;
       q.status = "answered";
@@ -722,7 +742,9 @@ export const mockRepository: Repository = {
         createdAt: now,
         editedAt: null,
       };
+      const before = progressOf(s, me.id).badges;
       s.answers.push(answer);
+      notifyEarnedBadges(s, me.id, q, before, now, touch);
       q.status = "answered";
       addMessage(s, q, "answered", messages.answered(me.name), now, touch);
       notify(s, q.touristId, "answer_received", q, messages.notifyAnswerReceived(me.name), summary(s, me, now), now, touch);

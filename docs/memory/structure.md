@@ -101,6 +101,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
 | `answers.ts` | Cevap gönderme, değerlendirme ve cevabı yazan kişinin düzenlemesi |
 | `answer-likes.ts` | Beğeni yetkisi, kayıt işlemi ve tekrar oyları birleştiren toplam |
+| `answer-like-count.ts` | Beğeni ve faydalı oyu aynı kullanıcı için tek oy olarak sayan SQL ifadesi |
 | `question-access.ts` | Özel soru konuşması için ortak görüntüleme yetkisi |
 | `avatars.ts` | Avatar adresini kaydetme ve önceki nesneyi commit sonrasında silme |
 | `inbox.ts` | `getInbox` |

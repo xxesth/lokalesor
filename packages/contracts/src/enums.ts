@@ -33,6 +33,7 @@ export const NOTIFICATION_KINDS = [
   "new_question",
   "assignment_expired",
   "answer_rated",
+  "badge_earned",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

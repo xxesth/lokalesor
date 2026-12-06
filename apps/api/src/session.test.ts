@@ -1053,6 +1053,13 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       const profile = await app.inject({ url: "/api/locals/mert", headers: owner });
       expect(profile.statusCode).toBe(200);
       expect(profile.json<LocalProfile>().progress).toMatchObject({ xp: 10, badges: ["first_step", "rabbit"] });
+      const notifications = await app.inject({ url: "/api/notifications", headers: first });
+      expect(notifications.statusCode).toBe(200);
+      const earned = notifications.json<NotificationPage>().items.filter((item) => item.kind === "badge_earned");
+      expect(earned.map((item) => item.text).sort()).toEqual([
+        "Yeni bir rozet kazandın! Tavşan", "Yeni bir rozet kazandın! İlk Adım",
+      ].sort());
+      expect(earned.every((item) => !item.read && item.actor === null)).toBe(true);
     } finally {
       await db.delete(questions).where(eq(questions.id, questionId));
       for (const headers of [first, other, owner]) {

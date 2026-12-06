@@ -2,7 +2,8 @@ import { RepoError, type ArchivedAnswer, type Id, type ListPage, type ListPageQu
 import { answers, questions, users, type Db } from "@lokale/db";
 import { DAY, DEMO_HISTORY_TOURIST_ID } from "@lokale/domain";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
-import { likedByViewer, usefulCount } from "./answer-likes";
+import { usefulCount } from "./answer-like-count";
+import { likedByViewer } from "./answer-likes";
 import type { CoreContext } from "./context";
 import { cursorDate, descendingPageOrder, makePage, pastCursor, readPageQuery } from "./list-page";
 import { findSimilarMatches } from "./rag/similar";

@@ -133,6 +133,9 @@ describe("demo senaryosu", () => {
     const ans = await repo.answerFromPool({ questionId: qid, text: "Kabataş'tan Adalar vapuruna bin, dönüşte Üsküdar'a geç.", templateId: null, archive: true });
     expect(ans.localId).toBe("mert");
     expect((await repo.getLocalProfile("mert")).progress).toMatchObject({ xp: 55, badges: ["first_step", "rabbit"] });
+    expect((await repo.listNotifications()).items.filter((item) => item.kind === "badge_earned")).toMatchObject([
+      { text: "Yeni bir rozet kazandın! Tavşan", read: false, actor: null },
+    ]);
     // gönüllü cevap kapasiteyi harcamaz
     expect((await repo.getInbox()).capacity.used).toBe(0);
 
@@ -150,6 +153,9 @@ describe("demo senaryosu", () => {
     await as("gulcin");
     expect(await repo.listOpenPool()).toEqual([]);
     await expect(repo.answerFromPool({ questionId: pool[1]!.question.id, text: "Paris'ten cevap", templateId: null, archive: false })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await as("mert");
+    await repo.answerFromPool({ questionId: pool[1]!.question.id, text: "Kitapçının yanındaki sakin kafeye uğra.", templateId: null, archive: true });
+    expect((await repo.listNotifications()).items.filter((item) => item.kind === "badge_earned")).toHaveLength(1);
   });
 
   it("engelleme: iki yönlü; eşleştirme ve havuz engelli kişiyi atlar, kaldırınca geri gelir", async () => {

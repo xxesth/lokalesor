@@ -3,7 +3,8 @@ import { ProfilePage } from "@/features/profile";
 
 export const metadata: Metadata = { title: "Profil" };
 
-export default async function Page({ params }: PageProps<"/profil/[id]">) {
+export default async function Page({ params, searchParams }: PageProps<"/profil/[id]">) {
   const { id } = await params;
-  return <ProfilePage id={id} />;
+  const { rozetler } = await searchParams;
+  return <ProfilePage id={id} showBadges={rozetler === "1"} />;
 }

@@ -243,7 +243,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     const cityOnly = await app.inject({
       method: "PATCH", url: "/api/me/session", headers, payload: { currentCity: "ankara" },
     });
-    expect(cityOnly.json()).toMatchObject({ currentCity: "ankara", roleOverride: null });
+    expect(cityOnly.json()).toMatchObject({ currentCity: "ankara", roleOverride: "local" });
     expect((await app.inject({ url: "/api/me/session", headers })).json()).toEqual(cityOnly.json());
 
     const logout = await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
@@ -1065,6 +1065,35 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       for (const headers of [first, other, owner]) {
         await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
       }
+    }
+  });
+
+  it("preserves an inferred local role and uses the selected city for pool reads and writes", async () => {
+    const local = await signin("mert");
+    const tourist = await signin("efe");
+    const id = newId();
+    const url = `/api/pool/${id}/answer`;
+    const payload = { text: "Kreuzberg'de kanala doğru yürüyebilirsin.", templateId: null, archive: true };
+    try {
+      await db.insert(questions).values({
+        id, touristId: "efe", city: "berlin", text: "Berlin'de nerede yürüyüş yapabilirim?",
+        topic: "route", budget: "low", status: "open_pool", pooledAt: new Date(),
+      });
+      expect((await app.inject({ method: "POST", url, headers: local, payload })).statusCode).toBe(403);
+      const moved = await app.inject({
+        method: "PATCH", url: "/api/me/session", headers: local, payload: { currentCity: "berlin" },
+      });
+      expect(moved.statusCode).toBe(200);
+      expect(moved.json()).toMatchObject({ currentCity: "berlin", roleOverride: "local", user: { homeCity: "istanbul" } });
+      const list = await app.inject({ url: "/api/pool?limit=20", headers: local });
+      expect(list.statusCode).toBe(200);
+      expect(list.json().items).toContainEqual(expect.objectContaining({ question: expect.objectContaining({ id, city: "berlin" }) }));
+      const otherPool = await app.inject({ url: "/api/pool", headers: tourist });
+      expect(otherPool.json<PoolItem[]>().some(({ question }) => question.id === id)).toBe(false);
+      expect((await app.inject({ method: "POST", url, headers: local, payload })).statusCode).toBe(201);
+    } finally {
+      await db.delete(questions).where(eq(questions.id, id));
+      for (const headers of [local, tourist]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
     }
   });
 

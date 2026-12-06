@@ -48,6 +48,38 @@ test("turist modunda lokal arşivi rol kapısı gösterir", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Lokal moduna geç" })).toBeVisible();
 });
 
+test("rol aynı sayfada değişir ve lokal seçili şehrin havuzunu cevaplar", async ({ page }) => {
+  await login(page, "Mert Özçelik");
+  await page.evaluate(() => {
+    const key = "lokale:mock:v1";
+    const state = JSON.parse(localStorage.getItem(key)!);
+    state.questions.push({
+      id: "berlin-pool-test", touristId: "efe", city: "berlin", district: null,
+      text: "Berlin'de sakin bir yürüyüş rotası nerede?", topic: "route", budget: "low",
+      status: "open_pool", attemptCount: 0, currentAssignmentId: null, createdAt: Date.now(),
+    });
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.goto("/lokal/gelen-kutusu");
+  await visible(page.getByRole("combobox", { name: "Bulunduğun şehir" })).selectOption("berlin");
+  await expect(page).toHaveURL(/\/lokal\/gelen-kutusu$/u);
+  await expect(visible(page.getByRole("button", { name: "Lokal", exact: true }))).toHaveAttribute("aria-pressed", "true");
+  const pool = page.getByRole("region", { name: /^Açık havuz · Berlin/u });
+  await pool.getByRole("button", { name: "Efe Genç sorusunu cevapla" }).click();
+  await pool.locator("#answer-text").fill("Kanal boyunca yürüyüp parka uğrayabilirsin.");
+  await pool.getByRole("button", { name: "Gönder", exact: true }).click();
+  await expect(pool.getByText("Berlin'de sakin bir yürüyüş rotası nerede?", { exact: true })).toHaveCount(0);
+
+  await page.goto("/sorularim");
+  await expect(page.getByRole("heading", { name: "Cevaplarım", exact: true })).toBeVisible();
+  await visible(page.getByRole("button", { name: "Turist", exact: true })).click();
+  await expect(page).toHaveURL(/\/sorularim$/u);
+  await expect(page.getByRole("heading", { name: "Sorularım", exact: true })).toBeVisible();
+  await visible(page.getByRole("button", { name: "Lokal", exact: true })).click();
+  await expect(page).toHaveURL(/\/sorularim$/u);
+  await expect(page.getByRole("heading", { name: "Cevaplarım", exact: true })).toBeVisible();
+});
+
 test("tek bildirime tıklamak onu okundu yapar", async ({ context }) => {
   const tourist = await context.newPage();
   await login(tourist, "Efe Genç");

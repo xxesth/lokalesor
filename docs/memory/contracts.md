@@ -408,7 +408,7 @@ export interface Repository {
 export interface Session {
   user: User;
   currentCity: CityId;
-  roleOverride: Role | null;      // demo için elle geçiş
+  roleOverride: Role | null;      // oturumdaki rol tercihi
 }
 
 export interface AuthPort {

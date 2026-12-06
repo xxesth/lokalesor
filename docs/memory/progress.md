@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-06 · Fatih (Codex ile) · Şehir değişince aktif rol, rol değişince açık sayfa korunur. Sorularım ve Cevaplarım aynı adreste role göre açılır. Lokal modunda açık havuz seçilen şehri kullanır.
 - 2026-12-06 · Mali (Claude ile) · Ölçeklenebilirlik ve performans özeti: `docs/rapor/olceklenebilirlik.md` (+ 2 sayfalık PDF). · Kalan: yok.
 - 2026-12-06 · Mali (Claude ile) · Mimari diyagramı yeniden çizildi: `docs/memory/architecture-diagram.md` (genel yapı SVG; cevabın turiste ulaşması, yeniden atama, RAG ölçeklenmesi Mermaid; bileşen bazında ölçek ve kesinti tablosu). `architecture.md`deki ASCII şema yerine bu SVG. · Kalan: yok.
 - 2026-12-06 · Mali (Claude ile) · `architecture.md` güncellendi: yığına pgvector, Ollama, S3, test araçları; şemaya Ollama ve S3; tekrar güvenliği akışı (ADR-038); Faz 3 (rota, beğeni, seviye) tablosu; RAG yük önlemleri; ölçüm özeti; Ollama kesintisi. · Kalan: yok.
@@ -149,7 +150,7 @@ Format: `tarih · kim · hangi tip/fonksiyon · neden`. Sözleşme sahibi karara
 Arayüz mock'un şu davranışlarına dayanıyor. Fatih `core`/`api` yazarken aynısını yapmalı; Mali isterse `contracts.md`'ye taşır.
 
 1. **`listMyArchive` = lokalin *bütün* cevapları**, sadece arşivlenenler değil. `answer.archived` bayrağı döner. İki ekran buna bağlı: "Soru arşivim" (arşive ekle / kaldır) ve lokal modunda "Cevaplarım" sekmesi. Sadece `archived = true` dönerse arşivden kaldırılan cevap listeden kaybolur ve geri eklenemez. Sentetik geçmiş cevaplar ("(geçmiş cevap)") hariç tutulur.
-2. **Şehir değişince `roleOverride` sıfırlanır.** `PATCH /api/me/session { currentCity }` tek başına gelirse `roleOverride = null` olur; ikisi birlikte gelirse gönderilen değer korunur. Rol istemcide `resolveRole` ile hesaplanır, sunucu rol yüzünden hiçbir ucu kapatmamalı (gelen kutusu ve havuz yetkisi rol değil `homeCity` ve atamaya bağlı).
+2. **Şehir değişince aktif rol korunur.** `PATCH /api/me/session { currentCity }` mevcut rolü korur. İki alan birlikte gelirse gönderilen rol tercihi kullanılır. Lokal modunda açık havuz seçilen şehre, gelen kutusu mevcut atamalara göre çalışır.
 3. **Şikâyet + engelle iki ayrı çağrı:** `POST /api/reports` sonra `POST /api/me/blocks`. İkisi de idempotent olmalı; ikincisi başarısız olursa şikâyet kalır, istemci hatayı gösterir.
 4. **Havuz:** `GET /api/pool` sadece `homeCity` eşleşen, kendi sorun olmayan ve engel ilişkisi olmayan soruları döner. `POST /api/pool/:id/answer` başkası önce cevapladıysa `409 QUESTION_CLOSED`; istemci bu hatada listeyi yeniler. Havuz cevabı kapasiteyi artırmaz (ADR-027).
 5. **`GET /api/inbox`:** `pending` sadece `status = pending` ve `deadline > now` olan atamalar, süreye göre artan sırada. `capacity.used` bugünkü atama sayısı (havuz cevapları sayılmaz). Lokal ana sayfa da aynı çağrıyı kullanır, ayrı uç yok.

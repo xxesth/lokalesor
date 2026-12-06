@@ -1,6 +1,7 @@
 // Demo girişi: hazır kullanıcı seçilir, oturum sekmeye özel (sessionStorage).
 // İki pencerede iki farklı kullanıcı açılabilir.
 import { RepoError, type CityId, type Id, type Role, type Session, type User } from "@lokale/contracts";
+import { keepRoleOnCityChange } from "@lokale/domain";
 import type { AuthPort } from "../repository";
 import { getStore } from "./store";
 
@@ -81,9 +82,9 @@ export const mockAuth: AuthPort = {
 
   async setCurrentCity(city) {
     const stored = readStored();
-    if (!stored) throw new RepoError("UNAUTHENTICATED");
-    // Şehir değişince rol otomatik belirlensin (brief 3.4).
-    const next = { ...stored, currentCity: city, roleOverride: null };
+    const session = stored && toSession(stored);
+    if (!stored || !session) throw new RepoError("UNAUTHENTICATED");
+    const next = { ...stored, currentCity: city, roleOverride: keepRoleOnCityChange(session.user, stored.currentCity, stored.roleOverride, city) };
     writeStored(next);
     return toSession(next)!;
   },

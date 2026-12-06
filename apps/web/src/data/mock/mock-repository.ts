@@ -60,6 +60,7 @@ import {
   messages,
   pickNextLocal,
   planNextStep,
+  openPoolCity,
   resolveRole,
   scoreSimilar,
   type Candidate,
@@ -707,11 +708,14 @@ export const mockRepository: Repository = {
   },
 
   async listOpenPool() {
-    const me = currentUser();
+    const session = await mockAuth.getSession();
+    if (!session) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
+    const me = session.user;
+    const city = openPoolCity(session);
     const s = store().read();
     const blocked = blockedWith(s, me.id);
     return s.questions
-      .filter((q) => q.status === "open_pool" && q.city === me.homeCity && q.touristId !== me.id && !blocked.has(q.touristId))
+      .filter((q) => q.status === "open_pool" && q.city === city && q.touristId !== me.id && !blocked.has(q.touristId))
       .flatMap((q) => {
         const tourist = s.users.find((u) => u.id === q.touristId);
         // Sentetik geçmiş sorularının gösterilecek bir turisti yok.
@@ -721,14 +725,17 @@ export const mockRepository: Repository = {
   },
 
   async answerFromPool(input) {
-    const me = currentUser();
+    const session = await mockAuth.getSession();
+    if (!session) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
+    const me = session.user;
+    const city = openPoolCity(session);
     const data = parse(poolAnswerInput, input);
     return store().transact((s, now, touch) => {
       const q = s.questions.find((x) => x.id === data.questionId);
       if (!q) throw new RepoError("NOT_FOUND", "Soru bulunamadı.");
       if (q.status !== "open_pool") throw new RepoError("QUESTION_CLOSED", "Bu soruyu başka bir lokal cevapladı.");
       if (q.touristId === me.id) throw new RepoError("FORBIDDEN", "Kendi sorunu cevaplayamazsın.");
-      if (q.city !== me.homeCity || blockedWith(s, me.id).has(q.touristId)) {
+      if (q.city !== city || blockedWith(s, me.id).has(q.touristId)) {
         throw new RepoError("FORBIDDEN", "Bu soruyu cevaplayamazsın.");
       }
       // Gönüllü cevap: atama oluşturulmaz, bu yüzden medyan süreyi, yanıt oranını ve kapasiteyi etkilemez (ADR-027).

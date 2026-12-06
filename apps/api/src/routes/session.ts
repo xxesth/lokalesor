@@ -52,7 +52,7 @@ export function registerSessionRoutes(instance: FastifyInstance, options: AuthOp
     schema: { description: "Açık oturumunun şehrini veya rolünü günceller.", body: sessionPatch },
   }, async (request) => {
     const { id, session } = await sessionReader.require(request);
-    const preferences = await updateSessionPreferences(options.db, id, request.body);
+    const preferences = await updateSessionPreferences(options.db, id, request.body, session.user);
     return { ...session, ...preferences };
   });
   app.post("/api/auth/sign-out", { schema: { description: "Açık oturumunu kapatır." } }, forwardAuthRequest);

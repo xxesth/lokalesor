@@ -18,6 +18,7 @@ export const qk = {
   inbox: () => [...qk.all, "inbox"] as const,
   myArchive: () => [...qk.all, "my-archive"] as const,
   openPool: () => [...qk.all, "open-pool"] as const,
+  openPoolCity: (city: CityId) => [...qk.openPool(), city] as const,
   blocked: () => [...qk.all, "blocked"] as const,
   profile: (id: Id) => [...qk.all, "profile", id] as const,
   itineraries: () => [...qk.all, "itineraries"] as const,

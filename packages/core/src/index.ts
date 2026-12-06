@@ -16,6 +16,7 @@ export { listNotifications, markNotificationsRead } from "./notifications";
 export { getLocalProfile, listAvailableLocals, updateSettings } from "./profiles";
 export { createItinerary, deleteItinerary, listItineraries, updateItinerary } from "./itineraries";
 export { answerFromPool, listOpenPool, pageOpenPool } from "./pool";
+export { openPoolCity } from "@lokale/domain";
 export { blockUser, listBlocked, pageBlocked, unblockUser } from "./blocks";
 export { report } from "./reports";
 export {

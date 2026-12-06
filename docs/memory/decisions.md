@@ -136,6 +136,7 @@ api (ör. `declineAssignment`) ve worker (süre dolması) aynı yeniden atama ma
 ## ADR-027 — Açık havuz: ilk cevap veren lokal alır, atama açılmaz
 Kabul · 2026-11-17
 Deneme sınırı aşılan soru şehrin açık havuzuna düşer (`questions.pooled_at`). O şehrin her lokali havuzu görür (`listOpenPool`) ve doğrudan cevaplayabilir (`answerFromPool`).
+- 2026-12-06 güncellemesi. Lokal modunda havuz, şehir seçicideki şehre göre açılır. Şehir değişikliği mevcut rolü korur.
 - İlk cevap kazanır. Geç kalan `QUESTION_CLOSED` alır. Bunu veritabanı garanti eder: `answers(question_id)` benzersiz.
 - Havuz cevabı gönüllüdür, atama kaydı oluşturulmaz. Bu yüzden medyan süre, yanıt oranı ve günlük kapasite etkilenmez. Local Score (değerlendirme) ve cevap sayısı etkilenir.
 - Havuz değişince `pool:{city}` kanalı yayınlanır.

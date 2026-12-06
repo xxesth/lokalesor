@@ -147,7 +147,7 @@ Lokale giden: "Yeni bir soru var: {konu} – {semt}. Cevaplamak için {T} dk'n v
 - Ortada şehir seçici: "Şu an: İstanbul ▾".
 - Sağda **Turist / Lokal geçiş anahtarı**, bildirim zili (okunmamış sayısıyla) ve profil menüsü.
 
-Şehir seçilince rol otomatik değişir: kullanıcının kendi şehrindeyse lokal, başka bir şehirdeyse turist. Demo için anahtarla elle değiştirme de olsun.
+İlk rol kullanıcının yaşadığı şehre göre belirlenir. Şehir seçici mevcut rolü korur. Turist/Lokal anahtarı sayfada kalarak rolü değiştirir.
 
 **Masaüstü (≥ 1024 px)**
 - Ana sayfa: solda "Lokale Sor" kutusu ve aktif sorularım, sağda şehrin popüler soruları ve arşiv.

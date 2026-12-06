@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatCountdown, isUrgent, remaining, remainingRatio } from "./countdown";
 import { locativeSuffix } from "./labels";
 import * as messages from "./messages";
-import { resolveRole } from "./role";
+import { keepRoleOnCityChange, resolveRole } from "./role";
 import { findSimilar, tokenize } from "./similarity";
 import { NOW } from "./fixtures.test-utils";
 
@@ -26,6 +26,9 @@ describe("role", () => {
     expect(resolveRole({ homeCity: "istanbul" }, "istanbul", null)).toBe("local");
     expect(resolveRole({ homeCity: "ankara" }, "istanbul", null)).toBe("tourist");
     expect(resolveRole({ homeCity: "istanbul" }, "istanbul", "tourist")).toBe("tourist");
+    expect(keepRoleOnCityChange({ homeCity: "istanbul" }, "istanbul", null, "berlin")).toBe("local");
+    expect(keepRoleOnCityChange({ homeCity: "istanbul" }, "berlin", null, "istanbul")).toBe("tourist");
+    expect(keepRoleOnCityChange({ homeCity: "istanbul" }, "berlin", "local", "paris")).toBe("local");
   });
 });
 

@@ -1,7 +1,6 @@
 "use client";
-import type { Role } from "@lokale/contracts";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { CitySelector } from "@/components/layout/city-selector";
 import { RoleToggle } from "@/components/layout/role-toggle";
 import { Avatar } from "@/components/ui/avatar";
@@ -25,15 +24,9 @@ export function Logo() {
 /** Telefonda iki satır, masaüstünde tek satır + metin sekmeleri. */
 export function AppHeader({ hideOnMobile }: { hideOnMobile?: boolean }) {
   const { session, role, setRole, setCity } = useSession();
-  const router = useRouter();
   const path = usePathname();
   if (!session) return null;
   const { user, currentCity } = session;
-
-  async function changeRole(r: Role) {
-    await setRole(r);
-    router.push(r === "local" ? "/lokal/gelen-kutusu" : "/ana-sayfa");
-  }
 
   const avatar = (
     <Link href={`/profil/${user.id}`} aria-label={`Profil: ${user.name}`} className="inline-flex h-11 w-11 items-center justify-center">
@@ -54,7 +47,7 @@ export function AppHeader({ hideOnMobile }: { hideOnMobile?: boolean }) {
         </div>
         <div className="flex items-center justify-between gap-2">
           <CitySelector value={currentCity} onChange={(c) => void setCity(c)} />
-          <RoleToggle role={role} color={user.color} onChange={(r) => void changeRole(r)} />
+          <RoleToggle role={role} color={user.color} onChange={(r) => void setRole(r)} />
         </div>
       </div>
       {/* Masaüstü */}
@@ -63,7 +56,7 @@ export function AppHeader({ hideOnMobile }: { hideOnMobile?: boolean }) {
           <Logo />
           <CitySelector value={currentCity} onChange={(c) => void setCity(c)} />
           <div className="flex items-center justify-end gap-2">
-            <RoleToggle role={role} color={user.color} onChange={(r) => void changeRole(r)} />
+            <RoleToggle role={role} color={user.color} onChange={(r) => void setRole(r)} />
             <NotificationBell />
             {avatar}
           </div>

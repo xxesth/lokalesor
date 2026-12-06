@@ -72,7 +72,7 @@ export interface Repository {
   pageMyArchive(query?: ListPageQuery): Promise<ListPage<ArchivedAnswer>>;
   /** arşive ekle/kaldır ve/veya metni düzenle; sadece cevabı yazan lokal */
   updateAnswer(answerId: Id, patch: AnswerPatch): Promise<Answer>;
-  /** Şehrimin açık havuzu (deneme sınırı aşılmış sorular), eskiden yeniye. Engellediğim/beni engelleyen kişilerin soruları gelmez. */
+  /** Lokal modunda seçili şehrin açık havuzu, eskiden yeniye. Engellediğim/beni engelleyen kişilerin soruları gelmez. */
   listOpenPool(): Promise<PoolItem[]>;
   pageOpenPool(query?: ListPageQuery): Promise<PoolPage>;
   /** Havuzdaki soruyu doğrudan cevapla: ilk cevap kazanır, geç kalan QUESTION_CLOSED alır. */

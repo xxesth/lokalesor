@@ -9,6 +9,8 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-06 · Mali (Claude ile) · `architecture.md` güncellendi: yığına pgvector, Ollama, S3, test araçları; şemaya Ollama ve S3; tekrar güvenliği akışı (ADR-038); Faz 3 (rota, beğeni, seviye) tablosu; RAG yük önlemleri; ölçüm özeti; Ollama kesintisi. · Kalan: yok.
+- 2026-12-06 · Mali (Claude ile) · Uygulamanın güncel ekran görüntüleri repoya alındı: `docs/screenshots/` (390 ve 1440 px, 28'er; Faz 3: rota ekleme, ana sayfada rotalar ve açık rota kartı, seviye ve rozetler, beğeni). Üreten betik `apps/web/scripts/ekran-goruntuleri.mjs`, kullanım `setup.md` → "Ekran görüntüleri". Mimari sunumu (`docs/sunum/mimari/`): servis sorumlulukları, SSE açıklaması, teknoloji seçimleri slaytları eklendi. · Kalan: yok.
 - 2026-12-06 · Fatih (Codex ile) · Rota şablonundaki mekân ve süre alanları boş başlar. İmleç yeni durağın mekân alanına yerleşir, son satırda Detaylar bulunur.
 - 2026-12-06 · Fatih (Codex ile) · Okunabilen cevaplara beğeni eklendi. Bir kullanıcının beğenisi ve varsa faydalı oyu birlikte bir kez sayılır, cevap sahibine 5 XP kazandırır. Lokal Skor soruyu soranın değerlendirmesinden hesaplanır. · Kalan: sözleşme ve PR incelemesi.
 - 2026-12-05 · Fatih (Codex ile) · Lokal profiline seviye ve beş rozet eklendi. Her cevap 10 XP, soruyu soranın faydalı oyu 5 XP, her 50 XP bir seviye kazandırır. Puanlar mevcut kayıtlardan hesaplanır ve istatistik amaçlı sentetik demo geçmişi hesaba katılmaz. · Kalan: sözleşme ve PR incelemesi.

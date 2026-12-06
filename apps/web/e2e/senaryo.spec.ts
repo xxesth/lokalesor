@@ -102,4 +102,9 @@ test("üç lokal geçerse açık havuz; havuzdan başka bir lokal cevaplar", asy
 
   await tourist.bringToFront();
   await expect(tourist.getByText("Moda sahiline in", { exact: false })).toBeVisible({ timeout: 20_000 });
+  await local.goto("/bildirimler");
+  await local.getByRole("link", { name: /Yeni bir rozet kazandın!.*Tavşan/u }).click();
+  await expect(local).toHaveURL(/\/profil\/[^/]+\?rozetler=1#rozetler/u);
+  await expect(local.locator("#rozetler")).toBeFocused();
+  await expect(local.getByText("Tavşan", { exact: true })).toBeVisible();
 });

@@ -5,7 +5,7 @@ import Image from "next/image";
 export function LocalProgressCard({ progress, own }: { progress: LocalProgress; own: boolean }) {
   const badges = own ? LOCAL_BADGES : progress.badges;
   return (
-    <section aria-labelledby="local-progress" className="flex flex-col gap-4 border-b border-line pb-5">
+    <section id="rozetler" tabIndex={-1} aria-labelledby="local-progress" className="flex flex-col gap-4 border-b border-line pb-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="local-progress" className="text-lead font-bold lg:text-body-l">Seviye {progress.level}</h2>
         <span className="text-small font-semibold tabular">{progress.xp} XP</span>

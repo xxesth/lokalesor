@@ -164,7 +164,8 @@ export type NotificationKind =
   // lokale
   | "new_question"          // "Yeni bir soru var: Konu – Semt. … N dk'n var." (Cevapla butonlu)
   | "assignment_expired"    // "Soru bir sonraki lokale yönlendirildi."
-  | "answer_rated";         // "X cevabını faydalı buldu"
+  | "answer_rated"          // "X cevabını faydalı buldu"
+  | "badge_earned";         // "Yeni bir rozet kazandın!"
 
 export interface Notification {
   id: Id;

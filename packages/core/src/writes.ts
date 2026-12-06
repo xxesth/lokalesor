@@ -12,8 +12,10 @@ export async function addSystemMessage(tx: Tx, questionId: Id, kind: SystemMessa
 
 export async function notify(
   tx: Tx,
-  n: { userId: Id; kind: NotificationKind; questionId: Id; text: string; actorId: Id | null },
+  n: { id?: Id; userId: Id; kind: NotificationKind; questionId: Id; text: string; actorId: Id | null },
 ): Promise<void> {
-  await tx.db.insert(notifications).values({ id: newId(), ...n, read: false, createdAt: new Date(tx.now) });
-  tx.publish(channel.notifications(n.userId));
+  const { id = newId(), ...fields } = n;
+  const [inserted] = await tx.db.insert(notifications).values({ id, ...fields, read: false, createdAt: new Date(tx.now) })
+    .onConflictDoNothing({ target: notifications.id }).returning({ id: notifications.id });
+  if (inserted) tx.publish(channel.notifications(n.userId));
 }

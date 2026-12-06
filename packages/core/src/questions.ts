@@ -2,12 +2,14 @@ import { RepoError, channel, type AskQuestionInput, type Id, type ListPage, type
 import { answers, assignments, questions, ratings, systemMessages, users, type Db } from "@lokale/db";
 import { DAY } from "@lokale/domain";
 import { and, asc, eq, ne, sql } from "drizzle-orm";
-import { likedByViewer, usefulCount } from "./answer-likes";
+import { usefulCount } from "./answer-like-count";
+import { likedByViewer } from "./answer-likes";
 import { assignNext } from "./assignments";
 import type { CoreContext, Runtime } from "./context";
 import { newId } from "./ids";
 import { cursorDate, descendingPageOrder, makePage, pastCursor, readPageQuery } from "./list-page";
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
+import { trackBadgeProgress } from "./local-progress";
 import { toAnswer, toAssignment, toQuestion, toRating, toSystemMessage, toUser } from "./mappers";
 import { withTx } from "./tx";
 import { canReadQuestion } from "./question-access";
@@ -50,6 +52,7 @@ async function readSummaries(
 export function askQuestion(ctx: CoreContext, actorId: Id, input: AskQuestionInput): Promise<QuestionSummary> {
   return withTx(ctx, async (tx) => {
     const id = newId();
+    const badges = await trackBadgeProgress(tx, actorId, id);
     await tx.db.insert(questions).values({
       id,
       touristId: actorId,
@@ -60,6 +63,7 @@ export function askQuestion(ctx: CoreContext, actorId: Id, input: AskQuestionInp
       budget: input.budget,
       createdAt: new Date(tx.now),
     });
+    await badges();
     await assignNext(tx, id, null);
     tx.publish(channel.notifications(actorId));
 

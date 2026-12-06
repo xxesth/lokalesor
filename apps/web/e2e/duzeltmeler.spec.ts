@@ -98,10 +98,16 @@ test("lokal rota yayımlar, turist şehirde ve lokal profilinde okur", async ({ 
   const form = local.getByRole("dialog");
   await form.getByLabel("Rota başlığı").fill("Moda’da iki durak");
   const template = form.getByRole("button", { name: "Durak şablonu ekle" });
+  const routeText = form.getByRole("textbox", { name: "Rotan", exact: true });
   await template.click();
+  await expect.poll(() => routeText.evaluate((area: HTMLTextAreaElement) => area.selectionStart)).toBe("1. Mekân: ".length);
   await template.click();
-  await expect(form.getByLabel("Rotan", { exact: true })).toHaveValue(/1\. Mekân: \[mekân adı\][\s\S]*2\. Mekân: \[mekân adı\]/u);
-  await form.getByLabel("Rotan", { exact: true }).fill("1. Moda İskelesi\nGeçirilecek süre: 30 dakika\n\n2. Yoğurtçu Parkı\nGeçirilecek süre: 20 dakika");
+  await expect(routeText).toHaveValue(
+    "1. Mekân: \nGeçirilecek süre: \nDetaylar:\n\n2. Mekân: \nGeçirilecek süre: \nDetaylar: ",
+  );
+  await form.getByRole("button", { name: "Rotayı yayımla" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Şablondaki mekân adını ve süreyi doldur.");
+  await routeText.fill("1. Moda İskelesi\nGeçirilecek süre: 30 dakika\nDetaylar:\n\n2. Yoğurtçu Parkı\nGeçirilecek süre: 20 dakika");
   await form.getByRole("button", { name: "Rotayı yayımla" }).click();
   await expect(form).toBeHidden();
 

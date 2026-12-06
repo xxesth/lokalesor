@@ -4,8 +4,6 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNote, FieldLabel, Input, Textarea } from "@/components/ui/misc";
 
-const PLACE = "[mekân adı]";
-const DURATION = "[süre]";
 const MAX_LENGTH = itineraryInput.shape.text.maxLength ?? 3000;
 
 export function ItineraryForm({ initial, onSave, pending, editing }: {
@@ -21,7 +19,14 @@ export function ItineraryForm({ initial, onSave, pending, editing }: {
   const [error, setError] = useState<Error | null>(null);
   const prefix = text.trimEnd();
   const nextStop = Math.max(0, ...Array.from(text.matchAll(/^(\d{1,4})\. /gmu), ([, n]) => Number(n))) + 1;
-  const template = `${prefix ? `${prefix}\n\n` : ""}${nextStop}. Mekân: ${PLACE}\nGeçirilecek süre: ${DURATION}\nYoğunluk (isteğe bağlı): `;
+  const stopStart = `${prefix ? `${prefix}\n\n` : ""}${nextStop}. Mekân: `;
+  const template = `${stopStart}\nGeçirilecek süre: \nDetaylar: `;
+
+  function addStop() {
+    setText(template);
+    area.current?.focus();
+    requestAnimationFrame(() => area.current?.setSelectionRange(stopStart.length, stopStart.length));
+  }
 
   function save() {
     const result = itineraryInput.safeParse({ title, text });
@@ -29,7 +34,7 @@ export function ItineraryForm({ initial, onSave, pending, editing }: {
       setError(new Error(result.error.issues[0]?.message ?? "Rota bilgilerini kontrol et."));
       return;
     }
-    if (text.includes(PLACE) || text.includes(DURATION)) {
+    if (/^(?:\d{1,4}\. Mekân:|Geçirilecek süre:)[^\S\r\n]*\r?$/mu.test(text)) {
       setError(new Error("Şablondaki mekân adını ve süreyi doldur."));
       area.current?.focus();
       return;
@@ -48,7 +53,7 @@ export function ItineraryForm({ initial, onSave, pending, editing }: {
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor={`${id}-text`}>Rotan</FieldLabel>
         <Button variant="secondary" size="md" className="self-start" disabled={pending || template.length > MAX_LENGTH}
-          onClick={() => { setText(template); area.current?.focus(); }}>
+          onClick={addStop}>
           Durak şablonu ekle
         </Button>
         <Textarea id={`${id}-text`} ref={area} rows={8} required maxLength={MAX_LENGTH}

@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-06 · Fatih (Codex ile) · Rota şablonundaki mekân ve süre alanları boş başlar. İmleç yeni durağın mekân alanına yerleşir, son satırda Detaylar bulunur.
 - 2026-12-06 · Fatih (Codex ile) · Okunabilen cevaplara beğeni eklendi. Bir kullanıcının beğenisi ve varsa faydalı oyu birlikte bir kez sayılır, cevap sahibine 5 XP kazandırır. Lokal Skor soruyu soranın değerlendirmesinden hesaplanır. · Kalan: sözleşme ve PR incelemesi.
 - 2026-12-05 · Fatih (Codex ile) · Lokal profiline seviye ve beş rozet eklendi. Her cevap 10 XP, soruyu soranın faydalı oyu 5 XP, her 50 XP bir seviye kazandırır. Puanlar mevcut kayıtlardan hesaplanır ve istatistik amaçlı sentetik demo geçmişi hesaba katılmaz. · Kalan: sözleşme ve PR incelemesi.
 - 2026-12-05 · Fatih (Codex ile) · Lokaller kendi profillerinden serbest metinle ve isteğe bağlı durak şablonuyla rota yayımlayabilir, düzenleyebilir ve silebilir. Rotalar lokal profilinde ve turistin seçtiği şehrin ana sayfasında görünür. · Kalan: sözleşme ve PR incelemesi.

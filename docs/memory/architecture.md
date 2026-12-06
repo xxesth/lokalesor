@@ -17,21 +17,9 @@
 | Demo (Faz 1) | MockAdapter: tarayıcı içinde çalışır, sekmeler localStorage `storage` olayıyla senkron olur |
 
 ## Servisler
-```
-                 ┌──────────── Caddy (tek adres) ────────────┐
-Tarayıcı ───────►│  /        /api            /events         │
-                 └───┬─────────┬────────────────┬────────────┘
-                     ▼         ▼                ▼
-                   web        api           realtime
-                 (Next.js)  (Fastify)       (Fastify, SSE)
-                               │                  ▲
-                               ▼                  │ abone
-                           Postgres ◄── worker    │
-                        (+ pgvector)      │       │
-                api, worker ──► Redis (pub/sub + BullMQ + RAG önbelleği)
-                api, worker ──► Ollama (embedding, özet)
-                api ──────────► S3 deposu (avatar)
-```
+![Sistem mimarisi](architecture-diagram.svg)
+
+Ayrıntılı diyagramlar (cevabın turiste ulaşması, yeniden atama, RAG'in ölçeklenmesi, bileşen bazında ölçek ve kesinti): `architecture-diagram.md`.
 
 | Servis | Görevi | Port (geliştirme) | Ölçek |
 |---|---|---|---|

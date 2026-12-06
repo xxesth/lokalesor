@@ -168,7 +168,7 @@ Bağımlılıklar:
 - [x] Şikâyet / engelle formu (`report` + `blockUser`)
 - [x] Rol bazlı içerik: ana sayfa, Sorularım ve rol kapısı (`RoleGate`) iki rolde farklı
 - [x] Profil: kendi profilinde Ayarlar ve Soru arşivim bağlantıları
-- [~] Giriş ve kayıt ekranları (`/giris`, `/kayit`): ekranlar ve doğrulama bitti, bağlantısız. Demo seçici `/demo`'ya taşındı. Kalan: sözleşme talebi (`signIn`/`signUp`) onayı, Better Auth `emailAndPassword` (arka uç), bağlama; sonra `/demo` kalkar.
+- [x] Giriş ve kayıt ekranları (`/giris`, `/kayit`): onaylı tasarımdaki formlar http modunda Fatih'in `accountAuth`'una bağlandı (2026-12-04). Doğrulama ve şifre sıfırlama adımları `/giris?islem=…` (`AccountForm`). `/demo` sunum için kalıyor, production'da http modunda bağlantısı gizli.
 - [x] Profil düzenleme (`/profil/duzenle`, 2026-12-01): ad, kişi rengi, avatar fotoğrafı yükle/kaldır; `Avatar` artık `src` ile fotoğraf gösterir. Profilde "Profili düzenle" bağlantısı (iki rolde).
 - [x] Açık havuz arayüzü: turist bilgilendirmesi, lokallerin havuzdan soru alması (`listOpenPool`, `answerFromPool`, kanal `pool:{city}`; seed'de İstanbul havuzunda 2 soru var)
 - [x] Tüm ekranlarda yükleniyor, hata ve boş durumları (`ErrorNote` + "Tekrar dene", `app/error.tsx`, `app/not-found.tsx`)

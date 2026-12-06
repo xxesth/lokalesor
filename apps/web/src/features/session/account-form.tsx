@@ -35,7 +35,7 @@ const feedback: Partial<Record<AccountMode, string>> = {
   "yeni-sifre": "Şifren güncellendi. Yeni şifrenle giriş yapabilirsin.",
 };
 
-const authHref = (mode: AccountMode) => `/giris?islem=${mode}`;
+const authHref = (mode: AccountMode) => (mode === "giris" ? "/giris" : mode === "kayit" ? "/kayit" : `/giris?islem=${mode}`);
 const linkClass = "inline-flex min-h-11 items-center text-ui font-semibold underline underline-offset-4";
 const minPasswordLength = 8;
 
@@ -177,7 +177,7 @@ export function AccountForm({ mode, showDemo }: { mode: AccountMode; showDemo: b
         {(mode === "giris" || mode === "yeni-sifre") && <Link className={linkClass} href={authHref("unuttum")}>Şifremi unuttum</Link>}
         {(["giris", "kayit", "dogrula"] as AccountMode[]).includes(mode) &&
           <Link className={linkClass} href={authHref("dogrulama-iste")}>Doğrulama e-postası iste</Link>}
-        {showDemo && <Link className={linkClass} href="/giris?islem=demo">Demo hesapları</Link>}
+        {showDemo && <Link className={linkClass} href="/demo">Demo hesapları</Link>}
       </nav>
     </main>
   );

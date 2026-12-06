@@ -15,6 +15,8 @@ import {
   encodeNotificationCursor,
   encodeDateCursor,
   listPageQuery,
+  itineraryInput,
+  itineraryQuery,
   myQuestionsQuery,
   notificationQuery,
   poolAnswerInput,
@@ -29,6 +31,7 @@ import {
   type AssignmentWithLocal,
   type Channel,
   type Id,
+  type LocalBadge,
   type ListPageQuery,
   type LocalSummary,
   type Notification,
@@ -46,6 +49,9 @@ import {
   MOCK_DUPLICATE_SCORE,
   SUMMARY_MAX_SOURCES,
   computeLocalStats,
+  computeLocalProgress,
+  DEMO_HISTORY_TOURIST_ID,
+  LOCAL_BADGE_LABELS,
   computeTouristStats,
   deadlineFor,
   formatEta,
@@ -54,13 +60,15 @@ import {
   messages,
   pickNextLocal,
   planNextStep,
+  openPoolCity,
+  resolveRole,
   scoreSimilar,
   type Candidate,
   type Config,
 } from "@lokale/domain";
 import type { z } from "zod";
 import type { DemoControls, Repository } from "../repository";
-import { currentUser } from "./mock-auth";
+import { currentUser, mockAuth } from "./mock-auth";
 import { getStore, type MockState } from "./store";
 
 type Touch = (c: Channel) => void;
@@ -126,6 +134,28 @@ function statsOf(s: MockState, localId: Id, now: number) {
   return computeLocalStats(localId, s.assignments, s.answers, s.ratings, now, cfgOf(s));
 }
 
+function progressOf(s: MockState, localId: Id) {
+  const questions = new Map(s.questions.map((question) => [question.id, question]));
+  const pooled = new Set(s.messages.filter(({ kind }) => kind === "open_pool").map(({ questionId }) => questionId));
+  const answered = new Set<Id>();
+  const travelers = new Set<Id>();
+  let poolAnswers = 0;
+  for (const answer of s.answers) {
+    if (answer.localId !== localId) continue;
+    const tourist = questions.get(answer.questionId)?.touristId;
+    if (!tourist || tourist === localId || tourist === DEMO_HISTORY_TOURIST_ID) continue;
+    answered.add(answer.id);
+    travelers.add(tourist);
+    if (pooled.has(answer.questionId)) poolAnswers++;
+  }
+  const voters = answerVoters(s);
+  const usefulVotes = [...answered].reduce((total, id) => total + (voters.get(id)?.size ?? 0), 0);
+  return computeLocalProgress({
+    answers: answered.size, usefulVotes, travelers: travelers.size, poolAnswers,
+    asked: s.questions.filter((question) => question.touristId === localId).length,
+  });
+}
+
 function summary(s: MockState, u: User, now: number): LocalSummary {
   return {
     id: u.id,
@@ -178,10 +208,20 @@ function notify(
   actor: LocalSummary | null,
   now: number,
   touch: Touch,
+  id = store().nextId(s, "n"),
 ) {
-  const n: Notification = { id: store().nextId(s, "n"), userId, kind, actor, questionId: q.id, text, read: false, createdAt: now };
+  const n: Notification = { id, userId, kind, actor, questionId: q.id, text, read: false, createdAt: now };
   s.notifications.push(n);
   touch(channel.notifications(userId));
+}
+
+function notifyEarnedBadges(s: MockState, userId: Id, q: Question, before: LocalBadge[], now: number, touch: Touch) {
+  for (const badge of progressOf(s, userId).badges) {
+    const id = `badge:${userId}:${badge}`;
+    if (!before.includes(badge) && !s.notifications.some((notification) => notification.id === id)) {
+      notify(s, userId, "badge_earned", q, messages.badgeEarned(LOCAL_BADGE_LABELS[badge].name), null, now, touch, id);
+    }
+  }
 }
 
 function withLocal(s: MockState, a: Assignment, now: number): AssignmentWithLocal {
@@ -193,12 +233,31 @@ function questionSummary(s: MockState, q: Question, now: number): QuestionSummar
   return { question: q, currentAssignment: cur && cur.status === "pending" ? withLocal(s, cur, now) : null };
 }
 
-function usefulCount(s: MockState, answerId: Id): number {
-  return s.ratings.filter((r) => r.answerId === answerId && r.useful === true).length + (s.usefulBoost[answerId] ?? 0);
+function answerVoters(s: MockState) {
+  const byAnswer = new Map<Id, Set<Id>>();
+  function add(answerId: Id, voterId: Id) {
+    const voters = byAnswer.get(answerId) ?? new Set<Id>();
+    voters.add(voterId);
+    byAnswer.set(answerId, voters);
+  }
+  for (const rating of s.ratings) if (rating.useful === true) add(rating.answerId, rating.touristId);
+  for (const like of s.answerLikes ?? []) add(like.answerId, like.userId);
+  return byAnswer;
 }
 
-function archivedAnswers(s: MockState, now: number, filter: (q: Question, a: Answer) => boolean): ArchivedAnswer[] {
+function likeStats(s: MockState, answerId: Id, viewerId: Id, voters: Set<Id> | undefined) {
+  return { usefulCount: (voters?.size ?? 0) + (s.usefulBoost[answerId] ?? 0), likedByMe: voters?.has(viewerId) ?? false };
+}
+
+function canReadQuestion(s: MockState, q: Question, actorId: Id) {
+  return q.touristId === actorId
+    || s.assignments.some((a) => a.questionId === q.id && a.localId === actorId)
+    || s.answers.some((a) => a.questionId === q.id && a.localId === actorId);
+}
+
+function archivedAnswers(s: MockState, now: number, viewerId: Id, filter: (q: Question, a: Answer) => boolean): ArchivedAnswer[] {
   const out: ArchivedAnswer[] = [];
+  const voters = answerVoters(s);
   for (const a of s.answers) {
     if (!a.archived) continue;
     const q = s.questions.find((x) => x.id === a.questionId);
@@ -211,7 +270,7 @@ function archivedAnswers(s: MockState, now: number, filter: (q: Question, a: Ans
       district: q.district,
       answer: a,
       local: summary(s, userById(s, a.localId), now),
-      usefulCount: usefulCount(s, a.id),
+      ...likeStats(s, a.id, viewerId, voters.get(a.id)),
     });
   }
   return out;
@@ -291,10 +350,59 @@ function expireDue(s: MockState, now: number, touch: Touch) {
 // ---------- Repository ----------
 
 export const mockRepository: Repository = {
+  async listItineraries(query) {
+    currentUser();
+    const filter = parse(itineraryQuery, query);
+    const s = store().read();
+    const items = (s.itineraries ?? []).filter((item) => filter.city !== undefined
+      ? item.city === filter.city : item.authorId === filter.localId);
+    const page = pageByDate(items, filter, (item) => item);
+    return {
+      ...page,
+      items: page.items.map(({ authorId, ...item }) => {
+        const { id, name, color, avatarUrl } = userById(s, authorId);
+        return { ...item, author: { id, name, color, avatarUrl } };
+      }),
+    };
+  },
+
+  async createItinerary(input) {
+    const session = await mockAuth.getSession();
+    if (!session) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
+    const { user, currentCity, roleOverride } = session;
+    if (resolveRole(user, currentCity, roleOverride) !== "local") {
+      throw new RepoError("FORBIDDEN", "Rota paylaşmak için Lokal moduna geç.");
+    }
+    const data = parse(itineraryInput, input);
+    return store().transact((s, now) => {
+      const id = store().nextId(s, "route");
+      (s.itineraries ??= []).push({ ...data, id, authorId: user.id, city: userById(s, user.id).homeCity, createdAt: now });
+      return { id };
+    });
+  },
+
+  async updateItinerary(id, input) {
+    const actor = currentUser();
+    const data = parse(itineraryInput, input);
+    await store().transact((s) => {
+      const item = s.itineraries?.find((itinerary) => itinerary.id === id && itinerary.authorId === actor.id);
+      if (!item) throw new RepoError("NOT_FOUND", "Düzenleyebileceğin bir rota bulunamadı.");
+      Object.assign(item, data);
+    });
+  },
+
+  async deleteItinerary(id) {
+    const actor = currentUser();
+    await store().transact((s) => {
+      const index = s.itineraries?.findIndex((itinerary) => itinerary.id === id && itinerary.authorId === actor.id) ?? -1;
+      if (index < 0) throw new RepoError("NOT_FOUND", "Silebileceğin bir rota bulunamadı.");
+      s.itineraries?.splice(index, 1);
+    });
+  },
   async findSimilarAnswers(q) {
     const s = store().read();
     const now = store().now();
-    const pool = archivedAnswers(s, now, (qq) => qq.city === q.city);
+    const pool = archivedAnswers(s, now, currentUser().id, (qq) => qq.city === q.city);
     // Mock kelime örtüşmesi kullanır; gerçek arka uç anlamsal arama (ADR-039). Puanların ölçeği farklı.
     const scored = scoreSimilar(q.text, pool, (e) => e.questionText, 3).map(({ entry, score }) => ({ ...entry, similarity: score }));
     return { items: scored, duplicate: scored[0] && scored[0].similarity >= MOCK_DUPLICATE_SCORE ? scored[0] : null };
@@ -321,6 +429,7 @@ export const mockRepository: Repository = {
     const items = archivedAnswers(
       s,
       now,
+      currentUser().id,
       (qq) => qq.city === city && (!topic || qq.topic === topic) && (!budget || qq.budget === budget),
     ).filter(({ usefulCount, answer }) => !before || usefulCount < before[0]
       || (usefulCount === before[0] && compareIds(answer.id, before[1]) < 0))
@@ -346,6 +455,7 @@ export const mockRepository: Repository = {
     const me = currentUser();
     const data = parse(askQuestionInput, input);
     return store().transact((s, now, touch) => {
+      const before = progressOf(s, me.id).badges;
       const q: Question = {
         id: store().nextId(s, "q"),
         touristId: me.id,
@@ -360,6 +470,7 @@ export const mockRepository: Repository = {
         createdAt: now,
       };
       s.questions.push(q);
+      notifyEarnedBadges(s, me.id, q, before, now, touch);
       assignNext(s, q, now, touch, null);
       touch(channel.notifications(me.id));
       return questionSummary(s, q, now);
@@ -398,16 +509,17 @@ export const mockRepository: Repository = {
     const q = s.questions.find((x) => x.id === questionId);
     if (!q) throw new RepoError("NOT_FOUND", "Soru bulunamadı.");
     const asker = userById(s, q.touristId);
-    const isAssignee =
-      s.assignments.some((a) => a.questionId === q.id && a.localId === me.id) ||
-      s.answers.some((a) => a.questionId === q.id && a.localId === me.id); // havuzdan cevaplayan
-    if (q.touristId !== me.id && !isAssignee) throw new RepoError("FORBIDDEN", "Bu soruyu göremezsin.");
+    if (!canReadQuestion(s, q, me.id)) throw new RepoError("FORBIDDEN", "Bu soruyu göremezsin.");
 
+    const voters = answerVoters(s);
     const items: ThreadItem[] = [
       ...s.messages.filter((m) => m.questionId === q.id).map((message) => ({ type: "system" as const, message })),
       ...s.answers
         .filter((a) => a.questionId === q.id)
-        .map((answer) => ({ type: "answer" as const, answer, local: summary(s, userById(s, answer.localId), now) })),
+        .map((answer) => ({
+          type: "answer" as const, answer, local: summary(s, userById(s, answer.localId), now),
+          ...likeStats(s, answer.id, me.id, voters.get(answer.id)),
+        })),
     ].sort((a, b) => at(a) - at(b));
 
     const assignments = s.assignments
@@ -446,9 +558,11 @@ export const mockRepository: Repository = {
         trustworthy: data.trustworthy,
         createdAt: now,
       };
+      const before = data.useful === true ? progressOf(s, answer.localId).badges : undefined;
       s.ratings.push(rating);
       touch(channel.question(q.id));
-      if (data.useful) {
+      if (before) {
+        notifyEarnedBadges(s, answer.localId, q, before, now, touch);
         notify(s, answer.localId, "answer_rated", q, messages.answerRated(me.name), summary(s, me, now), now, touch);
       }
       return { rating, localScore: statsOf(s, answer.localId, now).localScore };
@@ -484,6 +598,27 @@ export const mockRepository: Repository = {
     return { pending, answeredToday, capacity: { used: assignedToday(s, me.id, now), limit: me.dailyLimit } };
   },
 
+  async likeAnswer(answerId) {
+    const me = currentUser();
+    return store().transact((s, now, touch) => {
+      const answer = s.answers.find((a) => a.id === answerId);
+      const question = s.questions.find((q) => q.id === answer?.questionId);
+      if (!answer || !question) throw new RepoError("NOT_FOUND", "Cevap bulunamadı.");
+      if (!answer.archived && !canReadQuestion(s, question, me.id)) throw new RepoError("FORBIDDEN", "Bu cevabı göremezsin.");
+      if (answer.localId === me.id) throw new RepoError("FORBIDDEN", "Kendi cevabını beğenemezsin.");
+      const voters = answerVoters(s).get(answerId) ?? new Set<Id>();
+      if (!voters.has(me.id)) {
+        const before = progressOf(s, answer.localId).badges;
+        (s.answerLikes ??= []).push({ answerId, userId: me.id });
+        voters.add(me.id);
+        notifyEarnedBadges(s, answer.localId, question, before, now, touch);
+        touch(channel.question(question.id));
+        touch(channel.inbox(answer.localId));
+      }
+      return likeStats(s, answerId, me.id, voters);
+    });
+  },
+
   async submitAnswer(input) {
     const me = currentUser();
     const data = parse(submitAnswerInput, input);
@@ -504,7 +639,9 @@ export const mockRepository: Repository = {
         createdAt: now,
         editedAt: null,
       };
+      const before = progressOf(s, me.id).badges;
       s.answers.push(answer);
+      notifyEarnedBadges(s, me.id, q, before, now, touch);
       a.status = "answered";
       a.resolvedAt = now;
       q.status = "answered";
@@ -530,6 +667,7 @@ export const mockRepository: Repository = {
     const me = currentUser();
     const s = store().read();
     const now = store().now();
+    const voters = answerVoters(s);
     return s.answers
       .filter((a) => a.localId === me.id && a.text !== "(geçmiş cevap)")
       .sort((a, b) => b.createdAt - a.createdAt)
@@ -543,7 +681,7 @@ export const mockRepository: Repository = {
           district: q.district,
           answer: a,
           local: summary(s, me, now),
-          usefulCount: usefulCount(s, a.id),
+          ...likeStats(s, a.id, me.id, voters.get(a.id)),
         };
       });
   },
@@ -570,11 +708,14 @@ export const mockRepository: Repository = {
   },
 
   async listOpenPool() {
-    const me = currentUser();
+    const session = await mockAuth.getSession();
+    if (!session) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
+    const me = session.user;
+    const city = openPoolCity(session);
     const s = store().read();
     const blocked = blockedWith(s, me.id);
     return s.questions
-      .filter((q) => q.status === "open_pool" && q.city === me.homeCity && q.touristId !== me.id && !blocked.has(q.touristId))
+      .filter((q) => q.status === "open_pool" && q.city === city && q.touristId !== me.id && !blocked.has(q.touristId))
       .flatMap((q) => {
         const tourist = s.users.find((u) => u.id === q.touristId);
         // Sentetik geçmiş sorularının gösterilecek bir turisti yok.
@@ -584,14 +725,17 @@ export const mockRepository: Repository = {
   },
 
   async answerFromPool(input) {
-    const me = currentUser();
+    const session = await mockAuth.getSession();
+    if (!session) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
+    const me = session.user;
+    const city = openPoolCity(session);
     const data = parse(poolAnswerInput, input);
     return store().transact((s, now, touch) => {
       const q = s.questions.find((x) => x.id === data.questionId);
       if (!q) throw new RepoError("NOT_FOUND", "Soru bulunamadı.");
       if (q.status !== "open_pool") throw new RepoError("QUESTION_CLOSED", "Bu soruyu başka bir lokal cevapladı.");
       if (q.touristId === me.id) throw new RepoError("FORBIDDEN", "Kendi sorunu cevaplayamazsın.");
-      if (q.city !== me.homeCity || blockedWith(s, me.id).has(q.touristId)) {
+      if (q.city !== city || blockedWith(s, me.id).has(q.touristId)) {
         throw new RepoError("FORBIDDEN", "Bu soruyu cevaplayamazsın.");
       }
       // Gönüllü cevap: atama oluşturulmaz, bu yüzden medyan süreyi, yanıt oranını ve kapasiteyi etkilemez (ADR-027).
@@ -605,7 +749,9 @@ export const mockRepository: Repository = {
         createdAt: now,
         editedAt: null,
       };
+      const before = progressOf(s, me.id).badges;
       s.answers.push(answer);
+      notifyEarnedBadges(s, me.id, q, before, now, touch);
       q.status = "answered";
       addMessage(s, q, "answered", messages.answered(me.name), now, touch);
       notify(s, q.touristId, "answer_received", q, messages.notifyAnswerReceived(me.name), summary(s, me, now), now, touch);
@@ -628,8 +774,9 @@ export const mockRepository: Repository = {
     return {
       ...summary(s, u, now),
       stats: statsOf(s, u.id, now),
+      progress: progressOf(s, u.id),
       topics: u.interests,
-      recentAnswers: archivedAnswers(s, now, (_q, a) => a.localId === u.id)
+      recentAnswers: archivedAnswers(s, now, currentUser().id, (_q, a) => a.localId === u.id)
         .sort((a, b) => b.answer.createdAt - a.answer.createdAt)
         .slice(0, 3),
     };

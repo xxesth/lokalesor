@@ -28,6 +28,7 @@ export const httpRepository: Repository = {
   getMyQuestionStats: () => httpRequest(ROUTES.getMyQuestionStats),
   getQuestionThread: (id) => httpRequest(ROUTES.getQuestionThread, { id }),
   rateAnswer: ({ answerId: id, ...body }) => httpRequest(ROUTES.rateAnswer, { id, body, retryNetwork: true }),
+  likeAnswer: (id) => httpRequest(ROUTES.likeAnswer, { id, retryNetwork: true }),
   getInbox: () => httpRequest(ROUTES.getInbox),
   submitAnswer: (body) => httpRequest(ROUTES.submitAnswer, { body, retryNetwork: true }),
   declineAssignment: (id) => httpRequest(ROUTES.declineAssignment, { id, retryNetwork: true }),
@@ -38,6 +39,12 @@ export const httpRepository: Repository = {
   pageOpenPool: (query) => httpRequest(ROUTES.listOpenPool, { query: pageParams(query) }),
   answerFromPool: ({ questionId: id, ...body }) => httpRequest(ROUTES.answerFromPool, { id, body, retryNetwork: true }),
   getLocalProfile: (id) => httpRequest(ROUTES.getLocalProfile, { id }),
+  listItineraries: (query) => httpRequest(ROUTES.listItineraries, {
+    query: { ...pageParams(query), city: query.city, localId: query.localId },
+  }),
+  createItinerary: (body) => httpRequest(ROUTES.createItinerary, { body, retryNetwork: true }),
+  updateItinerary: (id, body) => httpRequest(ROUTES.updateItinerary, { id, body, retryNetwork: true }),
+  deleteItinerary: (id) => httpRequest(ROUTES.deleteItinerary, { id, retryNetwork: true }),
   listNotifications: ({ cursor, limit } = {}) => httpRequest(ROUTES.listNotifications, {
     query: { cursor, limit: limit === undefined ? undefined : String(limit) },
   }),

@@ -19,6 +19,7 @@ import { registerAvatarRoutes } from "@/routes/avatar";
 import { registerBlockRoutes } from "@/routes/blocks";
 import { registerDevRoutes } from "@/routes/dev";
 import { registerInboxRoutes } from "@/routes/inbox";
+import { registerItineraryRoutes } from "@/routes/itineraries";
 import { registerLocalRoutes } from "@/routes/locals";
 import { registerNotificationRoutes } from "@/routes/notifications";
 import { registerPoolRoutes } from "@/routes/pool";
@@ -67,6 +68,7 @@ export function buildServer({ logger = true, auth, core, realtimeTokenSecret, av
       registerQuestionRoutes(instance, attached.ctx, sessionReader);
       registerInboxRoutes(instance, attached.ctx, sessionReader);
       registerLocalRoutes(instance, attached.ctx, sessionReader);
+      registerItineraryRoutes(instance, attached.ctx, sessionReader);
       registerNotificationRoutes(instance, attached.ctx, sessionReader);
       registerSettingsRoutes(instance, attached.ctx, sessionReader);
       registerAvatarRoutes(instance, attached.ctx, sessionReader, avatarStorage);

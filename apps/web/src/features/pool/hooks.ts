@@ -6,12 +6,13 @@ import { qk } from "@/data/query-keys";
 import { useChannel } from "@/data/use-channel";
 import { useMe } from "@/features/session";
 
-/** Şehrin açık havuzu; pool:{şehir} kanalıyla canlı. Havuz lokalin kendi şehrine aittir. */
+/** Seçili şehrin açık havuzu; pool:{şehir} kanalıyla canlı. */
 export function useOpenPool() {
-  const { user } = useMe();
-  useChannel(channel.pool(user.homeCity), [qk.openPool()]);
+  const { currentCity } = useMe();
+  const key = qk.openPoolCity(currentCity);
+  useChannel(channel.pool(currentCity), [key]);
   const pool = useInfiniteQuery({
-    queryKey: qk.openPool(),
+    queryKey: key,
     queryFn: ({ pageParam }) => getRepository().pageOpenPool({ cursor: pageParam ?? undefined }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,

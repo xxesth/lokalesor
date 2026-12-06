@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { AVATAR_MAX_BYTES, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER, REALTIME_TOKEN_TTL_MS, type Answer, type ArchivedAnswer, type InboxView, type ListPage, type LocalProfile, type LocalSummary, type NotificationPage, type PoolItem, type PoolPage, type QuestionSummary, type QuestionThread, type RealtimeTokenResponse, type SimilarAnswers } from "@lokale/contracts";
 import { newId, seedDemoUsers } from "@lokale/core";
-import { answers, assignments, blocks, createDb, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
+import { answers, assignments, blocks, createDb, itineraries, notifications, questions, ratings, reports, runMigrations, users } from "@lokale/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -142,6 +142,68 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     await pool.end();
   });
 
+  it("counts one like per viewer and rejects inaccessible or self-authored answers", async () => {
+    const owner = await signin("efe");
+    const author = await signin("mert");
+    const reader = await signin("nevin");
+    const assignee = await signin("caglar");
+    const questionIds = [newId(), newId()];
+    const publicId = newId();
+    const privateId = newId();
+    const like = (id: string, headers?: typeof owner) => app.inject({ method: "POST", url: `/api/answers/${id}/like`, headers });
+    const profile = async (headers: typeof owner) => {
+      const response = await app.inject({ url: "/api/locals/mert", headers });
+      expect(response.statusCode, response.body).toBe(200);
+      return response.json<LocalProfile>();
+    };
+    try {
+      await db.insert(questions).values(questionIds.map((id): typeof questions.$inferInsert => ({
+        id, touristId: "efe", city: "istanbul", text: "Where can I find dinner tonight?",
+        topic: "local_food", budget: "low", status: "answered",
+      })));
+      await db.insert(answers).values([publicId, privateId].map((id, index) => ({
+        id, questionId: questionIds[index]!, localId: "mert", text: "Try the market near the pier.", archived: id === publicId,
+      })));
+      const now = new Date();
+      await db.insert(assignments).values({
+        id: newId(), questionId: questionIds[1]!, localId: "caglar", attempt: 1, status: "expired",
+        assignedAt: now, deadline: now, resolvedAt: now,
+      });
+      const before = await profile(reader);
+      expect((await like(publicId)).statusCode).toBe(401);
+      expect((await like(publicId, author)).statusCode).toBe(403);
+      expect((await like(privateId, reader)).statusCode).toBe(403);
+      expect((await app.inject({ url: `/api/questions/${questionIds[0]}`, headers: reader })).statusCode).toBe(403);
+
+      for (const response of await Promise.all([like(publicId, reader), like(publicId, reader)])) {
+        expect(response.statusCode, response.body).toBe(200);
+        expect(response.json()).toEqual({ usefulCount: 1, likedByMe: true });
+      }
+      const afterReader = await profile(reader);
+      expect(afterReader.stats).toEqual(before.stats);
+      expect(afterReader.progress.xp).toBe(before.progress.xp + 5);
+      expect(afterReader.recentAnswers).toContainEqual(expect.objectContaining({ answer: expect.objectContaining({ id: publicId }), likedByMe: true, usefulCount: 1 }));
+      const publicPage = await app.inject({ url: "/api/archive/popular?city=istanbul", headers: reader });
+      expect(publicPage.json().items).toContainEqual(expect.objectContaining({ answer: expect.objectContaining({ id: publicId }), likedByMe: true, usefulCount: 1 }));
+
+      expect((await like(publicId, owner)).json()).toEqual({ usefulCount: 2, likedByMe: true });
+      expect((await app.inject({
+        method: "POST", url: `/api/answers/${publicId}/rating`, headers: owner,
+        payload: { useful: true, upToDate: null, trustworthy: null },
+      })).statusCode).toBe(200);
+      expect((await like(publicId, owner)).json()).toEqual({ usefulCount: 2, likedByMe: true });
+      expect((await like(privateId, assignee)).json()).toEqual({ usefulCount: 1, likedByMe: true });
+      const thread = await app.inject({ url: `/api/questions/${questionIds[1]}`, headers: assignee });
+      expect(thread.json<QuestionThread>().items).toContainEqual(expect.objectContaining({ type: "answer", usefulCount: 1, likedByMe: true }));
+      expect((await profile(reader)).progress.xp).toBe(before.progress.xp + 15);
+    } finally {
+      await db.delete(questions).where(inArray(questions.id, questionIds));
+      for (const headers of [owner, author, reader, assignee]) {
+        await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+      }
+    }
+  });
+
   it("lists the seeded profiles without exposing emails or duplicates", async () => {
     const response = await app.inject("/api/auth/demo/users");
     expect(response.statusCode).toBe(200);
@@ -181,7 +243,7 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     const cityOnly = await app.inject({
       method: "PATCH", url: "/api/me/session", headers, payload: { currentCity: "ankara" },
     });
-    expect(cityOnly.json()).toMatchObject({ currentCity: "ankara", roleOverride: null });
+    expect(cityOnly.json()).toMatchObject({ currentCity: "ankara", roleOverride: "local" });
     expect((await app.inject({ url: "/api/me/session", headers })).json()).toEqual(cityOnly.json());
 
     const logout = await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
@@ -452,6 +514,9 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       const profile = await app.inject({ url: "/api/locals/nevin", headers: owner });
       expect(profile.statusCode).toBe(200);
       expect(profile.json<LocalProfile>().stats).toMatchObject({ localScore: 50, answeredCount: 3, ratedCount: 2 });
+      expect(profile.json<LocalProfile>().progress).toEqual({
+        xp: 35, level: 1, levelXp: 35, xpPerLevel: 50, badges: ["first_step"],
+      });
       const read = (headers: typeof owner) => app.inject({ url: `/api/questions/${questionIds[2]}`, headers });
       expect((await read(owner)).json<QuestionThread>().myRating).toEqual(success?.json().rating);
       expect((await read(local)).json<QuestionThread>().myRating).toBeNull();
@@ -546,6 +611,64 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
     } finally {
       await unconfigured.close();
       await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+    }
+  });
+
+  it("publishes local itineraries, pages by author or city and restricts changes to the author", async () => {
+    const author = await signin("mert");
+    const tourist = await signin("efe");
+    const anotherLocal = await signin("nevin");
+    const path = "/api/itineraries";
+    const text = "1. Moda İskelesi\nGeçirilecek süre: 30 dakika";
+    const ids: string[] = [];
+    const create = (headers: typeof author, title: string, key: string) =>
+      app.inject({ method: "POST", url: path, headers: { ...headers, [IDEMPOTENCY_HEADER]: key }, payload: { title, text } });
+    try {
+      expect((await app.inject(`${path}?city=istanbul`)).statusCode).toBe(401);
+      expect((await create(tourist, "Turist rotası", newId())).statusCode).toBe(403);
+      expect((await create(author, "  ", newId())).statusCode).toBe(400);
+      expect((await app.inject({ url: `${path}?city=istanbul&localId=mert`, headers: tourist })).statusCode).toBe(400);
+      const key = newId();
+      const first = await create(author, "  Moda sahil rotası  ", key);
+      expect(first.statusCode, first.body).toBe(201);
+      const { id } = first.json<{ id: string }>();
+      ids.push(id);
+      const repeat = await create(author, "  Moda sahil rotası  ", key);
+      expect(repeat.json()).toEqual({ id });
+      expect(repeat.headers[IDEMPOTENCY_REPLAYED_HEADER]).toBe("true");
+      const second = await create(author, "Sahil boyunca yürüyüş", newId());
+      expect(second.statusCode, second.body).toBe(201);
+      ids.push(second.json<{ id: string }>().id);
+
+      const page = await app.inject({ url: `${path}?city=istanbul&limit=1`, headers: tourist });
+      expect(page.statusCode, page.body).toBe(200);
+      expect(page.json().items).toHaveLength(1);
+      const next = page.json().nextCursor;
+      expect(next).toBeTruthy();
+      const later = await app.inject({ url: `${path}?city=istanbul&limit=1&cursor=${encodeURIComponent(next)}`, headers: tourist });
+      expect(new Set([page.json().items[0].id, later.json().items[0].id])).toEqual(new Set(ids));
+      expect(later.json().nextCursor).toBeNull();
+      const profile = await app.inject({ url: `${path}?localId=mert`, headers: tourist });
+      const entries = profile.json().items;
+      expect(entries).toEqual(expect.arrayContaining([expect.objectContaining({ id, title: "Moda sahil rotası", text, city: "istanbul", author: expect.objectContaining({ id: "mert" }) })]));
+      expect(entries[0].author).not.toHaveProperty("email");
+      expect((await app.inject({ url: `${path}?city=ankara`, headers: tourist })).json().items).toEqual([]);
+
+      const itemPath = `${path}/${id}`;
+      const payload = { title: "Güncellenen rota", text };
+      expect((await app.inject({ method: "PATCH", url: itemPath, headers: anotherLocal, payload })).statusCode).toBe(404);
+      expect((await app.inject({ method: "DELETE", url: itemPath, headers: anotherLocal })).statusCode).toBe(404);
+      expect((await app.inject({ method: "PATCH", url: itemPath, headers: author, payload })).statusCode).toBe(204);
+      const updated = await app.inject({ url: `${path}?localId=mert`, headers: tourist });
+      expect(updated.json().items).toContainEqual(expect.objectContaining({ id, ...payload }));
+      expect((await app.inject({ method: "DELETE", url: itemPath, headers: author })).statusCode).toBe(204);
+      const remaining = await app.inject({ url: `${path}?localId=mert`, headers: tourist });
+      expect(remaining.json().items.map((entry: { id: string }) => entry.id)).toEqual([ids[1]]);
+    } finally {
+      if (ids.length) await db.delete(itineraries).where(inArray(itineraries.id, ids));
+      for (const headers of [author, tourist, anotherLocal]) {
+        await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
+      }
     }
   });
 
@@ -927,11 +1050,50 @@ describe.skipIf(!testUrl)("Authenticated API with PostgreSQL", () => {
       expect(updated.json<PoolItem[]>().some(({ question }) => question.id === questionId)).toBe(false);
       const thread = await app.inject({ url: `/api/questions/${questionId}`, headers: owner });
       expect(thread.json<QuestionThread>()).toMatchObject({ question: { status: "answered" }, assignments: [] });
+      const profile = await app.inject({ url: "/api/locals/mert", headers: owner });
+      expect(profile.statusCode).toBe(200);
+      expect(profile.json<LocalProfile>().progress).toMatchObject({ xp: 10, badges: ["first_step", "rabbit"] });
+      const notifications = await app.inject({ url: "/api/notifications", headers: first });
+      expect(notifications.statusCode).toBe(200);
+      const earned = notifications.json<NotificationPage>().items.filter((item) => item.kind === "badge_earned");
+      expect(earned.map((item) => item.text).sort()).toEqual([
+        "Yeni bir rozet kazandın! Tavşan", "Yeni bir rozet kazandın! İlk Adım",
+      ].sort());
+      expect(earned.every((item) => !item.read && item.actor === null)).toBe(true);
     } finally {
       await db.delete(questions).where(eq(questions.id, questionId));
       for (const headers of [first, other, owner]) {
         await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
       }
+    }
+  });
+
+  it("preserves an inferred local role and uses the selected city for pool reads and writes", async () => {
+    const local = await signin("mert");
+    const tourist = await signin("efe");
+    const id = newId();
+    const url = `/api/pool/${id}/answer`;
+    const payload = { text: "Kreuzberg'de kanala doğru yürüyebilirsin.", templateId: null, archive: true };
+    try {
+      await db.insert(questions).values({
+        id, touristId: "efe", city: "berlin", text: "Berlin'de nerede yürüyüş yapabilirim?",
+        topic: "route", budget: "low", status: "open_pool", pooledAt: new Date(),
+      });
+      expect((await app.inject({ method: "POST", url, headers: local, payload })).statusCode).toBe(403);
+      const moved = await app.inject({
+        method: "PATCH", url: "/api/me/session", headers: local, payload: { currentCity: "berlin" },
+      });
+      expect(moved.statusCode).toBe(200);
+      expect(moved.json()).toMatchObject({ currentCity: "berlin", roleOverride: "local", user: { homeCity: "istanbul" } });
+      const list = await app.inject({ url: "/api/pool?limit=20", headers: local });
+      expect(list.statusCode).toBe(200);
+      expect(list.json().items).toContainEqual(expect.objectContaining({ question: expect.objectContaining({ id, city: "berlin" }) }));
+      const otherPool = await app.inject({ url: "/api/pool", headers: tourist });
+      expect(otherPool.json<PoolItem[]>().some(({ question }) => question.id === id)).toBe(false);
+      expect((await app.inject({ method: "POST", url, headers: local, payload })).statusCode).toBe(201);
+    } finally {
+      await db.delete(questions).where(eq(questions.id, id));
+      for (const headers of [local, tourist]) await app.inject({ method: "POST", url: "/api/auth/sign-out", headers });
     }
   });
 

@@ -15,7 +15,7 @@ import { useOpenPool } from "./hooks";
 
 /** Gelen kutusunun altında: kimseye atanamayan sorular. Kart açılınca cevap formu yerinde belirir. */
 export function PoolSection() {
-  const { user } = useMe();
+  const { currentCity } = useMe();
   const pool = useOpenPool();
   const now = useNow();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function PoolSection() {
       <div className="flex flex-col gap-1 border-b border-line pb-2.5">
         <h2 id="pool-title" className="flex items-center gap-2 text-ui font-bold text-gray">
           <StatusGlyph kind="open_pool" />
-          Açık havuz · {cityName(user.homeCity)}
+          Açık havuz · {cityName(currentCity)}
           {pool.totalCount > 0 && <span className="tabular font-semibold">({pool.totalCount})</span>}
         </h2>
         <p className="text-small text-gray">{messages.poolIntroLocal()}</p>

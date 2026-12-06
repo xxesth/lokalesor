@@ -85,6 +85,22 @@ export const users = pgTable(
   (t) => [index("users_home_city_idx").on(t.homeCity), index("users_interests_gin").using("gin", t.interests)],
 );
 
+export const itineraries = pgTable(
+  "itineraries",
+  {
+    id: text().primaryKey(),
+    authorId: text().notNull().references(() => users.id, { onDelete: "cascade" }),
+    city: text().notNull(),
+    title: text().notNull(),
+    text: text().notNull(),
+    createdAt: ts().notNull(),
+  },
+  (t) => [
+    index("itineraries_author_created_idx").on(t.authorId, t.createdAt.desc(), t.id.desc()),
+    index("itineraries_city_created_idx").on(t.city, t.createdAt.desc(), t.id.desc()),
+  ],
+);
+
 export const questions = pgTable(
   "questions",
   {
@@ -168,6 +184,15 @@ export const ratings = pgTable(
     createdAt: ts().notNull().defaultNow(),
   },
   (t) => [uniqueIndex("ratings_answer_tourist_uq").on(t.answerId, t.touristId)],
+);
+
+export const answerLikes = pgTable(
+  "answer_likes",
+  {
+    answerId: text().notNull().references(() => answers.id, { onDelete: "cascade" }),
+    userId: text().notNull().references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.answerId, t.userId] }), index("answer_likes_user_idx").on(t.userId)],
 );
 
 export const systemMessages = pgTable(

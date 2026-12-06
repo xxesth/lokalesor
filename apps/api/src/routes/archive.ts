@@ -36,8 +36,8 @@ export function registerArchiveRoutes(
       response: { 200: similarAnswers },
     },
     async handler(request) {
-      await auth.require(request);
-      return findSimilarAnswers(core, rag, request.query);
+      const { session } = await auth.require(request);
+      return findSimilarAnswers(core, rag, request.query, session.user.id);
     },
   });
   app.route({
@@ -63,8 +63,8 @@ export function registerArchiveRoutes(
       response: { 200: z.object({ items: z.array(archivedAnswer), nextCursor: z.string().nullable() }) },
     },
     async handler(request) {
-      await auth.require(request);
-      return listPopular(core, request.query);
+      const { session } = await auth.require(request);
+      return listPopular(core, request.query, session.user.id);
     },
   });
 }

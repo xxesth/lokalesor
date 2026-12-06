@@ -79,8 +79,17 @@ export interface LocalSummary {          // kartlarda ve listelerde kullanılır
 
 export interface LocalProfile extends LocalSummary {
   stats: LocalStats;
+  progress: LocalProgress;
   topics: Topic[];
   recentAnswers: ArchivedAnswer[];
+}
+
+export interface LocalProgress {
+  xp: number;        // toplam XP
+  level: number;     // 1'den başlar
+  levelXp: number;   // bu seviyede kazanılan XP
+  xpPerLevel: number;
+  badges: LocalBadge[]; // kazanılmış rozetler
 }
 
 export type QuestionStatus = "pending" | "assigned" | "answered" | "open_pool";
@@ -155,7 +164,8 @@ export type NotificationKind =
   // lokale
   | "new_question"          // "Yeni bir soru var: Konu – Semt. … N dk'n var." (Cevapla butonlu)
   | "assignment_expired"    // "Soru bir sonraki lokale yönlendirildi."
-  | "answer_rated";         // "X cevabını faydalı buldu"
+  | "answer_rated"          // "X cevabını faydalı buldu"
+  | "badge_earned";         // "Yeni bir rozet kazandın!"
 
 export interface Notification {
   id: Id;
@@ -181,9 +191,11 @@ export interface Report {
 
 // --- Görünüm modelleri (Repository bunları döndürür) ---
 
+export interface AnswerLikes { usefulCount: number; likedByMe: boolean }
+
 export type ThreadItem =
   | { type: "system"; message: SystemMessage }
-  | { type: "answer"; answer: Answer; local: LocalSummary };
+  | ({ type: "answer"; answer: Answer; local: LocalSummary } & AnswerLikes);
 
 export interface AssignmentWithLocal extends Assignment {
   local: LocalSummary;
@@ -224,14 +236,13 @@ export interface InboxView {      // gelen kutusu tek çağrıda yüklenir
   capacity: Capacity;
 }
 
-export interface ArchivedAnswer {
+export interface ArchivedAnswer extends AnswerLikes {
   questionId: Id;
   questionText: string;
   topic: Topic;
   budget: Budget;
   answer: Answer;
   local: LocalSummary;
-  usefulCount: number;
 }
 
 // ADR-039: anlamsal arama ve kaynaklı özet
@@ -307,6 +318,7 @@ Bütün uç noktalar `/api` altında. Aktör her zaman oturumdan alınır.
 | `getMyQuestionStats` | `GET /api/questions/mine/stats` | `{ asked, answered, waiting, cities }` |
 | `getQuestionThread` | `GET /api/questions/:id` | `QuestionThread` |
 | `rateAnswer` | `POST /api/answers/:id/rating` | `{ rating, localScore }` |
+| `likeAnswer` | `POST /api/answers/:id/like` | `AnswerLikes` |
 | `getInbox` | `GET /api/inbox` | `InboxView` |
 | `submitAnswer` | `POST /api/answers` | `Answer` (201) |
 | `declineAssignment` | `POST /api/assignments/:id/decline` | 204 |
@@ -314,6 +326,10 @@ Bütün uç noktalar `/api` altında. Aktör her zaman oturumdan alınır.
 | `pageMyArchive` | `GET /api/me/archive?limit&cursor` | `ListPage<ArchivedAnswer>` |
 | `updateAnswer` | `PATCH /api/answers/:id` `AnswerPatch` | `Answer` |
 | `getLocalProfile` | `GET /api/locals/:id` | `LocalProfile` |
+| `listItineraries` | `GET /api/itineraries?city=…` veya `?localId=…`; isteğe bağlı `limit`, `cursor` | `ListPage<Itinerary>` |
+| `createItinerary` | `POST /api/itineraries` `{ title, text }` | `{ id }` (201) |
+| `updateItinerary` | `PATCH /api/itineraries/:id` `{ title, text }` | 204 |
+| `deleteItinerary` | `DELETE /api/itineraries/:id` | 204 |
 | `listNotifications` | `GET /api/notifications?cursor=&limit=` | `{ items: NotificationListItem[], nextCursor: string \| null, unreadCount: number }` |
 | `markNotificationsRead` | `POST /api/notifications/read` `{ ids? }` | 204 |
 | `updateSettings` | `PATCH /api/me/settings` | `User` |
@@ -333,6 +349,10 @@ Bütün uç noktalar `/api` altında. Aktör her zaman oturumdan alınır.
 
 **Sayfalama.** `ListPage<T>`, `{ items: T[], nextCursor: string | null }` döner. İlk istek `?limit=20` ile yapılır. Sonraki istekte aynı filtrelerle `nextCursor` gönderilir. `limit` 1–50 aralığındadır. Sorular `status=waiting` veya `status=answered` ile süzülebilir. `PoolPage` ilk sayfada uygun soruların tam sayısını `totalCount` olarak döner. Sonraki sayfalarda bu alan `null` olur. Eski parametresiz istekler dizi dönmeye devam eder. Popüler soruların sayfa boyutu 8'dir.
 
+**Lokal rotaları.** `Itinerary`, `id`, `author` (kimlik, ad, renk ve avatar), `city`, `title`, `text` ve `createdAt` alanlarını içerir. Oturum açanlar, şehre veya yazara göre yayımlanmış rotaları en yeniden en eskiye okuyabilir. Rota, yazıldığı anda lokalin yaşadığı şehirle kaydedilir. Yayımlamak için Lokal modu gerekir. Düzenleme ve silme yalnızca yazara açıktır. Başlık 3–100, serbest metin 10–3000 karakterdir.
+
+**Cevap beğenisi.** Beğenmek için arşivlenmiş cevaba veya özel konuşmaya erişim gerekir. Yazar kendi cevabını beğenemez. Yinelenen beğeniler ve soruyu soranın aynı cevaba verdiği faydalı oy birlikte bir kez sayılır. Her geçerli beğeni 5 XP kazandırır. Lokal Skor soruyu soranın değerlendirmesini kullanır.
+
 **Realtime:** `GET /events?token=…&channels=a,b` → `event: changed` + `data: ChannelEvent`. Ayrıntılar `architecture.md` → "Realtime protokolü" bölümünde.
 
 ## `apps/web/src/data/repository.ts`: istemci portu
@@ -351,6 +371,7 @@ export interface Repository {
   getMyQuestionStats(): Promise<TouristStatsResponse>;
   getQuestionThread(questionId: Id): Promise<QuestionThread>;
   rateAnswer(input: RateAnswerInput): Promise<{ rating: Rating; localScore: number | null }>; // teşekkür ekranı güncel skoru gösterir
+  likeAnswer(answerId: Id): Promise<AnswerLikes>;
 
   // Lokal
   getInbox(): Promise<InboxView>;
@@ -365,6 +386,10 @@ export interface Repository {
 
   // Ortak
   getLocalProfile(localId: Id): Promise<LocalProfile>;
+  listItineraries(query: ItineraryQuery): Promise<ListPage<Itinerary>>;
+  createItinerary(input: ItineraryInput): Promise<{ id: Id }>;
+  updateItinerary(id: Id, input: ItineraryInput): Promise<void>;
+  deleteItinerary(id: Id): Promise<void>;
   listNotifications(query?: NotificationQuery): Promise<NotificationPage>;
   markNotificationsRead(ids?: Id[]): Promise<void>;
   updateSettings(patch: SettingsPatch): Promise<User>;
@@ -383,7 +408,7 @@ export interface Repository {
 export interface Session {
   user: User;
   currentCity: CityId;
-  roleOverride: Role | null;      // demo için elle geçiş
+  roleOverride: Role | null;      // oturumdaki rol tercihi
 }
 
 export interface AuthPort {

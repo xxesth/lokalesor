@@ -2,6 +2,7 @@
 // Mock (Faz 1) ve Http (Faz 2) adapter'ları bu arayüzü uygular. Aktör her zaman oturumdan alınır.
 import type {
   Answer,
+  AnswerLikes,
   AnswerPatch,
   AnswerSummary,
   ArchivedAnswer,
@@ -12,6 +13,9 @@ import type {
   CityId,
   Id,
   InboxView,
+  Itinerary,
+  ItineraryInput,
+  ItineraryQuery,
   ListPage,
   ListPageQuery,
   LocalProfile,
@@ -57,6 +61,7 @@ export interface Repository {
   getQuestionThread(questionId: Id): Promise<QuestionThread>;
   /** teşekkür ekranı güncel skoru gösterir */
   rateAnswer(input: RateAnswerInput): Promise<{ rating: Rating; localScore: number | null }>;
+  likeAnswer(answerId: Id): Promise<AnswerLikes>;
 
   // Lokal
   getInbox(): Promise<InboxView>;
@@ -67,7 +72,7 @@ export interface Repository {
   pageMyArchive(query?: ListPageQuery): Promise<ListPage<ArchivedAnswer>>;
   /** arşive ekle/kaldır ve/veya metni düzenle; sadece cevabı yazan lokal */
   updateAnswer(answerId: Id, patch: AnswerPatch): Promise<Answer>;
-  /** Şehrimin açık havuzu (deneme sınırı aşılmış sorular), eskiden yeniye. Engellediğim/beni engelleyen kişilerin soruları gelmez. */
+  /** Lokal modunda seçili şehrin açık havuzu, eskiden yeniye. Engellediğim/beni engelleyen kişilerin soruları gelmez. */
   listOpenPool(): Promise<PoolItem[]>;
   pageOpenPool(query?: ListPageQuery): Promise<PoolPage>;
   /** Havuzdaki soruyu doğrudan cevapla: ilk cevap kazanır, geç kalan QUESTION_CLOSED alır. */
@@ -75,6 +80,10 @@ export interface Repository {
 
   // Ortak
   getLocalProfile(localId: Id): Promise<LocalProfile>;
+  listItineraries(query: ItineraryQuery): Promise<ListPage<Itinerary>>;
+  createItinerary(input: ItineraryInput): Promise<{ id: Id }>;
+  updateItinerary(id: Id, input: ItineraryInput): Promise<void>;
+  deleteItinerary(id: Id): Promise<void>;
   listNotifications(query?: NotificationQuery): Promise<NotificationPage>;
   markNotificationsRead(ids?: Id[]): Promise<void>;
   /** ad, kişi rengi, günlük limit, semt, konular */

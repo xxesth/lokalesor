@@ -48,6 +48,38 @@ test("turist modunda lokal arşivi rol kapısı gösterir", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Lokal moduna geç" })).toBeVisible();
 });
 
+test("rol aynı sayfada değişir ve lokal seçili şehrin havuzunu cevaplar", async ({ page }) => {
+  await login(page, "Mert Özçelik");
+  await page.evaluate(() => {
+    const key = "lokale:mock:v1";
+    const state = JSON.parse(localStorage.getItem(key)!);
+    state.questions.push({
+      id: "berlin-pool-test", touristId: "efe", city: "berlin", district: null,
+      text: "Berlin'de sakin bir yürüyüş rotası nerede?", topic: "route", budget: "low",
+      status: "open_pool", attemptCount: 0, currentAssignmentId: null, createdAt: Date.now(),
+    });
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.goto("/lokal/gelen-kutusu");
+  await visible(page.getByRole("combobox", { name: "Bulunduğun şehir" })).selectOption("berlin");
+  await expect(page).toHaveURL(/\/lokal\/gelen-kutusu$/u);
+  await expect(visible(page.getByRole("button", { name: "Lokal", exact: true }))).toHaveAttribute("aria-pressed", "true");
+  const pool = page.getByRole("region", { name: /^Açık havuz · Berlin/u });
+  await pool.getByRole("button", { name: "Efe Genç sorusunu cevapla" }).click();
+  await pool.locator("#answer-text").fill("Kanal boyunca yürüyüp parka uğrayabilirsin.");
+  await pool.getByRole("button", { name: "Gönder", exact: true }).click();
+  await expect(pool.getByText("Berlin'de sakin bir yürüyüş rotası nerede?", { exact: true })).toHaveCount(0);
+
+  await page.goto("/sorularim");
+  await expect(page.getByRole("heading", { name: "Cevaplarım", exact: true })).toBeVisible();
+  await visible(page.getByRole("button", { name: "Turist", exact: true })).click();
+  await expect(page).toHaveURL(/\/sorularim$/u);
+  await expect(page.getByRole("heading", { name: "Sorularım", exact: true })).toBeVisible();
+  await visible(page.getByRole("button", { name: "Lokal", exact: true })).click();
+  await expect(page).toHaveURL(/\/sorularim$/u);
+  await expect(page.getByRole("heading", { name: "Cevaplarım", exact: true })).toBeVisible();
+});
+
 test("tek bildirime tıklamak onu okundu yapar", async ({ context }) => {
   const tourist = await context.newPage();
   await login(tourist, "Efe Genç");
@@ -88,6 +120,83 @@ test("bildirimler sayfalanır ve tümünü okundu yapmak yüklenmemiş bildiriml
   await expect(list.getByText(/^Örnek bildirim \d+$/)).toHaveCount(45);
   await expect(list.getByText("Okunmadı")).toHaveCount(0);
   await expect(loadMore).toBeHidden();
+});
+
+test("lokal rota yayımlar, turist şehirde ve lokal profilinde okur", async ({ context }) => {
+  const local = await context.newPage();
+  await login(local, "Nevin Arslan");
+  await local.goto("/profil/nevin");
+  await local.getByRole("button", { name: "Yeni rota" }).click();
+  const form = local.getByRole("dialog");
+  await form.getByLabel("Rota başlığı").fill("Moda’da iki durak");
+  const template = form.getByRole("button", { name: "Durak şablonu ekle" });
+  const routeText = form.getByRole("textbox", { name: "Rotan", exact: true });
+  await template.click();
+  await expect.poll(() => routeText.evaluate((area: HTMLTextAreaElement) => area.selectionStart)).toBe("1. Mekân: ".length);
+  await template.click();
+  await expect(routeText).toHaveValue(
+    "1. Mekân: \nGeçirilecek süre: \nDetaylar:\n\n2. Mekân: \nGeçirilecek süre: \nDetaylar: ",
+  );
+  await form.getByRole("button", { name: "Rotayı yayımla" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Şablondaki mekân adını ve süreyi doldur.");
+  await routeText.fill("1. Moda İskelesi\nGeçirilecek süre: 30 dakika\nDetaylar:\n\n2. Yoğurtçu Parkı\nGeçirilecek süre: 20 dakika");
+  await form.getByRole("button", { name: "Rotayı yayımla" }).click();
+  await expect(form).toBeHidden();
+
+  const tourist = await context.newPage();
+  await login(tourist, "Efe Genç");
+  await tourist.getByText("Moda’da iki durak", { exact: true }).click();
+  await expect(tourist.getByText(/Geçirilecek süre: 30 dakika/)).toBeVisible();
+  await tourist.locator("#rotalar").getByRole("link", { name: "Nevin Arslan" }).click();
+  await expect(tourist).toHaveURL(/\/profil\/nevin#rotalar/u);
+  await expect(tourist.getByText("Moda’da iki durak", { exact: true })).toBeVisible();
+  await expect(tourist.getByRole("button", { name: "Yeni rota" })).toHaveCount(0);
+
+  await local.bringToFront();
+  await local.getByRole("button", { name: "Moda’da iki durak: Rotayı düzenle" }).click();
+  await form.getByLabel("Rota başlığı").fill("Moda’da bir öğleden sonra");
+  await form.getByRole("button", { name: "Değişiklikleri kaydet" }).click();
+  await local.getByRole("button", { name: "Moda’da bir öğleden sonra: Rotayı sil" }).click();
+  await form.getByRole("button", { name: "Rotayı sil" }).click();
+  await expect(local.getByText("Henüz bir rota yayımlamadın.")).toBeVisible();
+});
+
+test("lokal seviyesini ve rozet koşullarını görür, turist kazanılmış rozetleri okur", async ({ context }) => {
+  const local = await context.newPage();
+  await login(local, "Nevin Arslan");
+  await local.goto("/profil/nevin");
+  const own = local.getByRole("region", { name: "Seviye 1" });
+  await expect(own.getByText("45 XP", { exact: true })).toBeVisible();
+  await expect(own.getByText("İlk Adım", { exact: true })).toBeVisible();
+  await expect(own.getByText("Tecrübe konuşuyor", { exact: true })).toBeVisible();
+  await expect(own.getByText("Henüz kazanılmadı", { exact: true })).toHaveCount(4);
+  const image = own.locator('img[src="/badges/first_step.webp"]');
+  await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+
+  const tourist = await context.newPage();
+  await login(tourist, "Efe Genç");
+  await tourist.goto("/profil/nevin");
+  const publicProgress = tourist.getByRole("region", { name: "Seviye 1" });
+  await expect(publicProgress.getByText("İlk Adım", { exact: true })).toBeVisible();
+  await expect(publicProgress.getByText("Tecrübe konuşuyor", { exact: true })).toHaveCount(0);
+});
+
+test("bir turist başkasının arşiv cevabını beğenir ve lokal XP kazanır", async ({ context }) => {
+  const tourist = await context.newPage();
+  await login(tourist, "Efe Genç");
+  await tourist.goto("/profil/mert");
+  const card = tourist.locator("article").filter({ hasText: "Adalar'a gitmenin en pratik yolu" });
+  await card.getByRole("button", { name: "Beğen · 31" }).click();
+  const liked = card.getByRole("button", { name: "Beğenildi · 32" });
+  await expect(liked).toBeDisabled();
+  await tourist.reload();
+  await expect(liked).toBeDisabled();
+
+  const local = await context.newPage();
+  await login(local, "Mert Özçelik");
+  await local.goto("/profil/mert");
+  const progress = local.getByRole("region", { name: "Seviye 2" });
+  await expect(progress.getByText("50 XP", { exact: true })).toBeVisible();
 });
 
 test("soru geçmişi ve popüler sorular sonraki sayfayı yükler", async ({ page }) => {

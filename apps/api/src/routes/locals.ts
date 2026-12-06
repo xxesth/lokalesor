@@ -1,5 +1,5 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { ROUTES, TOPICS, type LocalProfile } from "@lokale/contracts";
+import { LOCAL_BADGES, ROUTES, TOPICS, type LocalProfile } from "@lokale/contracts";
 import { getLocalProfile, listAvailableLocals, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -9,6 +9,13 @@ import { localSummary } from "@/schemas/users";
 
 const localProfile = localSummary.extend({
   topics: z.array(z.enum(TOPICS)),
+  progress: z.object({
+    xp: z.number().int().nonnegative(),
+    level: z.number().int().positive(),
+    levelXp: z.number().int().nonnegative(),
+    xpPerLevel: z.number().int().positive(),
+    badges: z.array(z.enum(LOCAL_BADGES)),
+  }),
   stats: z.object({
     userId: z.string(),
     medianResponseMinutes: z.number().int().nullable(),
@@ -40,13 +47,13 @@ export function registerLocalRoutes(instance: FastifyInstance, core: CoreContext
     method: ROUTES.getLocalProfile.method,
     url: ROUTES.getLocalProfile.path,
     schema: {
-      description: "Lokalin profilini, yanıt istatistiklerini ve son arşiv cevaplarını getirir.",
+      description: "Lokalin profilini, seviyesini, rozetlerini, yanıt istatistiklerini ve son arşiv cevaplarını getirir.",
       params: z.object({ id: z.string().min(1) }),
       response: { 200: localProfile },
     },
     async handler(request) {
-      await auth.require(request);
-      return getLocalProfile(core, request.params.id);
+      const { session } = await auth.require(request);
+      return getLocalProfile(core, request.params.id, session.user.id);
     },
   });
 }

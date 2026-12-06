@@ -78,6 +78,27 @@
       "when": 1796400713942,
       "tag": "0010_answer_embeddings_qa_index",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796501620305,
+      "tag": "0011_local_itineraries",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796506354114,
+      "tag": "0012_answer_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796544531803,
+      "tag": "0013_badge_notifications",
+      "breakpoints": true
     }
   ]
 }

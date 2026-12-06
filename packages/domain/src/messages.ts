@@ -83,6 +83,10 @@ export function answerRated(touristName: string): string {
   return `${touristName} cevabını faydalı buldu.`;
 }
 
+export function badgeEarned(name: string): string {
+  return `Yeni bir rozet kazandın! ${name}`;
+}
+
 /**
  * Bildirim metnini başlık ve açıklamaya ayırır: ilk cümle başlık, kalanı açıklama.
  * "Yeni bir soru var: Yerel yemek – Kadıköy. Cevaplamak için 5 dk'n var." → iki satır.

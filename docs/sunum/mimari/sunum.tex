@@ -1,0 +1,386 @@
+% Lokale Sor — Mimari ve sistem performansı (~5 dk). Derleme: pdflatex sunum.tex (iki kez)
+% Sayılar: docs/rapor/yuk-testi.md, rag.md; ölçümler 2026-12-01..06, tek dizüstü bilgisayar (Ryzen 5 5600H, 13 GB, RTX 3060 Laptop)
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction]{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[turkish,shorthands=:!]{babel} % "=" kısaltması kapalı: TikZ ayarlarını bozuyor
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{ink}{HTML}{1F2328}
+\definecolor{gri}{HTML}{6B7280}
+\definecolor{acik}{HTML}{F3F4F6}
+\definecolor{kobalt}{HTML}{2F5BD3}
+\definecolor{yosun}{HTML}{3F7D4E}
+\definecolor{nar}{HTML}{C2412D}
+\setbeamercolor{frametitle}{bg=ink}
+\setbeamercolor{progress bar}{fg=kobalt,bg=acik}
+\setbeamercolor{alerted text}{fg=nar}
+
+\tikzset{
+  kutu/.style={draw=ink, rounded corners=3pt, fill=white, minimum height=8mm, minimum width=21mm, font=\footnotesize, align=center},
+  veri/.style={kutu, fill=acik},
+  ok/.style={-{Stealth[length=2mm]}, thick, ink},
+  sinyal/.style={-{Stealth[length=2mm]}, thick, kobalt, dashed},
+  etiket/.style={font=\scriptsize, fill=white, inner sep=1pt, text=gri},
+}
+\newcommand{\iyi}{\textcolor{yosun}{\textbf{\checkmark}}}
+\newcommand{\sayi}[1]{\textbf{\color{kobalt}#1}}
+
+\title{Lokale Sor}
+\subtitle{Sistem mimarisi ve performansı}
+\author{Mali (mimari) · Fatih (arka uç) · Ökkeş (ön yüz)}
+\date{Aralık 2026}
+
+\begin{document}
+\maketitle
+
+% =================================================================== MİMARİ ŞEMA
+\begin{frame}{Sistem mimarisi}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[kutu, fill=ink, text=white] (t) at (0,0) {Tarayıcı\\[-1pt]{\scriptsize telefon / masaüstü}};
+    \node[kutu] (c) at (3.1,0) {Caddy\\[-1pt]{\scriptsize ters vekil, HTTPS}};
+    \node[kutu] (w) at (6.9,2.1) {web\\[-1pt]{\scriptsize Next.js}};
+    \node[kutu] (a) at (6.9,0.7) {api\\[-1pt]{\scriptsize Fastify}};
+    \node[kutu] (r) at (6.9,-0.7) {realtime\\[-1pt]{\scriptsize SSE}};
+    \node[kutu] (k) at (6.9,-2.1) {worker\\[-1pt]{\scriptsize BullMQ}};
+    \node[veri] (p) at (11.2,1.4) {PostgreSQL\\[-1pt]{\scriptsize + pgvector}};
+    \node[veri] (x) at (11.2,0) {Redis\\[-1pt]{\scriptsize pub/sub + kuyruk}};
+    \node[veri] (o) at (11.2,-1.4) {Ollama\\[-1pt]{\scriptsize yerel model}};
+    % Caddy'nin yönlendirdiği yollar, servis kutusunun solunda
+    \node[font=\scriptsize\ttfamily, text=gri, anchor=east] at ($(w.west)+(-0.05,0.22)$) {/};
+    \node[font=\scriptsize\ttfamily, text=gri, anchor=east] at ($(a.west)+(-0.05,0.22)$) {/api};
+    \node[font=\scriptsize\ttfamily, text=gri, anchor=east] at ($(r.west)+(-0.05,0.22)$) {/events};
+
+    \draw[ok, <->] (t) -- (c);
+    \draw[ok] (c.east) -- (w.west); \draw[ok] (c.east) -- (a.west); \draw[ok] (c.east) -- (r.west);
+    % veri: SQL siyah, Redis mavi, model gri
+    \draw[ok] (a.east) -- (p.west); \draw[ok] (k.east) -- (p.west);
+    \draw[ok, kobalt] (a.east) -- (x.west); \draw[ok, kobalt, <->] (k.east) -- (x.west);
+    \draw[ok, gri] (a.east) -- (o.west); \draw[ok, gri] (k.east) -- (o.west);
+    \draw[sinyal] (x.west) to[bend left=10] (r.east);
+  \end{tikzpicture}
+  \par\medskip
+  {\scriptsize
+  \tikz[baseline=-0.6ex]\draw[ok] (0,0)--(0.5,0); SQL (doğru kaynak) \quad
+  \tikz[baseline=-0.6ex]\draw[ok, kobalt] (0,0)--(0.5,0); yayın ve iş kuyruğu \quad
+  \tikz[baseline=-0.6ex]\draw[sinyal] (0,0)--(0.5,0); ``değişti'' sinyali (pub/sub) \quad
+  \tikz[baseline=-0.6ex]\draw[ok, gri] (0,0)--(0.5,0); model çağrısı}
+  \par\smallskip
+  {\footnotesize Servisler birbirini çağırmaz: Postgres ve Redis üzerinden haberleşir. api, realtime ve worker durum tutmaz: kopya eklenerek büyür.}
+\end{frame}
+
+% =================================================================== SORUMLULUKLAR
+\begin{frame}{Servisler ve sorumlulukları}
+  \footnotesize
+  \begin{columns}[T]
+    \column{0.245\textwidth}
+    \textbf{\color{kobalt}web} {\scriptsize (Next.js)}\par\smallskip
+    \begin{itemize}
+      \item Ekranları çizer: turist ve lokal arayüzü
+      \item Veriyi \textbf{sadece api'den} ister
+      \item İş kuralı içermez
+      \item realtime'a bağlanıp ``değişti'' sinyalini dinler
+    \end{itemize}
+    \column{0.255\textwidth}
+    \textbf{\color{kobalt}api} {\scriptsize (Fastify)}\par\smallskip
+    \begin{itemize}
+      \item Bütün okuma ve yazma istekleri: soru sor, cevapla, değerlendir, profil
+      \item Doğrulama, oturum, yetki
+      \item İş kuralı: eşleştirme, atama, kapasite (tek transaction)
+      \item Kayıttan sonra Redis'e sinyal ve süre işi bırakır
+    \end{itemize}
+    \column{0.245\textwidth}
+    \textbf{\color{kobalt}realtime} {\scriptsize (SSE)}\par\smallskip
+    \begin{itemize}
+      \item Tarayıcılarla \textbf{açık bağlantıları} tutar
+      \item Redis'ten gelen sinyali ilgili kullanıcılara iletir
+      \item \textbf{Veri taşımaz}, veritabanına gitmez
+      \item Kimin hangi kanalı dinleyeceğini denetler
+    \end{itemize}
+    \column{0.245\textwidth}
+    \textbf{\color{kobalt}worker} {\scriptsize (BullMQ)}\par\smallskip
+    \begin{itemize}
+      \item Süresi dolan soruyu sıradaki lokale geçirir
+      \item 15 sn'de bir yedek tarama
+      \item İstatistik yenileme, arama indeksi
+      \item Kullanıcıyla hiç konuşmaz
+    \end{itemize}
+  \end{columns}
+  \vfill
+  \centering{\scriptsize\color{gri} Ortak kural kodu (eşleştirme, süre, mesaj metni) tek pakette: api ve worker aynı kodu çağırır.}
+\end{frame}
+
+% =================================================================== SSE
+\begin{frame}{Anlık güncelleme: SSE ve realtime servisi}
+  \begin{columns}[T]
+    \column{0.36\textwidth}
+    \small
+    \textbf{SSE (Server-Sent Events) nedir?}
+    \begin{itemize}\footnotesize
+      \item Tarayıcının sunucuya açtığı ve \textbf{açık kalan} bir HTTP bağlantısı
+      \item Sunucu bu bağlantıdan istediği an mesaj yollar; \textbf{tek yönlü}
+      \item Tarayıcıda yerleşik (\texttt{EventSource}); kopunca kendisi yeniden bağlanır
+    \end{itemize}
+    \smallskip
+    \textbf{Neden sinyal, veri değil?}
+    \begin{itemize}\footnotesize
+      \item Yetki kontrolü tek yerde, api'de kalır
+      \item Kaçan sinyal zararsız: bağlanınca ekran tazelenir
+    \end{itemize}
+    \column{0.64\textwidth}
+    \centering
+    \begin{tikzpicture}[x=0.84cm, y=-0.62cm, font=\scriptsize, every node/.append style={inner sep=2pt}]
+      \foreach \x/\n in {0/Lokal, 1.9/api, 3.6/Postgres, 5.2/Redis, 6.8/realtime, 8.6/Turist} {
+        \node[kutu, minimum width=11mm, minimum height=5mm, inner xsep=2pt, font=\scriptsize] at (\x,0) {\n};
+        \draw[gri, thin] (\x,0.6) -- (\x,8.2);
+      }
+      \draw[ok] (0,1.2) -- node[above]{1. cevabı gönder} (1.9,1.2);
+      \draw[ok] (1.9,2.2) -- node[above]{2. kaydet (commit)} (3.6,2.2);
+      \draw[ok, kobalt] (1.9,3.2) -- node[above, pos=0.7, fill=white, inner sep=1pt]{3. ``soru 42 değişti''} (5.2,3.2);
+      \draw[ok, kobalt] (5.2,4.2) -- node[above]{4. ilet} (6.8,4.2);
+      \draw[sinyal] (6.8,5.2) -- node[above]{5. SSE olayı} (8.6,5.2);
+      \draw[ok] (8.6,6.4) -- node[above, pos=0.3, fill=white, inner sep=1pt]{6. soruyu yeniden iste} (1.9,6.4);
+      \draw[ok, gri] (1.9,7.5) -- node[above, pos=0.3, fill=white, inner sep=1pt]{7. yeni cevap} (8.6,7.5);
+    \end{tikzpicture}
+    \par{\scriptsize\color{gri} Turist sayfayı yenilemeden cevabı görür; gecikme p99 30 ms (1000 bağlantı).}
+  \end{columns}
+\end{frame}
+
+% =================================================================== TEKNOLOJİ SEÇİMLERİ
+\begin{frame}{Teknoloji seçimleri: neden bunlar?}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{}>{\bfseries}p{2.3cm} p{6.4cm} p{4.7cm}@{}}
+    \toprule
+    Teknoloji & Neden seçtik & Neden alternatifi değil \\
+    \midrule
+    Next.js (React) & Telefon ve masaüstü tek kod; sayfa sayfa yüklenir; mağaza onayı beklemeden yayın & Mobil uygulama: iki ayrı kod, mağaza süreci \\
+    Fastify & Node'un en hızlı web çatılarından; şemadan otomatik doğrulama ve API dokümanı; ön yüzle ortak tipler & Express: yavaş, doğrulama elle; NestJS: bu iş için ağır \\
+    TypeScript + monorepo & Tipler ve kurallar ön yüz ile arka uçta ortak; bir değişiklik iki tarafta da derlenir & Ayrı diller: kurallar iki kez yazılır \\
+    PostgreSQL + pgvector & Kilit ve benzersizlik garantileri; Türkçe tam metin; vektör araması aynı veritabanında & Firebase: kontrol ve taşınabilirlik yok; ayrı vektör DB: bir parça daha \\
+    Redis + BullMQ & Çok hızlı yayın/abone; ``30 dk sonra çalış'' işleri tam zamanında & Kafka: bu ölçekte fazla; sürekli tarama: gecikmeli \\
+    SSE & Akış tek yönlü; düz HTTP, ara katmanlardan kolay geçer, yeniden bağlanma hazır & WebSocket: çift yön gereksiz, daha karmaşık \\
+    Caddy & HTTPS sertifikasını kendisi alır; yük dağıtımı ve sağlık kontrolü yerleşik & Nginx: sertifika ve ayar elle \\
+    Ollama & Dil modeli kendi sunucumuzda: veri dışarı çıkmaz, ücret yok & Bulut API: veri dışarı gider, ücretli \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =================================================================== NEDEN AYRI
+\begin{frame}{Neden ayrı servisler?}
+  \small
+  Her servisin yükü farklı: aynı süreçte olsalar biri diğerini boğar.
+  \medskip
+
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}>{\bfseries}l p{3.2cm} p{3.2cm} p{4.3cm}@{}}
+    \toprule
+     & Yük tipi & Darboğaz & Ayrı olunca \\
+    \midrule
+    api & Kısa, çok sayıda istek & İşlemci, veritabanı & İstek sayısına göre kopya eklenir \\
+    realtime & Binlerce uzun süre açık bağlantı & Bellek, bağlantı sayısı & Bağlantı sayısına göre büyür; api'yi yavaşlatmaz \\
+    worker & Zamanlı işler (süre dolması) & Zamanlama & İstek trafiğinden bağımsız çalışır \\
+    web & Sayfa sunma & Ağ & CDN'e konabilir \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Kazanç}
+    \begin{itemize}
+      \item Bağımsız ölçek: darboğaz olan büyür
+      \item Hata izolasyonu: realtime düşse soru sorulur
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{Bedel}
+    \begin{itemize}
+      \item Kurulum ve hata ayıklama daha zor
+      \item Ortak kod tek depoda paketlerle (monorepo) tutuldu
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% =================================================================== ÖLÇEKLENEBİLİRLİK
+\begin{frame}{Ölçeklenebilirlik: kopya ekledikçe kapasite artıyor}
+  \begin{columns}[c]
+    \column{0.55\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=7.2cm, height=5.0cm, ybar, bar width=16pt,
+        ymin=0, ymax=300, ylabel={soru / sn (doyma noktası)}, ylabel style={font=\scriptsize},
+        xlabel={api kopyası}, xlabel style={font=\scriptsize},
+        symbolic x coords={1,2,4}, xtick=data, tick label style={font=\scriptsize},
+        nodes near coords, nodes near coords style={font=\scriptsize\bfseries, text=kobalt},
+        axis lines*=left, ymajorgrids, grid style={gri!25},
+        every axis plot/.append style={fill=kobalt, draw=kobalt}]
+        \addplot coordinates {(1,134.9) (2,202.9) (4,251.9)};
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.45\textwidth}
+    \footnotesize
+    \begin{itemize}
+      \item \textbf{k6} yük testi, Caddy arkasında, 1000 lokallik şehir; saniyede 600 isteğe kadar artan yük.
+      \item 1 \(\to\) 4 kopya: \sayi{1,9\(\times\)} kapasite.
+      \item 4 kopyada sınır veritabanı (3 çekirdek); sonraki adım okuma replikası, şehre göre bölme.
+      \item Hiçbir koşuda \textbf{hata 0}, tutarlılık ihlali 0.
+    \end{itemize}
+    \par\smallskip
+    {\scriptsize\color{gri} Hepsi tek dizüstü bilgisayarda: yük üreten araç, veritabanı ve servisler aynı makinede.}
+  \end{columns}
+\end{frame}
+
+% =================================================================== PERFORMANS TESTİ
+\begin{frame}{Performans testi}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Soru sorma} {\footnotesize (4 kopya, normal yük: ort.\ 126 soru/sn)}
+    \smallskip
+
+    \footnotesize
+    \begin{tabular}{@{}lrrr@{}}
+      \toprule
+      & p50 & p95 & p99 \\
+      \midrule
+      Soru sor (atama dahil) & 10,3 ms & 17,9 ms & 21,7 ms \\
+      Soru aç & 7,1 ms & 8,7 ms & 11,3 ms \\
+      \bottomrule
+    \end{tabular}
+    \par\smallskip
+    20.205 istek · hata \sayi{\%0}
+
+    \column{0.5\textwidth}
+    \textbf{Anlık bildirim} {\footnotesize (tek realtime kopyası)}
+    \smallskip
+
+    \footnotesize
+    \begin{tabular}{@{}lrr@{}}
+      \toprule
+      Bağlantı & 1000 & 5000 \\
+      \midrule
+      İletilen olay & \%100 & \%100 \\
+      Gecikme p50 & 15 ms & 61 ms \\
+      Gecikme p99 & 30 ms & 114 ms \\
+      Bellek & 109 MB & 172 MB \\
+      \bottomrule
+    \end{tabular}
+    \par\smallskip
+    100.000 olay · kayıp \sayi{0}
+  \end{columns}
+  \vfill
+  {\scriptsize\color{gri} Araçlar: k6 (HTTP yükü), kendi SSE istemcimiz (5000 bağlantı, Redis'ten yayın). Tekrarlanabilir: \texttt{load/}.}
+\end{frame}
+
+% =================================================================== İDEMPOTENCY
+\begin{frame}{Tekrar güvenliği (idempotency): testler}
+  \small
+  Aynı işlem birden fazla gelebilir: çift tıklama, ağ tekrarı, iki kez çalışan iş. Sonuç tek seferdeki gibi olmalı.
+  \medskip
+
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}p{7.2cm} p{5.2cm} c@{}}
+    \toprule
+    Test (gerçek Postgres + Redis) & Sonuç & \\
+    \midrule
+    Aynı \texttt{Idempotency-Key} ile 8 eşzamanlı soru & 1 soru, 8 istek aynı cevap & \iyi \\
+    Aynı anahtar, farklı istek & 422, ikinci işlem yapılmaz & \iyi \\
+    İşlem yarıda hata verir & anahtar da geri alınır, tekrar deneme çalışır & \iyi \\
+    Süre işi 2 kez + yedek tarama aynı anda & soru 1 kez yeniden atanır & \iyi \\
+    Havuzdaki soruya 2 lokal aynı anda cevap & 1 cevap, diğeri 409 & \iyi \\
+    8 api kopyası, 400 eşzamanlı soru, 5 tur & günlük limit ihlali 0 & \iyi \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  {\footnotesize Nasıl: anahtar ve sonuç \textbf{işle aynı transaction'da} saklanır; kilitler ve benzersizlik kuralları veritabanında.}
+\end{frame}
+
+% =================================================================== DAYANIKLILIK
+\begin{frame}{Hataya dayanıklılık: testler}
+  \small
+  Doğruluk tek yerde (Postgres). Diğer parçalar düşerse sistem \textbf{yanlış çalışmaz}, en fazla yavaşlar.
+  \medskip
+
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}p{3.6cm} p{5.6cm} p{3.6cm}@{}}
+    \toprule
+    Senaryo & Ölçülen & Telafi \\
+    \midrule
+    Redis kapalı & soru sorma 5–43 ms; soru 5 sn içinde sıradakine & yedek tarama \\
+    Redis cevap vermiyor & ilk istek 1 sn, sonrakiler 5–11 ms & devre kesici \\
+    Redis geri geldi & servisler kendiliğinden bağlandı, ekranlar tazelendi & yeniden bağlanma \\
+    api kopyası kapalı & 3/3 istek 200 & Caddy atlar \\
+    realtime kapalı & ekran 15 sn'de bir tazelenir & istemci tazelemesi \\
+    Dil modeli kapalı & arama tam metinle çalışır, özet gizlenir & yedek arama \\
+    Servis kapatılıyor & süren işler bitip kapandı (SIGTERM) & düzgün kapanış \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  {\footnotesize Postgres tek hata noktası: yayın için yedekli Postgres + Redis önerisi raporda.}
+\end{frame}
+
+% =================================================================== RAG
+\begin{frame}{RAG performansı: benzer cevap araması ve özet}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Arama kalitesi} {\footnotesize (etiketli 59 Türkçe soru)}
+    \smallskip
+
+    \footnotesize
+    \begin{tabular}{@{}lrr@{}}
+      \toprule
+      & Hit@1 & MRR \\
+      \midrule
+      Tam metin (eski) & \%48,9 & 0,64 \\
+      Anlamsal (bge-m3) & \sayi{\%97,9} & \sayi{0,99} \\
+      \bottomrule
+    \end{tabular}
+    \par\smallskip
+    ``Bu soru daha önce soruldu'' uyarısı: kesinlik \%96
+
+    \column{0.5\textwidth}
+    \textbf{Hız ve özet} {\footnotesize (ekran kartı)}
+    \smallskip
+
+    \footnotesize
+    \begin{tabular}{@{}lr@{}}
+      \toprule
+      Arama p95, önbellek dolu & 21 ms \\
+      Özet süresi p50 / p95 & 1,3 / 3,4 sn \\
+      Özetin kaynağa sadakati (insan) & \%91 \\
+      Alakasız kaynakta özet yazmama & \%100 \\
+      \bottomrule
+    \end{tabular}
+    \par\smallskip
+    Önbellek + eşzamanlılık sınırı + çoklu model kopyası
+  \end{columns}
+  \vfill
+  {\scriptsize\color{gri} Cevapları yine insanlar yazar; özet sadece insan cevaplarını kaynak göstererek toplar. Model kendi sunucumuzda.}
+\end{frame}
+
+% =================================================================== ÖZET
+\begin{frame}{Özet}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}>{\bfseries}l p{9.5cm}@{}}
+    Ölçeklenebilir & 1 \(\to\) 4 kopya: 135 \(\to\) 252 soru/sn; 5000 anlık bağlantı tek kopyada \\
+    Performanslı & soru sorma p95 \sayi{18 ms}, soru açma p95 \sayi{9 ms} \\
+    Tekrar güvenli & 6 senaryo testli; eşzamanlı tekrarda tek işlem \\
+    Hataya dayanıklı & Redis, realtime, model ya da bir kopya düşse sistem doğru çalışıyor \\
+    Ölçülerek kuruldu & her sayı tekrarlanabilir testten: \texttt{load/}, \texttt{bench/}, 150+ otomatik test \\
+  \end{tabular}
+\end{frame}
+
+\end{document}

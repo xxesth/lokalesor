@@ -294,21 +294,21 @@ Uçtan uca test, yayındaki adrese karşı da çalıştırılabilir (`E2E_BASE_U
 
 ## Ekler: ekran görüntüleri
 
-Raporun Word/PDF sürümüne eklenecek görüntüler, ana senaryoyu baştan sona oynatan betikle üretilir (`.local-e2e/sunum.mjs`, telefon ve masaüstü için 29'ar görüntü). Önerilen şekiller:
+Raporun Word/PDF sürümüne eklenecek görüntüler, ana senaryoyu baştan sona oynatan betikle üretilir (`apps/web/scripts/ekran-goruntuleri.mjs`, telefon ve masaüstü için 28'er görüntü, çıktı `docs/screenshots/`). Önerilen şekiller:
 
 | Şekil | Görüntü | Gösterdiği |
 |---|---|---|
 | Şekil 1 | `01-tanitim` | Tanıtım sayfası |
 | Şekil 2 | `03-kayit` | Kayıt ekranı |
-| Şekil 3 | `05-efe-ana` | Turist ana sayfası |
-| Şekil 4 | `07-sor-benzer-cevaplar` | Soru sorarken benzer cevaplar ve otomatik özet |
-| Şekil 5 | `06-sor-yinelenen-uyari` | "Bu soru daha önce soruldu" uyarısı |
-| Şekil 6 | `12-efe-detay-bekliyor` | Soru detayı: lokalde, geri sayım |
-| Şekil 7 | `18-efe-detay-yeniden-atandi` | Soru detayı: yeniden atandı |
-| Şekil 8 | `20-nevin-cevapla` | Lokalin cevap formu |
-| Şekil 9 | `22-efe-detay-cevaplandi` | Cevap ve değerlendirme |
-| Şekil 10 | `23-efe-detay-tesekkur` | Teşekkür ekranı |
-| Şekil 11 | `15-mert-bildirimler` | Bildirimler |
-| Şekil 12 | `24-nevin-profil` | Lokal profili |
-| Şekil 13 | `25-acik-havuz` | Açık havuz |
-| Şekil 14 | `16-mert-cevaplarim` | Lokalin cevapları |
+| Şekil 3 | `05-turist-ana-sayfa` | Turist ana sayfası |
+| Şekil 4 | `06-sor-benzer-cevaplar-ozet` | Soru sorarken benzer cevaplar ve otomatik özet |
+| Şekil 5 | `07-sor-yinelenen-uyari` | "Bu soru daha önce soruldu" uyarısı |
+| Şekil 6 | `09-soru-detay-bekliyor` | Soru detayı: lokalde, geri sayım |
+| Şekil 7 | `27-soru-yeniden-atandi` | Soru detayı: yeniden atandı |
+| Şekil 8 | `12-lokal-cevapla` | Lokalin cevap formu |
+| Şekil 9 | `13-soru-cevaplandi` | Cevap ve değerlendirme |
+| Şekil 10 | `14-soru-tesekkur` | Teşekkür ekranı |
+| Şekil 11 | `11-lokal-bildirimler` | Bildirimler |
+| Şekil 12 | `16-lokal-profil` | Lokal profili |
+| Şekil 13 | `10-lokal-gelen-kutusu` | Açık havuz |
+| Şekil 14 | `19-lokal-cevaplarim` | Lokalin cevapları |

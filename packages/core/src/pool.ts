@@ -1,4 +1,4 @@
-import { RepoError, channel, type Answer, type Id, type ListPageQuery, type PoolAnswerInput, type PoolItem, type PoolPage } from "@lokale/contracts";
+import { RepoError, channel, type Answer, type CityId, type Id, type ListPageQuery, type PoolAnswerInput, type PoolItem, type PoolPage } from "@lokale/contracts";
 import { questions, users } from "@lokale/db";
 import { DEMO_HISTORY_TOURIST_ID } from "@lokale/domain";
 import { and, asc, eq, ne, notInArray, sql } from "drizzle-orm";
@@ -16,14 +16,14 @@ async function readLocal(tx: Tx, actorId: Id) {
   return local;
 }
 
-function readOpenPool(ctx: CoreContext, actorId: Id, page?: ListPageQuery): Promise<PoolPage> {
+function readOpenPool(ctx: CoreContext, actorId: Id, page?: ListPageQuery, city?: CityId): Promise<PoolPage> {
   const { cursor, limit } = readPageQuery(page);
   const pooledAt = sql`coalesce(${questions.pooledAt}, ${questions.createdAt})`;
   return withTx(ctx, async (tx) => {
     const local = await readLocal(tx, actorId);
     const blocked = await blockedWith(tx, actorId);
     const eligible = and(
-      sql`${questions.status} = 'open_pool'`, eq(questions.city, local.homeCity), ne(questions.touristId, actorId),
+      sql`${questions.status} = 'open_pool'`, eq(questions.city, city ?? local.homeCity), ne(questions.touristId, actorId),
       ne(questions.touristId, DEMO_HISTORY_TOURIST_ID),
       blocked.length ? notInArray(questions.touristId, blocked) : undefined,
     );
@@ -42,15 +42,15 @@ function readOpenPool(ctx: CoreContext, actorId: Id, page?: ListPageQuery): Prom
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 
-export async function listOpenPool(ctx: CoreContext, actorId: Id): Promise<PoolItem[]> {
-  return (await readOpenPool(ctx, actorId)).items;
+export async function listOpenPool(ctx: CoreContext, actorId: Id, city?: CityId): Promise<PoolItem[]> {
+  return (await readOpenPool(ctx, actorId, undefined, city)).items;
 }
 
-export function pageOpenPool(ctx: CoreContext, actorId: Id, page: ListPageQuery): Promise<PoolPage> {
-  return readOpenPool(ctx, actorId, page);
+export function pageOpenPool(ctx: CoreContext, actorId: Id, page: ListPageQuery, city?: CityId): Promise<PoolPage> {
+  return readOpenPool(ctx, actorId, page, city);
 }
 
-export function answerFromPool(ctx: CoreContext, actorId: Id, input: PoolAnswerInput): Promise<Answer> {
+export function answerFromPool(ctx: CoreContext, actorId: Id, input: PoolAnswerInput, city?: CityId): Promise<Answer> {
   return withTx(ctx, async (tx) => {
     const [question] = await tx.db.select().from(questions).where(eq(questions.id, input.questionId)).for("update");
     if (!question) throw new RepoError("NOT_FOUND", "Soru bulunamadı.");
@@ -58,7 +58,7 @@ export function answerFromPool(ctx: CoreContext, actorId: Id, input: PoolAnswerI
 
     const local = await readLocal(tx, actorId);
     if (question.touristId === DEMO_HISTORY_TOURIST_ID || question.touristId === actorId
-      || question.city !== local.homeCity || (await blockedWith(tx, actorId)).includes(question.touristId)) {
+      || question.city !== (city ?? local.homeCity) || (await blockedWith(tx, actorId)).includes(question.touristId)) {
       throw new RepoError("FORBIDDEN", "Bu soruyu cevaplayamazsın.");
     }
     const answer = await insertAnswer(tx, question.id, actorId, input);

@@ -9,6 +9,15 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-06 · Fatih (Codex ile) · Şehir değişince aktif rol, rol değişince açık sayfa korunur. Sorularım ve Cevaplarım aynı adreste role göre açılır. Lokal modunda açık havuz seçilen şehri kullanır.
+- 2026-12-06 · Mali (Claude ile) · Ölçeklenebilirlik ve performans özeti: `docs/rapor/olceklenebilirlik.md` (+ 2 sayfalık PDF). · Kalan: yok.
+- 2026-12-06 · Mali (Claude ile) · Mimari diyagramı yeniden çizildi: `docs/memory/architecture-diagram.md` (genel yapı SVG; cevabın turiste ulaşması, yeniden atama, RAG ölçeklenmesi Mermaid; bileşen bazında ölçek ve kesinti tablosu). `architecture.md`deki ASCII şema yerine bu SVG. · Kalan: yok.
+- 2026-12-06 · Mali (Claude ile) · `architecture.md` güncellendi: yığına pgvector, Ollama, S3, test araçları; şemaya Ollama ve S3; tekrar güvenliği akışı (ADR-038); Faz 3 (rota, beğeni, seviye) tablosu; RAG yük önlemleri; ölçüm özeti; Ollama kesintisi. · Kalan: yok.
+- 2026-12-06 · Mali (Claude ile) · Uygulamanın güncel ekran görüntüleri repoya alındı: `docs/screenshots/` (390 ve 1440 px, 28'er; Faz 3: rota ekleme, ana sayfada rotalar ve açık rota kartı, seviye ve rozetler, beğeni). Üreten betik `apps/web/scripts/ekran-goruntuleri.mjs`, kullanım `setup.md` → "Ekran görüntüleri". Mimari sunumu (`docs/sunum/mimari/`): servis sorumlulukları, SSE açıklaması, teknoloji seçimleri slaytları eklendi. · Kalan: yok.
+- 2026-12-06 · Fatih (Codex ile) · Rota şablonundaki mekân ve süre alanları boş başlar. İmleç yeni durağın mekân alanına yerleşir, son satırda Detaylar bulunur.
+- 2026-12-06 · Fatih (Codex ile) · Okunabilen cevaplara beğeni eklendi. Bir kullanıcının beğenisi ve varsa faydalı oyu birlikte bir kez sayılır, cevap sahibine 5 XP kazandırır. Lokal Skor soruyu soranın değerlendirmesinden hesaplanır. · Kalan: sözleşme ve PR incelemesi.
+- 2026-12-05 · Fatih (Codex ile) · Lokal profiline seviye ve beş rozet eklendi. Her cevap 10 XP, soruyu soranın faydalı oyu 5 XP, her 50 XP bir seviye kazandırır. Puanlar mevcut kayıtlardan hesaplanır ve istatistik amaçlı sentetik demo geçmişi hesaba katılmaz. · Kalan: sözleşme ve PR incelemesi.
+- 2026-12-05 · Fatih (Codex ile) · Lokaller kendi profillerinden serbest metinle ve isteğe bağlı durak şablonuyla rota yayımlayabilir, düzenleyebilir ve silebilir. Rotalar lokal profilinde ve turistin seçtiği şehrin ana sayfasında görünür. · Kalan: sözleşme ve PR incelemesi.
 - 2026-12-04 · Ökkeş (Claude ile) · `faz2-frontend`: `/giris` ve `/kayit` tasarımdaki formlarla http modunda gerçek hesaba bağlandı (`accountAuth`: giriş → oturum yenilenir, role göre yönlendirme; kayıt → "e-postanı doğrula" durumu; hatalar `ErrorNote`). Doğrulama/şifre sıfırlama `?islem=` ile `AccountForm`'da. Mock modunda davranış aynı, e2e 50/50. · Kalan: http modunda elle deneme (Postgres + api + e-posta açıkken).
 - 2026-12-04 · Mali (Claude ile) · RAG ölçeklenebilirliği (5 madde): qa vektörleri için eksik HNSW index (`0010`, 20k vektörde 146 → 16,6 ms), sorgu embedding önbelleği (Redis; hizasız Buffer hatası testte bulundu), özet önbelleği + eşzamanlılık sınırı, çoklu Ollama (`OLLAMA_URL` virgülle), RAG yük testi (`load/rag.js`: önbellek dolu arama p95 16 ms, özet %88, hata %0). · Kalan: yok.
 - 2026-12-04 · Mali · EM parametreleri onaylandı (değişiklik yok); BM/EM'ye RAG özeti bildirildi; RAG veri seti etiketleri gözden geçirildi. · Kalan: ara rapor güncellemesi (Mali).
@@ -113,6 +122,12 @@ _Yok._
 
 ## Sözleşme talepleri
 
+- 2026-12-06 · Fatih · `POST /api/answers/:id/like` ve cevap görünümünde toplam beğeni ile oturumdaki kişinin beğeni durumunu içeren `AnswerLikes`. · İnceleme: Mali.
+
+- 2026-12-05 · Fatih · `GET /api/locals/:id` cevabına `LocalProgress` eklenmesi; toplam XP, seviye ilerlemesi ve kazanılmış rozetler. · İnceleme: Mali.
+
+- 2026-12-05 · Fatih · Lokal rotaları için `Itinerary`, şehir/yazar filtresiyle sayfalı liste ve yazara ait yayımlama, düzenleme, silme uçları. · İnceleme: Mali.
+
 - 2026-12-02 · Fatih · Sorular, cevap arşivi, açık havuz ve engeller için isteğe bağlı `limit`/`cursor` ve turist profili için `GET /api/questions/mine/stats`. Parametresiz çağrılar eski dizi cevabını korur. · İnceleme: Mali.
 
 - 2026-12-02 · Onaylandı · Bildirim listeleme cursor ve limit alır, `NotificationPage` döner. Var olan okundu uçları aynı sözleşmeyi kullanır.
@@ -136,7 +151,7 @@ Format: `tarih · kim · hangi tip/fonksiyon · neden`. Sözleşme sahibi karara
 Arayüz mock'un şu davranışlarına dayanıyor. Fatih `core`/`api` yazarken aynısını yapmalı; Mali isterse `contracts.md`'ye taşır.
 
 1. **`listMyArchive` = lokalin *bütün* cevapları**, sadece arşivlenenler değil. `answer.archived` bayrağı döner. İki ekran buna bağlı: "Soru arşivim" (arşive ekle / kaldır) ve lokal modunda "Cevaplarım" sekmesi. Sadece `archived = true` dönerse arşivden kaldırılan cevap listeden kaybolur ve geri eklenemez. Sentetik geçmiş cevaplar ("(geçmiş cevap)") hariç tutulur.
-2. **Şehir değişince `roleOverride` sıfırlanır.** `PATCH /api/me/session { currentCity }` tek başına gelirse `roleOverride = null` olur; ikisi birlikte gelirse gönderilen değer korunur. Rol istemcide `resolveRole` ile hesaplanır, sunucu rol yüzünden hiçbir ucu kapatmamalı (gelen kutusu ve havuz yetkisi rol değil `homeCity` ve atamaya bağlı).
+2. **Şehir değişince aktif rol korunur.** `PATCH /api/me/session { currentCity }` mevcut rolü korur. İki alan birlikte gelirse gönderilen rol tercihi kullanılır. Lokal modunda açık havuz seçilen şehre, gelen kutusu mevcut atamalara göre çalışır.
 3. **Şikâyet + engelle iki ayrı çağrı:** `POST /api/reports` sonra `POST /api/me/blocks`. İkisi de idempotent olmalı; ikincisi başarısız olursa şikâyet kalır, istemci hatayı gösterir.
 4. **Havuz:** `GET /api/pool` sadece `homeCity` eşleşen, kendi sorun olmayan ve engel ilişkisi olmayan soruları döner. `POST /api/pool/:id/answer` başkası önce cevapladıysa `409 QUESTION_CLOSED`; istemci bu hatada listeyi yeniler. Havuz cevabı kapasiteyi artırmaz (ADR-027).
 5. **`GET /api/inbox`:** `pending` sadece `status = pending` ve `deadline > now` olan atamalar, süreye göre artan sırada. `capacity.used` bugünkü atama sayısı (havuz cevapları sayılmaz). Lokal ana sayfa da aynı çağrıyı kullanır, ayrı uç yok.

@@ -7,13 +7,14 @@ import { readLocalAnswers } from "./archive";
 import { blockedWith } from "./assignments";
 import type { CoreContext } from "./context";
 import { assignedTodayForUser } from "./local-day";
+import { readLocalProgress } from "./local-progress";
 import { readLocalRatingCounts, readLocalResponseRate } from "./local-stats";
 import { medianForUserSince, roundedMedian, toLocalSummary } from "./local-summary";
 import { toUser } from "./mappers";
 import { findSessionUser } from "./sessions";
 import { withTx } from "./tx";
 
-export function getLocalProfile(ctx: CoreContext, localId: Id): Promise<LocalProfile> {
+export function getLocalProfile(ctx: CoreContext, localId: Id, viewerId?: Id): Promise<LocalProfile> {
   return withTx(ctx, async (tx) => {
     const since = new Date(tx.now - tx.cfg.statsWindowDays * DAY);
     const [row] = await tx.db.select({ user: users, median: medianForUserSince(since) })
@@ -27,11 +28,12 @@ export function getLocalProfile(ctx: CoreContext, localId: Id): Promise<LocalPro
     return {
       ...local,
       topics: row.user.interests,
+      progress: await readLocalProgress(tx.db, localId),
       stats: {
         userId: localId, medianResponseMinutes, responseRate,
         localScore: localScoreFromRatings(useful, rated), answeredCount: answered, ratedCount: rated,
       },
-      recentAnswers: await readLocalAnswers(tx.db, local),
+      recentAnswers: await readLocalAnswers(tx.db, local, viewerId),
     };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }

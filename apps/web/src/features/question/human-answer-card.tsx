@@ -1,8 +1,9 @@
-import type { Answer, LocalSummary } from "@lokale/contracts";
+import type { Answer, AnswerLikes, LocalSummary } from "@lokale/contracts";
 import { districtName } from "@lokale/domain";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { VerifiedBadge } from "@/components/ui/verified";
+import { AnswerLikeButton } from "@/features/answer/answer-like-button";
 import { formatClock } from "@/lib/format";
 
 /** İnsan cevabı: beyaz kart, kenarlık, avatar + ad + mühür + "semt · saat". */
@@ -11,11 +12,13 @@ export function HumanAnswerCard({
   local,
   responseMinutes,
   action,
+  likes,
 }: {
   answer: Answer;
   local: LocalSummary;
   responseMinutes?: number;
   action?: ReactNode;
+  likes: AnswerLikes;
 }) {
   const meta = [districtName(local.homeDistrict), formatClock(answer.createdAt), responseMinutes ? `${responseMinutes} dk'da cevapladı` : null, answer.editedAt !== null ? "düzenlendi" : null]
     .filter(Boolean)
@@ -34,6 +37,7 @@ export function HumanAnswerCard({
         {action}
       </div>
       <p className="text-body lg:text-body-l">{answer.text}</p>
+      <AnswerLikeButton answer={answer} usefulCount={likes.usefulCount} likedByMe={likes.likedByMe} />
     </article>
   );
 }

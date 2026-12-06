@@ -1,6 +1,6 @@
-import { RepoError, type SessionPatch } from "@lokale/contracts";
+import { RepoError, type SessionPatch, type User } from "@lokale/contracts";
 import { sessions, users, type Db } from "@lokale/db";
-import { DAY, DEMO_HISTORY_TOURIST_ID, DEMO_PEOPLE } from "@lokale/domain";
+import { DAY, DEMO_HISTORY_TOURIST_ID, DEMO_PEOPLE, keepRoleOnCityChange } from "@lokale/domain";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { toUser } from "./mappers";
 
@@ -60,17 +60,20 @@ export async function findSessionUser(db: Db, id: string) {
   return row ? toUser(row) : null;
 }
 
-export async function updateSessionPreferences(db: Db, sessionId: string, patch: SessionPatch) {
-  const now = new Date();
-  const roleOverride = patch.roleOverride === undefined && patch.currentCity !== undefined ? null : patch.roleOverride;
-  const [updated] = await db.update(sessions).set({
-    currentCity: patch.currentCity,
-    roleOverride,
-    updatedAt: now,
-  }).where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, now))).returning({
-    currentCity: sessions.currentCity,
-    roleOverride: sessions.roleOverride,
+export function updateSessionPreferences(db: Db, sessionId: string, patch: SessionPatch, user: Pick<User, "homeCity">) {
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const sessionFilter = and(eq(sessions.id, sessionId), gt(sessions.expiresAt, now));
+    const fields = { currentCity: sessions.currentCity, roleOverride: sessions.roleOverride };
+    let roleOverride = patch.roleOverride;
+    if (roleOverride === undefined && patch.currentCity !== undefined) {
+      const [current] = await tx.select(fields).from(sessions).where(sessionFilter).for("update");
+      if (!current) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
+      roleOverride = keepRoleOnCityChange(user, current.currentCity, current.roleOverride, patch.currentCity);
+    }
+    const [updated] = await tx.update(sessions).set({ currentCity: patch.currentCity, roleOverride, updatedAt: now })
+      .where(sessionFilter).returning(fields);
+    if (!updated) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
+    return updated;
   });
-  if (!updated) throw new RepoError("UNAUTHENTICATED", "Önce giriş yap.");
-  return updated;
 }

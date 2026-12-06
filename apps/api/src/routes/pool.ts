@@ -1,6 +1,6 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { ROUTES, listPageQuery, listPageResponse, poolAnswerInput } from "@lokale/contracts";
-import { answerFromPool, listOpenPool, pageOpenPool, type CoreContext } from "@lokale/core";
+import { answerFromPool, listOpenPool, openPoolCity, pageOpenPool, type CoreContext } from "@lokale/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { runIdempotent } from "@/plugins/idempotency";
@@ -13,7 +13,7 @@ export function registerPoolRoutes(instance: FastifyInstance, core: CoreContext,
     method: ROUTES.listOpenPool.method,
     url: ROUTES.listOpenPool.path,
     schema: {
-      description: "Yaşadığın şehirde cevaplayabileceğin açık havuz sorularını en eskiden en yeniye listeler.",
+      description: "Lokal modunda seçtiğin şehrin açık havuzunu en eskiden en yeniye listeler.",
       querystring: listPageQuery,
       response: { 200: z.union([
         listPageResponse(poolItemResponse).extend({ totalCount: z.number().int().nullable() }),
@@ -22,8 +22,9 @@ export function registerPoolRoutes(instance: FastifyInstance, core: CoreContext,
     },
     async handler(request) {
       const { session } = await auth.require(request);
-      if (Object.keys(request.query).length) return pageOpenPool(core, session.user.id, request.query);
-      return listOpenPool(core, session.user.id);
+      const city = openPoolCity(session);
+      if (Object.keys(request.query).length) return pageOpenPool(core, session.user.id, request.query, city);
+      return listOpenPool(core, session.user.id, city);
     },
   });
   app.route({
@@ -39,7 +40,7 @@ export function registerPoolRoutes(instance: FastifyInstance, core: CoreContext,
       const { session } = await auth.require(request);
       return reply.code(201).send(await runIdempotent(core, request, reply, session.user.id, () => answerFromPool(core, session.user.id, {
         ...request.body, questionId: request.params.questionId,
-      })));
+      }, openPoolCity(session))));
     },
   });
 }

@@ -8,6 +8,7 @@ import type {
   Assignment,
   Channel,
   ChannelEvent,
+  Itinerary,
   Notification,
   Question,
   Rating,
@@ -23,7 +24,9 @@ export interface MockState {
   questions: Question[];
   assignments: Assignment[];
   answers: Answer[];
+  itineraries?: (Omit<Itinerary, "author"> & { authorId: User["id"] })[];
   ratings: Rating[];
+  answerLikes?: { answerId: Answer["id"]; userId: User["id"] }[];
   messages: SystemMessage[];
   notifications: Notification[];
   reports: Report[];

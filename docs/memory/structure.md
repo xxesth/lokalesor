@@ -25,10 +25,12 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docs/demo.md                 # sunumda demo adımları
 ├─ docs/
 │  ├─ brief.md                  # ürün brief'i (EM). Görsel kimlik bölümü geçersiz → handoff
-│  ├─ memory/                   # ekip hafızası
-│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, sdd-mimari.md, sdd-veri-tasarimi.md, ara-rapor-guncelleme.md, yuk-testi.md
+│  ├─ memory/                   # ekip hafızası (architecture-diagram.md/.svg/.py: mimari diyagramları ve SVG üreticisi)
+│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, sdd-mimari.md, sdd-veri-tasarimi.md, ara-rapor-guncelleme.md, yuk-testi.md, rag.md, olceklenebilirlik.md/.pdf (2 sayfalık sunum özeti)
 │  └─ handoff/                  # Claude Design teslimi (salt okunur referans)
 │     ├─ README.md · design/ (tokens.css, fonts) · data/seed.json · screens/*.html · screenshots/*.png
+│  ├─ screenshots/              # uygulamanın güncel ekran görüntüleri (telefon/, masaustu/, README.md); apps/web/scripts/ekran-goruntuleri.mjs üretir
+│  ├─ sunum/mimari/             # 5 dk mimari ve performans sunumu (LaTeX beamer: sunum.tex, sunum.pdf)
 ├─ apps/
 │  ├─ web/                      # @lokale/web       — Next.js arayüz
 │  ├─ api/                      # @lokale/api       — (F2) Fastify REST + auth
@@ -68,6 +70,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `messages.ts` | Otomatik mesaj ve bildirim metinleri |
 | `answer-templates.ts` | Lokal için hazır cevap şablonları |
 | `stats.ts` | `computeLocalStats()`: medyan süre, yanıt oranı, Local Score; `formatEta()` |
+| `local-progress.ts` | Cevap ve faydalı oy XP'si, seviye eşikleri ve rozet koşulları |
 | `similarity.ts` | Benzer soru bulma (mock için kelime eşleşmesi, `scoreSimilar`) |
 | `summary.ts` | Otomatik özet: komut metni, JSON şeması, çıktı denetimi (`parseSummary`; kaynaksız cümle atılır) (ADR-039) |
 | `*.test.ts` | Her dosyanın yanında birim testi |
@@ -97,10 +100,15 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 | `moderation.test.ts` | Engel görünürlüğü ve eşzamanlı şikâyet tekrarları için PostgreSQL testleri |
 | `assignments.ts` | `assignNext(tx, questionId, prev)`, `closeAndReassign(ctx, id, reason)`, `declineAssignment(ctx, actorId, id)`, `sweepExpired(ctx)`, `blockedWith(tx, userId)` |
 | `answers.ts` | Cevap gönderme, değerlendirme ve cevabı yazan kişinin düzenlemesi |
+| `answer-likes.ts` | Beğeni yetkisi, kayıt işlemi ve tekrar oyları birleştiren toplam |
+| `answer-like-count.ts` | Beğeni ve faydalı oyu aynı kullanıcı için tek oy olarak sayan SQL ifadesi |
+| `question-access.ts` | Özel soru konuşması için ortak görüntüleme yetkisi |
 | `avatars.ts` | Avatar adresini kaydetme ve önceki nesneyi commit sonrasında silme |
 | `inbox.ts` | `getInbox` |
 | `profiles.ts` | Lokal profilleri, müsait lokaller ve hesap ayarları |
 | `local-stats.ts` | Profiller ve değerlendirme API'si için oy sayıları ve yanıt oranları |
+| `itineraries.ts` | Lokal rotalarının şehir ve yazara göre sayfalanması, yayımlama ve sahiplik denetimi |
+| `local-progress.ts` | Profil için soru, cevap, faydalı oy, açık havuz ve farklı turist sayılarını okur |
 | `sessions.ts` | Oturum tercihlerini değiştirme, demo profillerini ekleme ve sorgulama |
 | `account-profile.ts` | Kayıt şehri ve semtini doğrular, doğrulanmamış e-posta hesaplarını eşleştirme dışında tutar |
 | `demo-seed.ts` | Ortak demo senaryosunu demo veritabanına transaction içinde yazar |
@@ -201,10 +209,12 @@ Her feature'ın içinde `components/`, `hooks/` ve `index.ts` bulunur. Bir featu
 | `rating/` | `RatingBox` (teşekkür durumu dahil), `ReportForm` (şikâyet) (4-detay-tesekkur) |
 | `inbox/` | `InboxList`, `InboxItem`, `CapacityMeter`, `AnsweredToday`, `InboxEmpty` (5-gelen-*) |
 | `home/` | (yukarıdakine ek) `LocalHome`: lokal rolünün ana sayfası (kapasite, bekleyenler, havuz özeti) |
-| `answer/` | `AnswerForm` (`assignmentId` varsa atamayı cevaplar + "Bilmiyorum, sıradakine geçsin"; yoksa açık havuzdan cevaplar), `AnswerTemplates` (5-cevapla) |
+| `answer/` | `AnswerForm` (`assignmentId` varsa atamayı cevaplar + "Bilmiyorum, sıradakine geçsin"; yoksa açık havuzdan cevaplar), `AnswerTemplates` (5-cevapla), `AnswerLikeButton` (cevap beğenisi) |
 | `pool/` | `PoolSection` (gelen kutusunun altında açık havuz, yerinde cevap formu), `useOpenPool` (`pool:{şehir}` kanalı). Tasarımı yok, stil rehberine göre |
 | `profile/` | `LocalProfileCard` (`full | compact | sheet`), `LocalStatsRow`, `BigStats` (6-profil-*); `TouristProfile`: turist modunda kendi profilin (tasarımı yok); `ProfileEditPage` (tasarımı yok) |
+| `profile/local-progress-card.tsx` | Lokalin seviyesi ve rozetleri. Rozet görselleri `apps/web/public/badges/` altında |
 | `archive/` | `ArchiveItem` (`href` ile başlık bağlantı olur), `MyAnswerList` (düzenle + arşive ekle/kaldır; Cevaplarım ve Soru arşivim ortak), `MyArchivePage` (lokalin arşivi) |
+| `itinerary/` | Profil ve turist ana sayfasında rota listesi, düzenleme formu, numaralı durak şablonu ve sorgu kancaları |
 | `notifications/` | `NotificationBell` (masaüstünde açılır kutu: ilk 4 + "Tüm bildirimleri gör", telefonda `/bildirimler`), `NotificationList` (`variant` page/popover, gün başlıkları, acil kart), `MarkAllReadButton`, `useNotifications` (7-bildirim-*) |
 | `settings/` | `SettingsPage`: günlük limit, semt, ilgi alanları, `BlockedList` (engellenenler), çıkış, `PrivacyNote` (statik gizlilik bilgisi) (tasarımı yok, stil rehberine göre) |
 | `shell/` | `AppHeader`, `TabBar`, `Logo`, `RoleGate` (ekran tek role aitse geçiş butonu), `nav.ts`: oturuma bağlı kabuk (bu yüzden `components/layout`'ta değil) |
@@ -264,6 +274,7 @@ Referans: `0-stil-rehberi`. SVG ikonları ekran HTML'lerinden alınıp `icons.ts
 | `routes/blocks.ts` | Oturum açan kullanıcının engellerini listeleme, ekleme ve kaldırma |
 | `routes/reports.ts` | Kullanıcı ve cevap şikâyetlerini kaydetme |
 | `routes/notifications.ts` | Oturum açan kullanıcının bildirimlerini listeleme ve güncelleme |
+| `routes/itineraries.ts` | Oturumlu rota listesi, yayımlama, düzenleme ve silme uçları |
 | `routes/settings.ts` | Oturum açan kullanıcının günlük limitini, semtini ve ilgi alanlarını kaydetme |
 | `routes/avatar.ts` | Profil fotoğrafı yükleme, WebP'ye dönüştürme ve silme |
 | `schemas/questions.ts` | Soru, gelen kutusu, cevap ve açık havuz için OpenAPI yanıt şemaları |

@@ -148,19 +148,23 @@ Modelin sıcaklık değeri düşük (0,1) olsa da sonuçlar koşudan koşuya bir
 - **Özet önbelleği.** Aynı soru ve aynı kaynak cevaplar için özet 24 saat saklanıyor; model bir daha çalışmıyor. Bir cevap düzenlenirse anahtar değişiyor, yani eski özet kullanılmıyor. Modelin çekindiği durumlar da saklanıyor, geçici hatalar saklanmıyor.
 - **Eşzamanlılık sınırı.** Her api kopyası aynı anda en çok 2 özet üretiyor (`SUMMARY_MAX_CONCURRENCY`). Fazlası beklemeden "özet yok" alıyor. Özet isteğe bağlı bir özellik; kuyrukta bekleyip zaman aşımına düşmesi kullanıcıya bir şey kazandırmaz ve modeli boğar. Liste bu sınırdan etkilenmiyor.
 - **Birden fazla Ollama kopyası.** Ollama durum tutmadığı için çoğaltılabiliyor. `OLLAMA_URL` virgülle birden fazla adres alıyor; api ve worker istekleri kopyalara sırayla dağıtıyor ve hata veren kopyayı atlıyor, ayrı bir yük dengeleyici gerekmiyor. Her kopya modeli kendi belleğine yüklediği için (ekran kartıyla kopya başına bir kart) önce önbellekler devreye giriyor, kopya eklemek ikinci adım.
-- **RAG yük testi** (`load/rag.js`, 2026-12-04).
+- **RAG yük testi** (`load/rag.js`; ilk koşu 2026-12-04, sayılar 2026-12-06 tekrar koşusundan).
   - Senaryo: her turist oturumu soruyu yazarken 3 kez benzer cevap arıyor (12 karakter, 20 karakter, tam metin), sonra özeti istiyor.
-  - Yük: saniyede 2 oturum, 60 sn.
-  - Ortam: tek api kopyası, tek Ollama (RTX 3060 Laptop), özet sınırı 2.
+  - Yük: saniyede 2 oturum, 60 sn. Önce önbellek boşken, hemen ardından önbellek doluyken.
+  - Ortam: tek api kopyası, tek Ollama (RTX 3060 Laptop), özet sınırı 2. "Özet yok" sebepleri api günlüğünden sayıldı.
 
 | | Önbellek boş | Önbellek dolu |
 |---|---|---|
-| Benzer cevap araması p50 / p95 | 9 / 156 ms | 7 / 16 ms |
-| Özet gösterildi | 35/83 (%42) | 74/84 (%88) |
+| Benzer cevap araması p50 / p95 | 12 / 40 ms | 7 / 21 ms |
+| Özet gösterildi | 50/78 (%64) | 66/72 (%92) |
+| Gösterilmeyen özet: eşzamanlılık sınırı / model çekindi | 23 / 5 | 4 / 2 |
+| Tam metne düşen arama | 0 | 0 |
 | Hata | %0 | %0 |
 
-  - Önbellek boşken tek ekran kartı saniyede yaklaşık 1 özet üretebiliyor. Fazlası eşzamanlılık sınırına takılıyor: "özet yok" yanıtlarının 58'inden 55'i bu sebepten, 3'ü modelin çekinmesinden. Tasarlandığı gibi: liste ve arama hiç yavaşlamadı.
-  - Önbellek dolduğunda özetlerin %88'i gösterildi ve arama 16 ms'ye indi.
+  - Önbellek boşken tek ekran kartı gelen bütün özetlere yetişemiyor; fazlası eşzamanlılık sınırına takılıp beklemeden "özet yok" alıyor. Tasarlandığı gibi: liste ve arama yavaşlamadı.
+  - Önbellek dolduğunda özetlerin %92'si gösterildi, arama p95 21 ms.
+  - Düzeltme: 2026-12-04 koşusunun yazımında "özet yok"ların "58'inden 55'i sınırdan" deniyordu; 58 ve 55 iki koşunun toplamıydı. O koşunun ayrımı: önbellek boşken 48 gösterilmeyen (47 sınır, 1 çekinme), doluyken 10 (8 sınır, 2 çekinme).
+  - 2026-12-06'daki ilk tekrar denemesi geçersiz sayıldı: modeller günlerdir boştaydı ve bütün embedding istekleri 3 sn zaman aşımına düştü (arama tam metne geçti, hata yok). Hemen ardından yapılan koşu temizdi (yukarıdaki tablo).
   - Daha fazla özet için Ollama kopyası eklenir (`OLLAMA_URL` virgülle); kopya başına yaklaşık 1 özet/sn eklenir. Arama tarafı ucuz ölçekleniyor, çünkü sorgu vektörü önbellekte ve vektör araması Postgres'te index'li.
 
 

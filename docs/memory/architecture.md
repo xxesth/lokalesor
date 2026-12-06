@@ -8,10 +8,12 @@
 | API | Fastify + zod (şemalar `@lokale/contracts`'tan) + OpenAPI (otomatik) |
 | Auth | Better Auth (`apps/api` içinde, Postgres'e yazar) |
 | Realtime | Ayrı SSE servisi (Fastify) + Redis pub/sub + kısa ömürlü JWT (`jose`) |
-| Zamanlanmış işler | BullMQ (Redis) gecikmeli işler + dakikada bir yedek tarama |
-| Veritabanı | PostgreSQL + Drizzle |
-| Proxy | Production'da Caddy, geliştirmede Next.js rewrite'ları |
-| Log / test | pino / Vitest |
+| Zamanlanmış işler | BullMQ (Redis) gecikmeli işler + worker döngüsünde 15 sn'de bir yedek tarama (ADR-037) |
+| Veritabanı | PostgreSQL + pgvector (HNSW) + Drizzle |
+| Anlamsal arama ve özet | Ollama (yerel): bge-m3 embedding, gemma3:4b özet; birden fazla kopya (ADR-039) |
+| Dosya deposu | S3 uyumlu nesne deposu, geliştirmede SeaweedFS (avatar; ADR-034) |
+| Proxy | Production'da Caddy (yük dağıtımı `least_conn` + sağlık kontrolü), geliştirmede Next.js rewrite'ları |
+| Log / test | pino / Vitest, Playwright (uçtan uca), k6 (yük testi), GitHub Actions (CI) |
 | Demo (Faz 1) | MockAdapter: tarayıcı içinde çalışır, sekmeler localStorage `storage` olayıyla senkron olur |
 
 ## Servisler
@@ -25,18 +27,22 @@ Tarayıcı ───────►│  /        /api            /events        
                                │                  ▲
                                ▼                  │ abone
                            Postgres ◄── worker    │
-                                          │       │
-                api, worker ──► Redis (pub/sub + BullMQ)
+                        (+ pgvector)      │       │
+                api, worker ──► Redis (pub/sub + BullMQ + RAG önbelleği)
+                api, worker ──► Ollama (embedding, özet)
+                api ──────────► S3 deposu (avatar)
 ```
 
 | Servis | Görevi | Port (geliştirme) | Ölçek |
 |---|---|---|---|
 | `web` | Sadece arayüz. Veriye `HttpAdapter` üzerinden ulaşır. | 3000 | CDN veya kopya sayısı |
-| `api` | Doğrulama → `core` use-case'i → JSON. Auth ve realtime token'ı da burada. | 4000 | Yatay (state tutmaz) |
+| `api` | Doğrulama → `core` use-case'i → JSON. Auth, realtime token'ı, tekrar güvenliği, anlamsal arama ve özet isteği de burada. | 4000 | Yatay (state tutmaz) |
 | `realtime` | SSE bağlantılarını tutar, Redis'ten gelen sinyali ilgili bağlantılara iletir. | 4001 | Yatay (her kopya Redis'e abone) |
 | `worker` | Atama süresi (BullMQ), yedek tarama (15 sn), `local_stats` yenileme (5 dk), anlamsal indeks (10 sn), tekrar güvenliği anahtarlarının temizliği (1 sa). | — | Birden fazla kopya güvenli (`SKIP LOCKED`, advisory kilit) |
 | Postgres | Tek doğru kaynak | 5432 | Dikey + okuma replikası, ileride şehre göre sharding |
-| Redis | Pub/sub + iş kuyruğu | 6379 | Tek instance |
+| Redis | Pub/sub + iş kuyruğu + embedding ve özet önbelleği. Hızlandırıcıdır, doğruluk Postgres'te (ADR-037) | 6379 | Tek instance; yayında Sentinel önerisi |
+| Ollama | Embedding ve özet modeli (`ai` profili) | 11434 | `OLLAMA_URL` virgülle birden fazla kopya; sırayla dağıtır, hata vereni atlar |
+| S3 deposu | Avatarlar (api yazar, tarayıcı doğrudan okur) | 8333 | Yönetilen S3 / CDN |
 
 **Kurallar**
 - Tarayıcı sadece `api`'ye ve `realtime`'a bağlanır.
@@ -74,6 +80,20 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 3. `domain.planNextStep()` çağrılır: sıradaki lokal varsa yeni atama + "yeniden atandı" mesajı + yeni iş oluşturulur. Deneme sınırı aşıldıysa soru `open_pool` durumuna geçer ve havuz mesajı yazılır.
 4. Commit → Redis'e yayın.
 
+## Akış: tekrar güvenliği (ADR-038)
+İstemci her yeni yazma işlemi için bir `Idempotency-Key` (UUID) üretir, tekrar denemede aynısını yollar.
+1. `core` iş transaction'ının içinde `idempotency_keys`'e (kullanıcı + anahtar + gövde özeti) yazar; `withTx` iç içe çağrıda dıştakine katılır (AsyncLocalStorage).
+2. Aynı anahtar tekrar gelirse iş yapılmaz, saklanan sonuç döner (`idempotent-replayed: true`); yayın ve süre işi tekrar gitmez. Farklı gövde → `IDEMPOTENCY_KEY_REUSED` (422).
+3. Eşzamanlı aynı anahtar: ikincisi benzersizlik kilidinde bekler, commit'ten sonra saklanan sonucu alır. İş hata verirse anahtar da geri alınır.
+4. Anahtarlar 24 saat saklanır, worker saatte bir siler. Kapsam: soru sor, cevapla, havuzdan cevapla, değerlendir, cevabı düzenle, "Bilmiyorum", şikâyet, ayarlar.
+
+## Topluluk özellikleri (Faz 3)
+| Özellik | Uç nokta | Veri | Kural |
+|---|---|---|---|
+| Lokal rotaları | `GET/POST /api/itineraries`, `PATCH/DELETE /api/itineraries/:id` | `itineraries` | Şehre göre (ana sayfa) ve yazara göre (profil) listelenir, sadece yazarı düzenler |
+| Beğeni | `POST /api/answers/:id/like` | `answer_likes` | Cevabı görebilen herkes bir kez, kendi cevabı hariç. Soru sahibinin "faydalı" oyu beğeni sayılır, ikisi birlikte tek oydur |
+| Seviye ve rozetler | Lokal profilinde (`progress`) | Saklanmaz, sayımlardan hesaplanır | `domain/local-progress.ts`: cevap 10 XP, faydalı oy / beğeni 5 XP, 50 XP'de bir seviye, beş rozet |
+
 ## Realtime protokolü
 1. `web` → `POST /api/realtime/token` → `{ token, expiresAt }` (JWT, 5 dk, içinde `sub = userId`).
 2. `web` → `GET /events?token=…&channels=question:42,inbox:u1` (`EventSource` header gönderemediği için token query string'de).
@@ -93,12 +113,23 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 | Süre takibi | BullMQ ile tam zamanında. Yedek tarama worker'ın kendi döngüsünde (15 sn), kısmi index kullanır: `assignments(deadline) WHERE status='pending'` |
 | Eşleştirme | SQL'de ön eleme (kapasite, engel, denenmiş) ve domain puanıyla ön sıralama, en iyi 50 aday (sayfalı); kesin sıralama domain'de (ADR-040). Index'ler: `users(home_city)`, `interests` üzerinde GIN |
 | İstatistik | `local_stats` materialized view (medyan yanıt süresi, yanıt oranı); `worker` 5 dk'da bir `CONCURRENTLY` yeniler |
-| Benzer cevap arama | Anlamsal arama: bge-m3 + pgvector (HNSW), iki indeks; model yoksa Postgres tam metin (`tsvector` + GIN) (ADR-039) |
+| Benzer cevap arama | Anlamsal arama: bge-m3 + pgvector (HNSW, `iterative_scan = strict_order`), iki indeks; model yoksa Postgres tam metin (`tsvector` + GIN) (ADR-039) |
+| RAG yükü | Sorgu vektörü Redis'te önbellekte (float32, 1 sa), özet önbellekte (24 sa); api kopyası başına en çok `SUMMARY_MAX_CONCURRENCY` (2) eşzamanlı özet, fazlası beklemeden "özet yok" alır; birden fazla Ollama kopyası |
+| Tekrar güvenliği | `Idempotency-Key` sonuçla aynı transaction'da (ADR-038) |
 | Listeler | Cursor tabanlı sayfalama |
 | Realtime | Sadece sinyal yayını; token doğrulaması DB'ye gitmez; kanallar filtreli |
 | Ön yüz | Route bazlı code splitting. Veri TanStack Query önbelleğinde; realtime sinyali gelince sadece ilgili sorgu yeniden çekilir |
 | Gözlemlenebilirlik | pino JSON log + her istekte `requestId` |
 | Test edilebilirlik | Zaman (`now`) enjekte edilir. Mock'ta "zamanı ileri sar" özelliği var. |
+
+**Ölçülen** (tek dizüstü bilgisayar, 1000 lokal; ayrıntı `docs/rapor/yuk-testi.md`, `docs/rapor/rag.md`):
+| Ölçüm | Sonuç |
+|---|---|
+| Soru sorma kapasitesi, 1 / 2 / 4 api kopyası | 135 / 203 / 252 soru/sn; 4 kopyada sınır Postgres |
+| Soru sorma gecikmesi (4 kopya, ~126 soru/sn) | p50 10,3 ms · p95 17,9 ms · p99 21,7 ms |
+| Hata ve kapasite ihlali (~115.000 istek) | %0 · 0 |
+| SSE, tek realtime kopyası, 1000 / 5000 bağlantı | %100 iletim; p99 30 / 114 ms; 172 MB |
+| Anlamsal arama (önbellek dolu) / özet | p95 16 ms / p50 1,3 sn (ekran kartı) |
 
 ## Kesintide davranış (ADR-037)
 | Düşen | Ne olur | Telafi |
@@ -107,6 +138,7 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 | realtime | Anlık güncelleme durur | istemci 15 sn'de bir tazeler, realtime gelince yeniden bağlanır |
 | worker | Yeniden atama durur | başka bir worker kopyası; api `/dev` taraması (geliştirme) |
 | Bir api / realtime kopyası | Caddy o kopyayı atlar (sağlık kontrolü) | diğer kopyalar |
+| Ollama | Anlamsal arama ve özet durur | arama tam metne düşer, özet gösterilmez; başka Ollama kopyası |
 | Postgres | Sistem durur | yayın önerisi: yedekli Postgres |
 
 ## Yayın önerisi (raporda, proje kapsamında kurulmaz)
@@ -123,7 +155,8 @@ soru yazılıyor ─► api: sorgu vektörü (Ollama, bge-m3) ─► pgvector: l
 liste gösterildi ─► api: POST /api/answers/summary ─► Ollama (JSON şeması) ─► domain.parseSummary ─► 200 ya da 204
 arşive eklendi / metin değişti ─► worker (10 sn) ─► indexArchive ─► answer_embeddings
 ```
-- Özet ayrı istek: liste beklemez; model yavaşsa ya da çekinirse özet gösterilmez.
+- Özet ayrı istek: liste beklemez; model yavaşsa, meşgulse ya da çekinirse özet gösterilmez.
+- İstek yolunda sadece sorgunun vektörü hesaplanır (önbellekte varsa o da yok); indeksleme worker'da.
 - Sonuçlar ve gerekçe: `docs/rapor/rag.md`.
 
 ## Parametreler (`packages/domain/src/config.ts`)

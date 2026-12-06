@@ -342,6 +342,21 @@ pnpm e2e
 
 Redis, realtime ve worker da çalışıyorsa `$env:E2E_HTTP_REALTIME = '1'` ayarlayıp `pnpm e2e` komutunu tekrar çalıştır. Bu modda test gerçek SSE bağlantısı bekler ve demo saatini ileri alarak süre dolması ile açık havuza geçişi doğrular. Varsayılan `pnpm e2e` ve CI'daki mevcut test akışı mock senaryolarını çalıştırır.
 
+## Ekran görüntüleri
+
+Rapor ve sunum için uygulamanın güncel ekran görüntüleri tek betikle üretilir. Betik mock veriyle ana senaryoyu baştan sona oynatır: kayıt ve demo girişi, benzer cevaplar ve özet, yinelenen soru uyarısı, soru, lokal cevabı, değerlendirme, rota ekleme, profil (seviye ve rozetler), yeniden atama. Telefon (390 px) ve masaüstü (1440 px) için ayrı ayrı çeker.
+
+```
+pnpm --filter @lokale/web dev                                    # mock modunda, http://localhost:3000
+pnpm --filter @lokale/web exec node scripts/ekran-goruntuleri.mjs
+```
+
+- Çıktı: `docs/screenshots/telefon/`, `docs/screenshots/masaustu/` ve liste `docs/screenshots/README.md`. Her çalıştırma eski görüntüleri siler.
+- Telefonda ekran boyutunda, masaüstünde tam sayfa çeker.
+- Başka adres için `BASE_URL`, başka Chromium için `E2E_CHROMIUM`.
+- Bir adım başarısız olursa betik o görüntüyü atlar ve sonunda eksikleri listeler. Genelde sebep bir düğme metninin değişmesidir; betikteki metni güncelle.
+- `docs/handoff/screenshots/` onaylı tasarımdır, bu betik ona dokunmaz.
+
 ## Sık karşılaşılan sorunlar
 | Sorun | Çözüm |
 |---|---|

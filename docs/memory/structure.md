@@ -29,6 +29,8 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 │  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, sdd-mimari.md, sdd-veri-tasarimi.md, ara-rapor-guncelleme.md, yuk-testi.md
 │  └─ handoff/                  # Claude Design teslimi (salt okunur referans)
 │     ├─ README.md · design/ (tokens.css, fonts) · data/seed.json · screens/*.html · screenshots/*.png
+│  ├─ screenshots/              # uygulamanın güncel ekran görüntüleri (telefon/, masaustu/, README.md); apps/web/scripts/ekran-goruntuleri.mjs üretir
+│  ├─ sunum/mimari/             # 5 dk mimari ve performans sunumu (LaTeX beamer: sunum.tex, sunum.pdf)
 ├─ apps/
 │  ├─ web/                      # @lokale/web       — Next.js arayüz
 │  ├─ api/                      # @lokale/api       — (F2) Fastify REST + auth

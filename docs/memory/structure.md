@@ -26,7 +26,7 @@ Yeni bir dosya ya da klasör açtığında bu dosyayı güncelle. Dosya isimleri
 ├─ docs/
 │  ├─ brief.md                  # ürün brief'i (EM). Görsel kimlik bölümü geçersiz → handoff
 │  ├─ memory/                   # ekip hafızası (architecture-diagram.md/.svg/.py: mimari diyagramları ve SVG üreticisi)
-│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, sdd-mimari.md, sdd-veri-tasarimi.md, ara-rapor-guncelleme.md, yuk-testi.md
+│  ├─ rapor/                    # rapor metinleri (sade dil): sdd-arayuz.md, sdd-mimari.md, sdd-veri-tasarimi.md, ara-rapor-guncelleme.md, yuk-testi.md, rag.md, olceklenebilirlik.md/.pdf (2 sayfalık sunum özeti)
 │  └─ handoff/                  # Claude Design teslimi (salt okunur referans)
 │     ├─ README.md · design/ (tokens.css, fonts) · data/seed.json · screens/*.html · screenshots/*.png
 │  ├─ screenshots/              # uygulamanın güncel ekran görüntüleri (telefon/, masaustu/, README.md); apps/web/scripts/ekran-goruntuleri.mjs üretir

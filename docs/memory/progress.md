@@ -9,6 +9,7 @@ Format: `YYYY-MM-DD · kişi · ne yapıldı · ne kaldı`. En yeni kayıt en ü
 - **Sıradaki (Mali):** `feat/backend` merge'ü, `edited_at` migration'ı, http modunda uçtan uca, k6 yük testi.
 
 ## Günlük
+- 2026-12-06 · Mali (Claude ile) · Ölçeklenebilirlik ve performans özeti: `docs/rapor/olceklenebilirlik.md` (+ 2 sayfalık PDF). · Kalan: yok.
 - 2026-12-06 · Mali (Claude ile) · Mimari diyagramı yeniden çizildi: `docs/memory/architecture-diagram.md` (genel yapı SVG; cevabın turiste ulaşması, yeniden atama, RAG ölçeklenmesi Mermaid; bileşen bazında ölçek ve kesinti tablosu). `architecture.md`deki ASCII şema yerine bu SVG. · Kalan: yok.
 - 2026-12-06 · Mali (Claude ile) · `architecture.md` güncellendi: yığına pgvector, Ollama, S3, test araçları; şemaya Ollama ve S3; tekrar güvenliği akışı (ADR-038); Faz 3 (rota, beğeni, seviye) tablosu; RAG yük önlemleri; ölçüm özeti; Ollama kesintisi. · Kalan: yok.
 - 2026-12-06 · Mali (Claude ile) · Uygulamanın güncel ekran görüntüleri repoya alındı: `docs/screenshots/` (390 ve 1440 px, 28'er; Faz 3: rota ekleme, ana sayfada rotalar ve açık rota kartı, seviye ve rozetler, beğeni). Üreten betik `apps/web/scripts/ekran-goruntuleri.mjs`, kullanım `setup.md` → "Ekran görüntüleri". Mimari sunumu (`docs/sunum/mimari/`): servis sorumlulukları, SSE açıklaması, teknoloji seçimleri slaytları eklendi. · Kalan: yok.

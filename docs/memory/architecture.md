@@ -117,7 +117,7 @@ Tetikleyiciler: BullMQ işinin zamanı gelir (`worker`), lokal "Bilmiyorum, sır
 | Soru sorma gecikmesi (4 kopya, ~126 soru/sn) | p50 10,3 ms · p95 17,9 ms · p99 21,7 ms |
 | Hata ve kapasite ihlali (~115.000 istek) | %0 · 0 |
 | SSE, tek realtime kopyası, 1000 / 5000 bağlantı | %100 iletim; p99 30 / 114 ms; 172 MB |
-| Anlamsal arama (önbellek dolu) / özet | p95 16 ms / p50 1,3 sn (ekran kartı) |
+| Anlamsal arama (önbellek dolu) / özet | p95 21 ms / p50 1,3 sn (ekran kartı) |
 
 ## Kesintide davranış (ADR-037)
 | Düşen | Ne olur | Telafi |

@@ -83,7 +83,7 @@ flowchart TB
 | Özet üretimi (en pahalı adım) | Önbellek 24 sa; api kopyası başına en çok 2 eşzamanlı, fazlası beklemeden "özet yok" | Ekran kartlı Ollama kopyaları |
 | Arşiv indeksleme | İstek yolunda değil, worker döngüsünde | worker kopyası |
 
-Ölçülen: önbellek dolu arama p95 16 ms; özet p50 1,3 sn (ekran kartı). Ayrıntı `docs/rapor/rag.md`.
+Ölçülen: önbellek dolu arama p95 21 ms; özet p50 1,3 sn (ekran kartı). Ayrıntı `docs/rapor/rag.md`.
 
 ## 5. Bileşen bileşen ölçek ve kesinti
 

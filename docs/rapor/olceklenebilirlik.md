@@ -53,9 +53,9 @@ Bağlantı başına ~20 KB. Daha fazla bağlantıda realtime kopyası eklenir; h
 | İlk sonuç doğru (Hit@1), 59 etiketli Türkçe soru | tam metin %48,9 → anlamsal %97,9 (MRR 0,64 → 0,99) |
 | "Bu soru daha önce soruldu" uyarısının kesinliği | %96 |
 | Vektör araması, 20.000 vektör | index'siz 146 ms → HNSW index'le 16,6 ms |
-| Benzer cevap araması p95 (yük testi) | önbellek boş 156 ms → dolu 16 ms |
+| Benzer cevap araması p95 (yük testi) | önbellek boş 40 ms → dolu 21 ms |
 | Özet süresi p50 / p95 | ekran kartı 1,3 / 3,4 sn · işlemci 9,1 / 20,2 sn |
-| Özet gösterilme oranı (yük testi) | önbellek boş %42 → dolu %88, hata %0 |
+| İstenen özetin gösterilme oranı (yoğunlukta sınır aşılırsa özet atlanır) | önbellek boş %64 → dolu %92, hata %0 |
 | Kaynağa sadakat / alakasız kaynakta çekinme | %91,4 (insan değerlendirmesi) / %100 |
 
 Nasıl ölçekleniyor: sorgu vektörü Redis'te (1 sa), özet Redis'te (24 sa); api kopyası başına en çok 2 eşzamanlı özet, fazlası **beklemeden** "özet yok" alır, liste yavaşlamaz; Ollama kopyası eklenir (`OLLAMA_URL=h1,h2`), kopya başına ~1 özet/sn. Ollama düşerse arama tam metne geçer.

@@ -167,7 +167,7 @@ Aynı sorular tekrar tekrar sorulur. Arşivde bu soruya verilmiş bir insan ceva
   - Sorgu vektörleri ve özetler Redis'te önbellekleniyor.
   - Özet üretimi api kopyası başına sınırlı; fazla istek beklemeden "özet yok" alıyor, liste etkilenmiyor.
   - Ollama birden fazla kopyaya dağıtılabiliyor.
-  - Yük testinde önbellek dolu olduğunda arama p95'i 16 ms ölçüldü; hata çıkmadı.
+  - Yük testinde önbellek dolu olduğunda arama p95'i 21 ms ölçüldü (2026-12-06 tekrar koşusu); hata çıkmadı.
 
 ---
 
